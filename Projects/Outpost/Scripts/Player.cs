@@ -384,6 +384,10 @@ namespace Outpost
                 MoveSpeed = MoveSpeed, SprintSpeed = SprintSpeed, WalkSpeed = WalkSpeed, CrouchSpeed = CrouchSpeed, JumpHeight = JumpHeight, CrouchHeight = CrouchHeight,
             };
             motor = new PlayerMotor(character, settings);
+            foreach (string clip in new[] { HurtSound, DeathSound, JumpSound, LandSound, ScopeSound, HitMarkerSound })
+                Audio.Preload(clip); // (a sound's first time doesn't hold up its frame)
+            Audio.Preload(FootstepSound, FootstepVariants);
+            Audio.Preload(LadderStepSound, LadderStepVariants);
             motor.Jumped += () => PlaySound(JumpSound, 0.5f);
             motor.Jumped += () => body?.OnJumped();
             motor.Landed += OnLanded;
@@ -457,6 +461,7 @@ namespace Outpost
                 WeaponData? data = WeaponData.Load(name);
                 if (data == null)
                     continue;
+                data.PreloadSounds();
                 PlayerWeapon weapon = new PlayerWeapon(data, this);
                 weapon.Fired += OnFired;
                 weapon.DryFired += () => PlaySound(data.EmptySound, 0.6f);

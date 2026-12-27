@@ -144,7 +144,7 @@
           "From": [6.1, 6.15],
           "To": [10, 6.15],
           "Openings": [
-            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "North", "Locked": true }
+            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged", "Locked": true }
           ]
         },
         {
@@ -152,8 +152,8 @@
           "From": [10, 6.5],
           "To": [25.8, 6.5],
           "Openings": [
-            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" },
-            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" }
+            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -161,7 +161,7 @@
           "From": [6.1, 9.35],
           "To": [8.6, 9.35],
           "Openings": [
-            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -169,8 +169,8 @@
           "From": [8.6, 9],
           "To": [25.8, 9],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" },
-            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -178,7 +178,7 @@
           "From": [10, 0.2],
           "To": [10, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "West", "Locked": true }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Locked": true }
           ]
         },
         {
@@ -186,7 +186,7 @@
           "From": [20, 0.2],
           "To": [20, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -194,7 +194,7 @@
           "From": [8.6, 9],
           "To": [8.6, 15.8],
           "Openings": [
-            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged", "Swing": "West" }
+            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -202,7 +202,7 @@
           "From": [17.2, 9],
           "To": [17.2, 15.8],
           "Openings": [
-            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -210,7 +210,7 @@
           "From": [6.1, 6.15],
           "To": [10, 6.15],
           "Openings": [
-            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" }
+            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -218,8 +218,8 @@
           "From": [10, 6.5],
           "To": [25.8, 6.5],
           "Openings": [
-            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" },
-            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" }
+            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -227,7 +227,7 @@
           "From": [6.1, 9.35],
           "To": [8.6, 9.35],
           "Openings": [
-            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -236,7 +236,7 @@
           "To": [25.8, 9],
           "Openings": [
             { "Offset": 4.3, "Kind": "Door", "Width": 1.6 },
-            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -244,7 +244,7 @@
           "From": [10, 0.2],
           "To": [10, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "West" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -252,7 +252,7 @@
           "From": [20, 0.2],
           "To": [20, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -260,7 +260,7 @@
           "From": [8.6, 9],
           "To": [8.6, 15.8],
           "Openings": [
-            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged", "Swing": "West" }
+            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -268,7 +268,7 @@
           "From": [17.2, 9],
           "To": [17.2, 15.8],
           "Openings": [
-            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -276,7 +276,7 @@
           "From": [6.1, 6.15],
           "To": [10, 6.15],
           "Openings": [
-            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" }
+            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -284,8 +284,8 @@
           "From": [10, 6.5],
           "To": [25.8, 6.5],
           "Openings": [
-            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" },
-            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" }
+            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -293,7 +293,7 @@
           "From": [6.1, 9.35],
           "To": [8.6, 9.35],
           "Openings": [
-            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -301,8 +301,8 @@
           "From": [8.6, 9],
           "To": [25.8, 9],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" },
-            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -310,7 +310,7 @@
           "From": [10, 0.2],
           "To": [10, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "West" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -318,7 +318,7 @@
           "From": [20, 0.2],
           "To": [20, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -326,7 +326,7 @@
           "From": [8.6, 9],
           "To": [8.6, 15.8],
           "Openings": [
-            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged", "Swing": "West" }
+            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -334,7 +334,7 @@
           "From": [17.2, 9],
           "To": [17.2, 15.8],
           "Openings": [
-            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -342,7 +342,7 @@
           "From": [6.1, 6.15],
           "To": [10, 6.15],
           "Openings": [
-            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" }
+            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -350,8 +350,8 @@
           "From": [10, 6.5],
           "To": [25.8, 6.5],
           "Openings": [
-            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" },
-            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged", "Swing": "North" }
+            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 13, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -359,7 +359,7 @@
           "From": [6.1, 9.35],
           "To": [8.6, 9.35],
           "Openings": [
-            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 1.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -367,8 +367,8 @@
           "From": [8.6, 9],
           "To": [25.8, 9],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" },
-            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 12.9, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -376,7 +376,7 @@
           "From": [10, 0.2],
           "To": [10, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "West" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -384,7 +384,7 @@
           "From": [20, 0.2],
           "To": [20, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -392,7 +392,7 @@
           "From": [8.6, 9],
           "To": [8.6, 15.8],
           "Openings": [
-            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged", "Swing": "West" }
+            { "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -400,11 +400,11 @@
           "From": [17.2, 9],
           "To": [17.2, 15.8],
           "Openings": [
-            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 6.0, "Kind": "Door", "Leaf": "Hinged" }
           ]
         }
       ],
-      "Stairwell": { "Min": [0.2, 6.25], "Size": [5.7, 3.0], "Up": "West", "Landing": 1.5, "Door": { "Leaf": "Hinged", "Swing": "East" }, "Hut": 2.8 },
+      "Stairwell": { "Min": [0.2, 6.25], "Size": [5.7, 3.0], "Up": "West", "Landing": 1.5, "Door": { "Leaf": "Hinged" }, "Hut": 2.8 },
       "Lifts": [
         { "Wall": "East", "Offset": 7.75, "Stops": [3.5, 7, 10.5, 14],
           "Calls": [{ "Stop": 1, "At": [25.35, 8.9], "Facing": "North" }, { "Stop": 2, "At": [25.35, 8.9], "Facing": "North" }] },
@@ -509,7 +509,7 @@
           "From": [13, 0.2],
           "To": [13, 9.8],
           "Openings": [
-            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -517,7 +517,7 @@
           "From": [13, 0.2],
           "To": [13, 9.8],
           "Openings": [
-            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
@@ -525,7 +525,7 @@
           "From": [22.4, 0.2],
           "To": [22.4, 9.8],
           "Openings": [
-            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged" }
           ]
         }
       ],
@@ -562,14 +562,14 @@
           "To": [10, 11.8],
           "Openings": [
             { "Offset": 3.8, "Kind": "Window", "Width": 3, "Sill": 0.9, "Height": 0.8 },
-            { "Offset": 6.8, "Kind": "Door", "Leaf": "Hinged", "Swing": "East" }
+            { "Offset": 6.8, "Kind": "Door", "Leaf": "Hinged" }
           ]
         },
         {
           "From": [10, 8],
           "To": [15.8, 8],
           "Openings": [
-            { "Offset": 3.0, "Kind": "Door", "Leaf": "Hinged", "Swing": "South" }
+            { "Offset": 3.0, "Kind": "Door", "Leaf": "Hinged" }
           ]
         }
       ],

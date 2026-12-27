@@ -51,13 +51,17 @@ void ComputeShadowCascades(const glm::vec3& cameraPosition, const glm::vec3& cam
 
 /**
  * Shadows of the spot and point lights. Up to MaxShadowedSpotLights spot lights and MaxShadowedPointLights point lights
- * cast shadows at once: any number may have the Cast Shadows option on, and the ones nearest the camera (in view first)
- * get the slots each frame; each one gets a slot in a shadow map array.
+ * cast shadows at once (fewer in the lower quality tiers: RenderSettings): any number may have the Cast Shadows option on.
+ * The slots go to the lights whose light can be seen (in view, not hidden behind walls), the nearest first, each frame;
+ * each one gets a slot in a shadow map array. A light left out shines through walls, so the slots matter.
  * - spot light: one perspective shadow map looking down the spot, a layer of a 2D array
  * - point light: a cube of 6 perspective shadow maps (90 degrees each), 6 layers of a cube map array
  */
-constexpr uint32_t MaxShadowedSpotLights = 4;
+constexpr uint32_t MaxShadowedSpotLights = 8;
 constexpr uint32_t MaxShadowedPointLights = 4;
+
+// The bytes of the shaders' Shadows block (std140, Include/FrameSet.glslh)
+constexpr uint32_t ShadowsUBSize = 976;
 
 struct LocalShadowSettings
 {
@@ -68,6 +72,9 @@ struct LocalShadowSettings
 	float SlopeBias = 1.75f;
 	float NormalBias = 1.0f;
 };
+
+// The box around what a spot light can reach: its cone, cut off at its range (outerAngle: the cone's half angle in degrees)
+void GetSpotLightBounds(const glm::vec3& position, const glm::vec3& direction, float outerAngle, float range, glm::vec3& boundsMin, glm::vec3& boundsMax);
 
 // Near plane of a local light's shadow maps: a small fraction of the range (the depth precision is spent near it)
 float GetLocalShadowNearPlane(float range);

@@ -324,6 +324,7 @@ namespace SceneData
 		light.SetDirection(GetEntityLightDirection(scene, entity));
 		light.InnerAngle = component.InnerAngle;
 		light.OuterAngle = component.OuterAngle;
+		light.Softness = component.Softness;
 		light.CastShadows = component.CastShadows;
 		return light;
 	}
@@ -338,6 +339,7 @@ namespace SceneData
 		component.Range = light.Range;
 		component.InnerAngle = light.InnerAngle;
 		component.OuterAngle = light.OuterAngle;
+		component.Softness = light.Softness;
 		component.CastShadows = light.CastShadows;
 		if (!before || light.Position != before->Position)
 		{

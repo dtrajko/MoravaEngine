@@ -65,6 +65,7 @@ namespace Morava
         public delegate* unmanaged<ulong, float*, int> AudioListener_SetRoomSound;
 
         public delegate* unmanaged<char*, int, Vector3*, int, float, float, float, int> Audio_PlayOneShot;
+        public delegate* unmanaged<char*, int, void> Audio_Preload;
         public delegate* unmanaged<float*, void> Audio_GetVolumes;
         public delegate* unmanaged<float*, void> Audio_SetVolumes;
         public delegate* unmanaged<Vector3*, float> Audio_GetMuffling;
@@ -335,6 +336,7 @@ namespace Morava
         public float Intensity, Range;
         public float InnerAngle, OuterAngle;
         public int CastShadows;
+        public float Softness;
     }
 
     [StructLayout(LayoutKind.Sequential)]

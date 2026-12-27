@@ -90,6 +90,7 @@ namespace Outpost
 
         protected override void OnCreate()
         {
+            Audio.Preload(DoneSound);
             PowerOff = false; // (the scripts' statics outlive a Play in the editor)
             if (Effect == StationEffect.PowerOff)
                 Power.Begin();

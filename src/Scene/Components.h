@@ -163,6 +163,7 @@ struct SpotLightComponent
 	float Range = 10.0f;
 	float InnerAngle = 20.0f; // half-angles of the cone (degrees): full intensity inside, fading to zero at OuterAngle
 	float OuterAngle = 30.0f;
+	float Softness = 0.0f;    // above 0: one even curve from a bright middle to OuterAngle (a flashlight's: SpotLight::Softness)
 	bool CastShadows = false;
 };
 

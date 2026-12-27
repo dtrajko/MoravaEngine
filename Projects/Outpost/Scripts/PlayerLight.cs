@@ -122,8 +122,18 @@ namespace Outpost
                 Vector3 axis = -entity.Up;
                 float cosine = Vector3.Dot(to / distance, axis);
                 float cosOuter = MathF.Cos(spot.OuterAngle * MathF.PI / 180.0f), cosInner = MathF.Cos(spot.InnerAngle * MathF.PI / 180.0f);
-                float t = Math.Clamp((cosine - cosOuter) / MathF.Max(cosInner - cosOuter, 1e-4f), 0.0f, 1.0f);
-                light0 *= t * t * (3.0f - 2.0f * t);
+                float softness = spot.Softness;
+                if (softness > 0.0f)
+                {
+                    float r2 = Math.Clamp((1.0f - cosine) / MathF.Max(1.0f - cosOuter, 1e-6f), 0.0f, 1.0f);
+                    float thinner = (1.0f - r2) / (1.0f + softness * softness * r2);
+                    light0 *= thinner * thinner;
+                }
+                else
+                {
+                    float t = Math.Clamp((cosine - cosOuter) / MathF.Max(cosInner - cosOuter, 1e-4f), 0.0f, 1.0f);
+                    light0 *= t * t * (3.0f - 2.0f * t);
+                }
             }
             if (light0 < 0.01f)
                 return 0.0f;

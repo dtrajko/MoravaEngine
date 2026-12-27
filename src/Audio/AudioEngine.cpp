@@ -10,9 +10,16 @@
 	#include <objbase.h>
 #endif
 
+#include <algorithm>
+#include <chrono>
+#include <condition_variable>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <memory>
+#include <mutex>
+#include <set>
+#include <thread>
 
 
 static const char* s_BusNames[(int)AudioBus::Count] = { "Music", "Effects", "UI" };
@@ -137,6 +144,105 @@ namespace AudioEngine
 	};
 	static std::unique_ptr<State> s_State;
 
+	// The files read ahead (Preload). miniaudio's cache holds them, one reference each until ReleasePreloaded. The cache can
+	// be used from any thread, but not for the same file at once while it loads: TakeFromPreloader sees to that
+	struct Preloader
+	{
+		std::mutex Mutex;
+		std::condition_variable Changed; // Queue, Loading or Quit
+		std::deque<std::string> Queue;
+		std::string Loading;             // the file the thread is at ("": none)
+		std::set<std::string> Loaded;
+		bool Quit = false;
+		std::thread Thread;              // started by the first Preload
+	};
+	static Preloader s_Preloader;
+
+	// As InitSound names a file: the cache finds it by that name
+	static ma_result RegisterFile(const std::string& file)
+	{
+		ma_resource_manager* manager = ma_engine_get_resource_manager(&s_State->Engine);
+		const std::filesystem::path path = std::filesystem::u8path(file);
+#if defined(_WIN32)
+		return ma_resource_manager_register_file_w(manager, path.wstring().c_str(), MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE);
+#else
+		return ma_resource_manager_register_file(manager, path.c_str(), MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE);
+#endif
+	}
+
+	static void UnregisterFile(const std::string& file)
+	{
+		ma_resource_manager* manager = ma_engine_get_resource_manager(&s_State->Engine);
+		const std::filesystem::path path = std::filesystem::u8path(file);
+#if defined(_WIN32)
+		ma_resource_manager_unregister_file_w(manager, path.wstring().c_str());
+#else
+		ma_resource_manager_unregister_file(manager, path.c_str());
+#endif
+	}
+
+	static void RunPreloader()
+	{
+		std::unique_lock<std::mutex> lock(s_Preloader.Mutex);
+		uint32_t count = 0;
+		double milliseconds = 0.0;
+		while (true)
+		{
+			const auto wake = []() { return s_Preloader.Quit || !s_Preloader.Queue.empty(); };
+			if (count > 0 && !s_Preloader.Changed.wait_for(lock, std::chrono::milliseconds(500), wake))
+			{
+				// Quiet for a moment: the scripts have asked for all of theirs, one line for them
+				Log::GetLogger()->info("Audio: {0} sound(s) loaded ahead in {1:.0f} ms, beside the game", count, milliseconds);
+				count = 0;
+				milliseconds = 0.0;
+			}
+			s_Preloader.Changed.wait(lock, wake);
+			if (s_Preloader.Quit)
+			{
+				return;
+			}
+			const std::string file = std::move(s_Preloader.Queue.front());
+			s_Preloader.Queue.pop_front();
+			s_Preloader.Loading = file;
+			lock.unlock();
+			const auto start = std::chrono::steady_clock::now();
+			const bool loaded = RegisterFile(file) == MA_SUCCESS;
+			milliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+			lock.lock();
+			s_Preloader.Loading.clear();
+			if (loaded)
+			{
+				s_Preloader.Loaded.insert(file);
+				count++;
+			}
+			s_Preloader.Changed.notify_all();
+		}
+	}
+
+	// Before this thread loads the file: it isn't loaded ahead any more, or its loading is over
+	static void TakeFromPreloader(const std::string& file)
+	{
+		std::unique_lock<std::mutex> lock(s_Preloader.Mutex);
+		auto& queue = s_Preloader.Queue;
+		queue.erase(std::remove(queue.begin(), queue.end(), file), queue.end());
+		s_Preloader.Changed.wait(lock, [&file]() { return s_Preloader.Loading != file; });
+	}
+
+	static void StopPreloader()
+	{
+		{
+			std::lock_guard<std::mutex> lock(s_Preloader.Mutex);
+			s_Preloader.Quit = true;
+			s_Preloader.Changed.notify_all();
+		}
+		if (s_Preloader.Thread.joinable())
+		{
+			s_Preloader.Thread.join();
+		}
+		s_Preloader.Quit = false;
+		ReleasePreloaded();
+	}
+
 	// The engine on the context's default output device. False (cleaned up) when there is none
 	static bool InitEngine(State& state, const ma_backend* backends, ma_uint32 backendCount)
 	{
@@ -208,6 +314,7 @@ namespace AudioEngine
 			return;
 		}
 		StopPreview();
+		StopPreloader();
 		for (ma_sound_group& bus : s_State->Buses)
 		{
 			ma_sound_group_uninit(&bus);
@@ -279,6 +386,7 @@ namespace AudioEngine
 			error = "no audio";
 			return false;
 		}
+		TakeFromPreloader(file);
 		const std::filesystem::path path = std::filesystem::u8path(file);
 #if defined(_WIN32)
 		// The wide path: miniaudio's narrow one is the system's code page on Windows, not UTF-8
@@ -292,6 +400,42 @@ namespace AudioEngine
 			return false;
 		}
 		return true;
+	}
+
+	void Preload(const std::string& file)
+	{
+		if (!s_State || file.empty())
+		{
+			return;
+		}
+		std::lock_guard<std::mutex> lock(s_Preloader.Mutex);
+		if (s_Preloader.Loaded.count(file) > 0 || s_Preloader.Loading == file ||
+			std::find(s_Preloader.Queue.begin(), s_Preloader.Queue.end(), file) != s_Preloader.Queue.end())
+		{
+			return;
+		}
+		s_Preloader.Queue.push_back(file);
+		if (!s_Preloader.Thread.joinable())
+		{
+			s_Preloader.Thread = std::thread(RunPreloader);
+		}
+		s_Preloader.Changed.notify_all();
+	}
+
+	void ReleasePreloaded()
+	{
+		if (!s_State)
+		{
+			return;
+		}
+		std::unique_lock<std::mutex> lock(s_Preloader.Mutex);
+		s_Preloader.Queue.clear();
+		s_Preloader.Changed.wait(lock, []() { return s_Preloader.Loading.empty(); });
+		for (const std::string& file : s_Preloader.Loaded)
+		{
+			UnregisterFile(file);
+		}
+		s_Preloader.Loaded.clear();
 	}
 
 	bool PlayPreview(const std::string& file, AudioBus bus, std::string& error)

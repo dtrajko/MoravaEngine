@@ -342,6 +342,7 @@ void LightEnvironment::Pack(LightsGPU::LightsUB& out, const std::vector<int>& po
 		gpu.Direction = light.GetDirection();
 		gpu.CosOuter = std::cos(glm::radians(outer));
 		gpu.CosInner = std::cos(glm::radians(inner));
+		gpu.Softness = std::max(light.Softness, 0.0f);
 		gpu.ShadowIndex = i < spotShadowSlots.size() ? (float)spotShadowSlots[i] : -1.0f;
 	}
 	out.SpotLightCount = (int32_t)spotCount;

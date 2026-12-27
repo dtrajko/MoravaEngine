@@ -27,6 +27,7 @@ namespace Sample
 
         protected override void OnCreate()
         {
+            Audio.Preload(OpenSound);
             if (Glow != null)
             {
                 glowScale = Glow.Scale;

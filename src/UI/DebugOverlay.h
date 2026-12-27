@@ -100,7 +100,8 @@ struct DebugOverlayFrame
 		uint32_t Flashes = 0;        // a running game's flash lights (Lights.Flash), drawn as point lights besides the scene's
 		uint32_t Spot = 0, SpotOn = 0, SpotShadowed = 0;
 		uint32_t MaxPoint = 0, MaxSpot = 0;       // the most the shaders draw (the rest are left out)
-		uint32_t MaxPointShadowed = 0, MaxSpotShadowed = 0;
+		// Of those casting shadows: whose light can be seen, and which have a shadow map this frame
+		uint32_t PointShadowsSeen = 0, PointShadowsDrawn = 0, SpotShadowsSeen = 0, SpotShadowsDrawn = 0;
 	};
 	Lights LightCounts;
 };

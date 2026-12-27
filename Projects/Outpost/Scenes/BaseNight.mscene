@@ -22691,7 +22691,6 @@ Entities:
       Fields:
         Area: {Entity: 60507}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60507
     Name: Door_Office_F0_4 Area
     Parent: 60000
@@ -22735,7 +22734,6 @@ Entities:
       Fields:
         Area: {Entity: 60509}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60509
     Name: Door_Office_F0_5 Area
     Parent: 60000
@@ -22779,7 +22777,6 @@ Entities:
       Fields:
         Area: {Entity: 60511}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60511
     Name: Door_Office_F0_6 Area
     Parent: 60000
@@ -22824,7 +22821,6 @@ Entities:
         Area: {Entity: 60513}
         Width: {Float: 1}
         Locked: {Bool: true}
-        OpenAngle: {Float: -100}
   - ID: 60513
     Name: Door_Office_F0_7 Area
     Parent: 60000
@@ -22911,7 +22907,6 @@ Entities:
       Fields:
         Area: {Entity: 60517}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60517
     Name: Door_Office_F0_9 Area
     Parent: 60000
@@ -23042,7 +23037,6 @@ Entities:
         Area: {Entity: 60524}
         Width: {Float: 0.8}
         Partner: {Entity: 60523}
-        OpenAngle: {Float: -100}
   - ID: 60523
     Name: Door_Office_South_F1_B
     Parent: 60000
@@ -23118,7 +23112,6 @@ Entities:
       Fields:
         Area: {Entity: 60526}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60526
     Name: Door_Office_West_F1 Area
     Parent: 60000
@@ -23334,7 +23327,6 @@ Entities:
       Fields:
         Area: {Entity: 60536}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60536
     Name: Door_Office_F1_18 Area
     Parent: 60000
@@ -23378,7 +23370,6 @@ Entities:
       Fields:
         Area: {Entity: 60538}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60538
     Name: Door_Office_F1_19 Area
     Parent: 60000
@@ -23422,7 +23413,6 @@ Entities:
       Fields:
         Area: {Entity: 60540}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60540
     Name: Door_Office_F1_20 Area
     Parent: 60000
@@ -23509,7 +23499,6 @@ Entities:
       Fields:
         Area: {Entity: 60544}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60544
     Name: Door_Office_F1_22 Area
     Parent: 60000
@@ -23768,7 +23757,6 @@ Entities:
       Fields:
         Area: {Entity: 60556}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60556
     Name: Door_Office_F2_28 Area
     Parent: 60000
@@ -23812,7 +23800,6 @@ Entities:
       Fields:
         Area: {Entity: 60558}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60558
     Name: Door_Office_F2_29 Area
     Parent: 60000
@@ -23856,7 +23843,6 @@ Entities:
       Fields:
         Area: {Entity: 60560}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60560
     Name: Door_Office_F2_30 Area
     Parent: 60000
@@ -23900,7 +23886,6 @@ Entities:
       Fields:
         Area: {Entity: 60562}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60562
     Name: Door_Office_F2_31 Area
     Parent: 60000
@@ -24234,7 +24219,6 @@ Entities:
       Fields:
         Area: {Entity: 60566}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60566
     Name: Door_Office_F2_33 Area
     Parent: 60000
@@ -24493,7 +24477,6 @@ Entities:
       Fields:
         Area: {Entity: 60578}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60578
     Name: Door_Office_F3_39 Area
     Parent: 60000
@@ -24537,7 +24520,6 @@ Entities:
       Fields:
         Area: {Entity: 60580}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60580
     Name: Door_Office_F3_40 Area
     Parent: 60000
@@ -24581,7 +24563,6 @@ Entities:
       Fields:
         Area: {Entity: 60582}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60582
     Name: Door_Office_F3_41 Area
     Parent: 60000
@@ -24625,7 +24606,6 @@ Entities:
       Fields:
         Area: {Entity: 60584}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60584
     Name: Door_Office_F3_42 Area
     Parent: 60000
@@ -24712,7 +24692,6 @@ Entities:
       Fields:
         Area: {Entity: 60588}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60588
     Name: Door_Office_F3_44 Area
     Parent: 60000
@@ -24885,7 +24864,6 @@ Entities:
       Fields:
         Area: {Entity: 60596}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60596
     Name: Door_Warehouse_West Area
     Parent: 60000
@@ -25015,7 +24993,6 @@ Entities:
       Fields:
         Area: {Entity: 60602}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60602
     Name: Door_Barracks_South Area
     Parent: 60000
@@ -25059,7 +25036,6 @@ Entities:
       Fields:
         Area: {Entity: 60604}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60604
     Name: Door_Barracks_West Area
     Parent: 60000
@@ -28594,7 +28570,6 @@ Entities:
       Fields:
         Area: {Entity: 60616}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60616
     Name: Door_Mess_South Area
     Parent: 60000
@@ -28638,7 +28613,6 @@ Entities:
       Fields:
         Area: {Entity: 60618}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60618
     Name: Door_Mess_West Area
     Parent: 60000
@@ -28725,7 +28699,6 @@ Entities:
       Fields:
         Area: {Entity: 60622}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60622
     Name: Door_Mess_F0_61 Area
     Parent: 60000
@@ -28812,7 +28785,6 @@ Entities:
       Fields:
         Area: {Entity: 60626}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60626
     Name: Door_Gatehouse_West Area
     Parent: 60000
@@ -28856,7 +28828,6 @@ Entities:
       Fields:
         Area: {Entity: 60628}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60628
     Name: Door_Gatehouse_South Area
     Parent: 60000
@@ -29321,7 +29292,6 @@ Entities:
       Fields:
         Area: {Entity: 60632}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60632
     Name: Door_RadioRoom_West Area
     Parent: 60000

@@ -108,6 +108,9 @@ struct SpotLight
 	// Half-angles of the cone (degrees): full intensity inside InnerAngle, fading to zero at OuterAngle
 	float InnerAngle = 20.0f;
 	float OuterAngle = 30.0f;
+	// Above 0: no fully lit cone but one even curve, brightest in the middle and thinner all the way to OuterAngle, the faster
+	// the higher (a flashlight's beam: 1.5 to 3). InnerAngle then has no part in it
+	float Softness = 0.0f;
 	bool CastShadows = false; // see MaxShadowedSpotLights (Shadows.h)
 
 	glm::vec3 GetDirection() const { return DirectionFromAngles(Azimuth, Elevation); }
@@ -154,7 +157,8 @@ namespace LightsGPU
 		float CosOuter;
 		float CosInner;
 		float ShadowIndex;   // the light's layer in the spot light shadow maps, -1: no shadows
-		float Padding[2];    // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)
+		float Softness;      // 0: the fade between the two angles
+		float Padding;       // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)
 	};
 
 	struct LightsUB
@@ -173,7 +177,7 @@ namespace LightsGPU
 	// Also the places of what follows a vector, which two swapped members of the same size would change unnoticed
 	static_assert(offsetof(PointLight, Range) == 28 && offsetof(PointLight, ShadowIndex) == 44 && offsetof(PointLight, Bounded) == 60, "std140 layout mismatch");
 	static_assert(offsetof(SpotLight, Range) == 28 && offsetof(SpotLight, CosOuter) == 44 && offsetof(SpotLight, CosInner) == 48 &&
-		offsetof(SpotLight, ShadowIndex) == 52, "std140 layout mismatch");
+		offsetof(SpotLight, ShadowIndex) == 52 && offsetof(SpotLight, Softness) == 56, "std140 layout mismatch");
 	static_assert(offsetof(LightsUB, PointLightCount) == 32 && offsetof(LightsUB, PointLights) == 48, "std140 layout mismatch");
 	static_assert(sizeof(LightsUB) == 48 + 64 * MaxPointLights + 64 * MaxSpotLights, "std140 layout mismatch");
 	static_assert(sizeof(LightsUB) <= 65536, "a uniform buffer of more than 64 KB isn't bound on every GPU");

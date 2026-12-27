@@ -165,6 +165,8 @@ namespace Outpost
             player = Player as Player;
             if (player == null)
                 Log.Warn($"{Name}: no Player, the HUD shows nothing");
+            Audio.Preload(CallSound);
+            Audio.Preload(ObjectiveSound);
             top = CrosshairTop?.GetComponent<UIRect>();
             bottom = CrosshairBottom?.GetComponent<UIRect>();
             left = CrosshairLeft?.GetComponent<UIRect>();

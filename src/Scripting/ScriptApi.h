@@ -140,6 +140,7 @@ struct ScriptLightSettings
 	float Intensity = 3.0f, Range = 10.0f;
 	float InnerAngle = 20.0f, OuterAngle = 30.0f; // a spot light's
 	int32_t CastShadows = 0;
+	float Softness = 0.0f; // a spot light's
 };
 
 // A TrailComponent's settings as a script reads and writes them (Trail's properties; World/Trails.h)
@@ -332,6 +333,8 @@ struct ScriptNativeApi
 	// volumes: Master, then each bus's (AudioBus order), for this game (the project's again at the next Play)
 	int32_t (*Audio_PlayOneShot)(const char16_t* clip, int length, const glm::vec3* position, int32_t bus, float volume, float pitch,
 		float minDistance);
+	// Reads a clip ahead, beside the game (AudioEngine::Preload), so its first play doesn't hold up a frame
+	void (*Audio_Preload)(const char16_t* clip, int length);
 	void (*Audio_GetVolumes)(float* out);
 	void (*Audio_SetVolumes)(const float* volumes);
 	// The rooms' sound (5.4): what is between the listener and a place (0 nothing, to 1), and the listener's room (how

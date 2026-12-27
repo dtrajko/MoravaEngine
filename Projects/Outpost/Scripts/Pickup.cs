@@ -57,6 +57,7 @@ namespace Outpost
 
         protected override void OnCreate()
         {
+            Audio.Preload(Sound);
             model = Visual?.GetComponent<Model>();
             MapMarks.Add(this); // (the HUD's map, Phase 3.4)
             if (!HasComponent<Collider>())

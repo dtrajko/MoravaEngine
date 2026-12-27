@@ -45,6 +45,7 @@ namespace Outpost
 
         protected override void OnCreate()
         {
+            Audio.Preload(SparkSound, SparkVariants);
             sparks = Sparks?.GetComponent<ParticleEmitter>();
             if (!HasComponent<Collider>())
                 Log.Warn($"{Name}: no Collider (Is Trigger) for HazardZone: it hurts nothing");

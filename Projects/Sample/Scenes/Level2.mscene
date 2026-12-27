@@ -92,12 +92,12 @@ Entities:
     Parent: 0
     Transform:
       Translation: [0, 0, 0]
-      Rotation: [0.0067483177, 0.0065134675, -87.970924]
+      Rotation: [0, 0, -72]
       Scale: [0.99996686, 0.99999785, 0.9999558]
     Sun:
       Enabled: true
       Color: [1, 0.2515118, 0]
-      Intensity: 0.28021637
+      Intensity: 1
       FollowEnvironmentRotation: true
       CastShadows: true
       IconPlaced: false

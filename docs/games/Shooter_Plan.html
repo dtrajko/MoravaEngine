@@ -205,6 +205,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#phase-12">Phase 12: ragdolls</a></li>
       <li class="sub"><a href="#eye-adaptation">Eye adaptation in the base</a></li>
       <li class="sub"><a href="#gameplay-fixes-1">Gameplay fixes, 1: the body in a lift, the Settings menu, the doors</a></li>
+      <li class="sub"><a href="#gameplay-fixes-2">Gameplay fixes, 2: flashlights and walls, the doors as they were, sounds ahead</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -1923,8 +1924,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         its south door locked. The builder now keeps the scene's level entities in place (an unchanged one as the editor
         saved it, with its FileID and tags: the first run had dropped the catwalk's Metal tag) and its line ends: the scene's
         diff is the doors only.</li>
-      <li><b><code>Door</code></b> (<code>Door.cs</code>): Use opens it 100 degrees <b>away from whoever opens it</b> (since
-        2026-12-26 <a href="#gameplay-fixes-1">always to the same side</a>; both leaves of a double door) at 160 degrees a second, and closes it; sounds of our own
+      <li><b><code>Door</code></b> (<code>Door.cs</code>): Use opens it 100 degrees <b>away from whoever opens it</b>
+        (both leaves of a double door; for a day, 2026-12-26, <a href="#gameplay-fixes-2">always to the same side</a>) at 160 degrees a second, and closes it; sounds of our own
         (<code>GenerateGameSounds.py</code>: Door_Open, Door_Close, Door_Locked). The navmesh: a door's area is closed only
         while it is <b>locked</b>. A shut door that isn't locked stays on the paths, and whoever walks one opens it on
         arriving: <code>Door.OpenAlong(position, path)</code> opens the shut doors the path's next 2.5 m cross (not those it
@@ -3591,7 +3592,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         14 emergency lights on; two guards sent, Guard_Basement threw it back after 19 s, all as at the start (Base by day the same,
         its floodlights off); the yard dark but for the moon, the basement in dim red. <code>LightsOutTest</code> passes.</li>
       <li><b>The guards' flashlights</b>: a spot light on each guard's weapon (the prefab), on at night once the power is off, and always
-        while investigating, searching or fighting; no shadows (the floodlights keep the shadow maps). Seen sweeping where the guard looks.
+        while investigating, searching or fighting; no shadows (the floodlights keep the shadow maps; with shadows since
+        <a href="#gameplay-fixes-2">2026-12-27</a>). Seen sweeping where the guard looks.
         <br><b>Done</b> (2026-12-16, the user's request, branch <code>outpost-10.2-part3</code>): <code>Flashlight.mprefab</code> (new: a
         spot light, warm white, 40, 22 m, 9 to 20 degrees, no shadows); <code>Guard</code>'s <code>Flashlight</code> field, set by night
         only (<code>BaseNight.variant.json</code>: every <code>Guard_*</code>; <code>make_variant.py</code> now writes a prefab's field,
@@ -3602,7 +3604,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         be able to turn his flashlight on or off"): the input map's <code>Flashlight</code> action (F, the gamepad's D-pad right; a row of
         its own on the Settings' Controls screen, row 26 in the menu's, Base's and Greybox's scenes); <code>Player</code>'s
         <code>Flashlight</code> field, set by night only (the same prefab); off at the start, a click on and off, off when the player
-        dies; it shines along the look, from 0.2 m right of and 0.25 m under the eyes (<code>PlayerFlashlight.cs</code>, new). Checked:
+        dies; it shines along the look, from 0.2 m right of and 0.25 m under the eyes (<code>PlayerFlashlight.cs</code>, new; since 2026-12-27 from the left, <a href="#gameplay-fixes-2">softer</a>). Checked:
         on in the dark yard, its pool on the ground ahead. The guards don't see it yet: step 6 (a flashlight on the player counts).</li>
       <li><b>Seen by the light</b> (night scenes only): how lit the player is, from the lights that reach them (range, cone, a ray for
         what's in between) plus the moon's little; a guard's sight distance from about 12 m in the dark to its full 40 m lit (a flashlight on
@@ -3928,6 +3930,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         when it is taken (<code>Guard.Loosen</code>). Its legs lie through the railing, so the lift's four railings let ragdolls
         through (<code>Ragdoll.PassThrough</code>). It no longer slips from the hands at the platform's 13.5 cm edge: only
         after 0.3 s in the air.</li>
+      <li><b>Undone the next day</b> (the user, 2026-12-27: "I made a mistake with the request to change the door behavior to open only in
+        one direction"): the next three points and their checks are history, see <a href="#gameplay-fixes-2">Gameplay fixes, 2</a>.</li>
       <li><b>Doors always open the same way</b> ("In real world, doors always open in same direction"): the level file's
         <code>Swing</code> (<code>Tools/LevelBuilder/README.md</code>), rooms inward, outside doors outward. The builder checks
         that no furniture stands in a swing and that no two leaves meet: 0 problems with the base's 66 doors and the
@@ -3952,6 +3956,42 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         there.</li>
     </ul>
     <p><img src="../../Screenshots/2026-12-26_19-05-00.png" alt="On a lift's platform with a dead guard: E LIFT UP and, below it, G DROP" style="max-width:100%"></p>
+  </div>
+  <h3 id="gameplay-fixes-2">Gameplay fixes, 2: flashlights and walls, the doors as they were, sounds ahead</h3>
+  <div class="box ok"><b>As built (2026-12-27, branch <code>gameplay-fixes-2</code>)</b>
+    <ul>
+      <li><b>The doors as they were</b>: a leaf opens away from whoever opens it, on either side. Out again: the level file's
+        <code>Swing</code>, <b>STEP BACK</b>, leaves that wait, guards that step back or slow down for a leaf. The lifts, the Settings menu
+        and the crash fix of the day before stay.</li>
+      <li><b>Flashlights no longer shine through walls, floors and doors.</b> A light without a shadow map isn't stopped by anything, and
+        the guards' flashlights had none. <code>Flashlight.mprefab</code> casts shadows now. With the power cut all 15 guards' lights are on,
+        so the engine gives its shadow maps to the lights that can be seen, and has more of them: 8 spot lights on High and Ultra, 4 on
+        Medium, 2 on Low (<a href="../engine/Game_Engine_Runtime_Guide.html#nearest-shadows">how they are picked</a>).</li>
+      <li><b>The player's own flashlight has no shadows</b> (<code>PlayerFlashlight.cs</code>): it shines from beside the eyes, so a wall that
+        would stop it also hides what is behind it, while the own hand and rifle would block half the beam.</li>
+      <li><b>The player's beam has no edge</b> (the user: "a little longer and softer gradient"; then a picture of another game's, "maybe
+        too soft"; then "the transition from bright center to slow fade should be seamless"): one curve, bright in the middle and thinner all
+        the way out to 37 degrees, by the engine's new <a href="../engine/Game_Engine_Runtime_Guide.html#spot-softness">Softness</a> of a spot
+        light. Tried before: a wider beam only got bigger, because near a wall all but the last degrees of the fade look white; a second,
+        weak and wide light round the beam left a faint ring where the beam ended. The light sits to the left of the eyes now, away from the
+        rifle, which so wide a beam would light from a hand's breadth. In the Player's Inspector: <code>FlashlightAngle</code>,
+        <code>FlashlightSoftness</code>, <code>FlashlightPower</code>. The light meter doesn't measure it: with the flashlight on the player
+        is LIT, as before. The guards' beams stay as they were.</li>
+      <li><b>No waiting for sounds</b>: the shots, steps, doors, impacts and the rest are loaded beside the game when the level starts, 74
+        files, not from the disk when each is first heard
+        (<a href="../engine/Game_Engine_Runtime_Guide.html#sounds-ahead">Audio.Preload</a>; found in Racing, where it cost up to 0.6 s in
+        one frame).</li>
+      <li><b>In the Sample project, Level2's sun is higher</b>: 18 degrees above the horizon (it was 2) with intensity 1 (it was 0.28), so
+        the player's shadow shows on the platforms and a jump is easier to judge. The sun in the sky's picture stays where it was, a little
+        lower than the light.</li>
+      <li><b>Checked</b> (the test copy): the 64 unlocked doors by the player from both sides (128 of 128); guards through every door both
+        ways (308 of 312: the four others at the barracks' west door, where the navmesh has no way through the narrow passage beside the
+        stairs); the body in the lifts (14 of 14). A guard sent alone to a spot 1.1 m from where Guard_Office_Top stands doesn't get
+        there: they keep away from each other. The flashlights at eight places, photos without and with shadows; their cost with five guards
+        round the player, shadows off and on in turns: Medium 0.06 to 0.23 ms a frame, High 0.05 to 0.58 ms. The same tour on Vulkan with
+        validation and on WebGPU over Vulkan and D3D12: no errors.</li>
+    </ul>
+    <p><img src="../../Screenshots/2026-12-27_06-30-00.png" alt="The commander's office, a flashlight behind the wall: on the left it lights the floor and the desk through the wall, on the right it doesn't" style="max-width:100%"></p>
   </div>
 </section>
 

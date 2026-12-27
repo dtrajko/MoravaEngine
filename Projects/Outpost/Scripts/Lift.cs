@@ -128,6 +128,8 @@ namespace Outpost
             baseY = Translation.Y;
             stops = ParseStops(Stops, Height);
             motor = GetComponent<AudioSource>();
+            Audio.Preload(StartSound);
+            Audio.Preload(StopSound);
             Usables.Add(this);
             all.Add(this);
             ShowLit();

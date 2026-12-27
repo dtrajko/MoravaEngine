@@ -168,6 +168,11 @@ namespace Outpost
         void StartBrain()
         {
             gun = WeaponData.Load(Weapon == GuardWeapon.Rifle ? "Rifle" : "Pistol");
+            gun?.PreloadSounds();
+            if (Weapon == GuardWeapon.Rifle)
+                Audio.Preload(RifleShotSound, RifleShotVariants);
+            Audio.Preload(RadioCallSound);
+            Audio.Preload(RadioAlarmSound);
             Rounds = gun?.Magazine ?? 0;
             aimRandom = new Random(PlayerWeapon.Seed(Id, 0));
             sightTimer = (Id % 5) * 0.04f; // (the guards' looks spread over the steps)

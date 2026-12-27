@@ -1327,7 +1327,7 @@ static int32_t LightGetSettings(uint64_t entity, int32_t kind, ScriptLightSettin
 		color(light->Color);
 		out->Intensity = light->Intensity;
 		out->Range = light->Range;
-		out->InnerAngle = out->OuterAngle = 0.0f;
+		out->InnerAngle = out->OuterAngle = out->Softness = 0.0f;
 		out->CastShadows = light->CastShadows ? 1 : 0;
 		return 1;
 	}
@@ -1342,6 +1342,7 @@ static int32_t LightGetSettings(uint64_t entity, int32_t kind, ScriptLightSettin
 	out->Range = light->Range;
 	out->InnerAngle = light->InnerAngle;
 	out->OuterAngle = light->OuterAngle;
+	out->Softness = light->Softness;
 	out->CastShadows = light->CastShadows ? 1 : 0;
 	return 1;
 }
@@ -1379,6 +1380,7 @@ static int32_t LightSetSettings(uint64_t entity, int32_t kind, const ScriptLight
 	light->Range = std::max(value->Range, 0.01f);
 	light->OuterAngle = std::clamp(value->OuterAngle, 0.1f, 89.0f);
 	light->InnerAngle = std::clamp(value->InnerAngle, 0.0f, light->OuterAngle);
+	light->Softness = std::max(value->Softness, 0.0f);
 	light->CastShadows = value->CastShadows != 0;
 	return 1;
 }
@@ -1713,6 +1715,14 @@ static int32_t AudioPlayOneShot(const char16_t* clip, int length, const glm::vec
 		return 0;
 	}
 	return audio->PlayOneShot(ProjectPaths::Resolve(ToUtf8(clip, length)), position, (AudioBus)bus, volume, pitch, minDistance) ? 1 : 0;
+}
+
+static void AudioPreload(const char16_t* clip, int length)
+{
+	if (GetAudio())
+	{
+		AudioEngine::Preload(ProjectPaths::Resolve(ToUtf8(clip, length))); // (the path as PlayOneShot names it)
+	}
 }
 
 static void AudioGetVolumes(float* out)
@@ -2813,6 +2823,7 @@ namespace ScriptBindings
 		api.AudioListener_GetRoomSound = AudioListenerGetRoomSound;
 		api.AudioListener_SetRoomSound = AudioListenerSetRoomSound;
 		api.Audio_PlayOneShot = AudioPlayOneShot;
+		api.Audio_Preload = AudioPreload;
 		api.Audio_GetVolumes = AudioGetVolumes;
 		api.Audio_SetVolumes = AudioSetVolumes;
 		api.Audio_GetMuffling = AudioGetMuffling;

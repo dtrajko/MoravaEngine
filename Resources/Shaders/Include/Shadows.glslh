@@ -176,7 +176,7 @@ vec3 SpotShadow(int slot, vec3 worldPosition, vec3 geometryNormal, vec3 L, float
 	// Normal offset, in proportion to the size of a shadow map texel at this distance
 	float cosTheta = clamp(dot(geometryNormal, L), 0.0, 1.0);
 	float sinTheta = sqrt(1.0 - cosTheta * cosTheta);
-	float texel = 2.0 * distance * u_SpotShadowTanHalfFov[slot] * u_LocalShadowParams.z;
+	float texel = 2.0 * distance * u_SpotShadowTanHalfFov[slot / 4][slot % 4] * u_LocalShadowParams.z;
 	vec3 position = worldPosition + geometryNormal * (u_LocalShadowParams.x * texel * (0.25 + sinTheta));
 
 	vec4 clip = u_SpotShadowViewProjection[slot] * vec4(position, 1.0);

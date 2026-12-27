@@ -38,6 +38,24 @@ namespace Morava
                 return Interop.Game->Audio_PlayOneShot(chars, clip.Length, &position, (int)bus, volume, pitch, minDistance) != 0;
         }
 
+        /// <summary>
+        /// Loads a sound file the game will play later, in the background: in OnCreate. Without it a sound is loaded when it
+        /// first plays, and that frame waits for the disk. variants: a name with {0} in it, numbered from 1 to variants
+        /// ("Assets/Audio/Step_{0}.wav", 4). The clips of the scene's AudioSources are loaded with the scene. An empty name is
+        /// no sound.
+        /// </summary>
+        public static void Preload(string clip, int variants = 0)
+        {
+            if (string.IsNullOrEmpty(clip))
+                return;
+            for (int i = 1; i <= variants; i++)
+                Preload(string.Format(clip, i));
+            if (variants > 0)
+                return;
+            fixed (char* chars = clip)
+                Interop.Game->Audio_Preload(chars, clip.Length);
+        }
+
         /// <summary>The volume everything goes through, 0 to 1: the player's choice (a Settings menu), kept for the next runs too.</summary>
         public static float MasterVolume
         {

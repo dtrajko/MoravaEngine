@@ -54,6 +54,9 @@ namespace Sample
 
         protected override void OnCreate()
         {
+            Audio.Preload(PickupSound);
+            Audio.Preload(JumpSound);
+            Audio.Preload(WinSound);
             body = GetComponent<Rigidbody>() ??
                 throw new InvalidOperationException($"{Name} needs a Rigid Body (Dynamic) for BallController");
             radius = Scale.Y; // the sphere model's radius is 1

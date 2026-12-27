@@ -115,6 +115,22 @@ bool PointLightAt(int i, vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out ve
 	return true;
 }
 
+// How much of a spot light goes along a direction (cosine: of its angle to the light's own). Softness 0: full intensity
+// inside the inner cone, a smooth fade to zero at the outer cone. Above 0: a flashlight's beam, a single curve without a
+// border anywhere: a bright middle that thins out evenly, and the squared window that takes it to zero at the outer cone
+float SpotCone(int i, float cosine)
+{
+	float softness = u_SpotLights[i].Softness;
+	if (softness <= 0.0)
+	{
+		return smoothstep(u_SpotLights[i].CosOuter, u_SpotLights[i].CosInner, cosine);
+	}
+	float r2 = clamp((1.0 - cosine) / (1.0 - u_SpotLights[i].CosOuter), 0.0, 1.0); // about (angle / outer angle) squared
+	float window = 1.0 - r2;
+	float falloff = 1.0 + softness * softness * r2;
+	return window * window / (falloff * falloff);
+}
+
 bool SpotLightAt(int i, vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out vec3 radiance)
 {
 	L = vec3(0.0);
@@ -126,8 +142,7 @@ bool SpotLightAt(int i, vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out vec
 		return false;
 	}
 	L = toLight / max(distance, Epsilon);
-	// Full intensity inside the inner cone, a smooth fade to zero at the outer cone
-	float cone = smoothstep(u_SpotLights[i].CosOuter, u_SpotLights[i].CosInner, dot(-L, u_SpotLights[i].Direction));
+	float cone = SpotCone(i, dot(-L, u_SpotLights[i].Direction));
 	if (cone <= 0.0 || dot(N, L) <= 0.0)
 	{
 		return false;

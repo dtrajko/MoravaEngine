@@ -313,6 +313,10 @@ namespace SceneSerializer
 			out << YAML::Key << "Range" << YAML::Value << light->Range;
 			out << YAML::Key << "InnerAngle" << YAML::Value << light->InnerAngle;
 			out << YAML::Key << "OuterAngle" << YAML::Value << light->OuterAngle;
+			if (light->Softness > 0.0f)
+			{
+				out << YAML::Key << "Softness" << YAML::Value << light->Softness;
+			}
 			out << YAML::Key << "CastShadows" << YAML::Value << light->CastShadows;
 			out << YAML::EndMap;
 		}
@@ -1034,6 +1038,7 @@ namespace SceneSerializer
 			Read(lightNode, "Range", light.Range);
 			Read(lightNode, "InnerAngle", light.InnerAngle);
 			Read(lightNode, "OuterAngle", light.OuterAngle);
+			Read(lightNode, "Softness", light.Softness);
 			Read(lightNode, "CastShadows", light.CastShadows);
 		}
 		if (YAML::Node waterNode = node["Water"])

@@ -22,6 +22,8 @@ namespace Outpost
         /// <summary>Its group (the same word: they help each other); "" alone.</summary>
         public string Group = "";
 
+        const string RadioCallSound = "Assets/Audio/Radio_Call.wav", RadioAlarmSound = "Assets/Audio/Radio_Alarm.wav";
+
         /// <summary>Meters its voice carries for the guards not in its group (the group hears its radio anywhere).</summary>
         public float CallRadius = 15.0f;
 
@@ -79,7 +81,7 @@ namespace Outpost
         void Call()
         {
             Calls++;
-            Audio.PlayOneShot("Assets/Audio/Radio_Call.wav", Eyes, 0.6f, AudioBus.Effects);
+            Audio.PlayOneShot(RadioCallSound, Eyes, 0.6f, AudioBus.Effects);
             Noise.Make(Eyes, CallRadius, this, NoiseKind.Call);
             foreach (Guard g in All)
                 if (SameGroup(g) && !g.IsDead)
@@ -174,7 +176,7 @@ namespace Outpost
             float before = alarmCountdown;
             alarmCountdown -= dt;
             if (before > AlarmCallSeconds && alarmCountdown <= AlarmCallSeconds)
-                Audio.PlayOneShot("Assets/Audio/Radio_Alarm.wav", Eyes, 1.0f, AudioBus.Effects); // (7.1.1: louder, was 0.75)
+                Audio.PlayOneShot(RadioAlarmSound, Eyes, 1.0f, AudioBus.Effects); // (7.1.1: louder, was 0.75)
             if (alarmCountdown > 0.0f)
                 return;
             alarmCountdown = -1.0f;

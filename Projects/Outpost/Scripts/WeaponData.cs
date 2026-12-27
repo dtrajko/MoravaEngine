@@ -394,6 +394,22 @@ namespace Outpost
             return d;
         }
 
+        /// <summary>
+        /// Its sounds loaded ahead (Audio.Preload), so the first shot or reload doesn't wait for the disk: by who carries it,
+        /// in each game (the weapon's data outlives one).
+        /// </summary>
+        public void PreloadSounds()
+        {
+            Audio.Preload(ShotSound, ShotVariants);
+            Audio.Preload(SwingSound, SwingVariants);
+            foreach (string clip in new[] { EmptySound, FireModeSound, DrawSound, HitFleshSound, HitHardSound })
+                Audio.Preload(clip);
+            foreach (var cue in ReloadCues)
+                Audio.Preload(cue.Sound);
+            foreach (var cue in BoltCues)
+                Audio.Preload(cue.Sound);
+        }
+
         // {"Windows": [[from, to], ...], "Translation": [x, y, z], "Rotation": [w, x, y, z]} (the bake's print: w first)
         static LeftHold Hold(JsonElement e)
         {
