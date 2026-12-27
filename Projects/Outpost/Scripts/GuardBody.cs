@@ -4,8 +4,8 @@ using Morava;
 
 namespace Outpost
 {
-    // Phase 11.3: bodies hidden. A dead guard is something the player can drag (Use on it takes it, Use again lets it go:
-    // Player.ToggleDrag), and
+    // Phase 11.3: bodies hidden. A dead guard is something the player can drag (Use or Drag on it takes it, again lets it
+    // go: Player.ToggleDrag), also off a lift's platform and onto one, and
     // how lit it lies counts for the other guards finding it by night (GuardTactics.LookForBodies)
     public partial class Guard : IUsable
     {
@@ -18,10 +18,55 @@ namespace Outpost
         /// <summary>A player is dragging it (Player.ToggleDrag).</summary>
         public bool IsDragged { get; internal set; }
 
+        /// <summary>Dead, down, and not on a lift's platform on its way.</summary>
+        public bool CanDrag => IsDead && (IsRagdoll ? RagdollTime >= DragAfter : fallTime >= DragAfter) && !RidesLift;
+
+        /// <summary>It lies on a lift's platform that moves.</summary>
+        bool RidesLift
+        {
+            get
+            {
+                if (deadLift != null && deadLift.IsAlive)
+                    return deadLift.Moving;
+                foreach (Lift lift in Lift.All)
+                    if (lift.Moving && (lift.IsStoodOn(WorldPosition) || lift.IsStoodOn(Grip - new Vector3(0.0f, 0.25f, 0.0f))))
+                        return true;
+                return false;
+            }
+        }
+
+        Lift? gunLift; // the platform its gun stays on once the body is taken off it
+
         /// <summary>
-        /// Dead, down, and not on a lift's platform (it rides there, and the platform is too small to pull it about on).
+        /// Taken by a player: one that died on a lift's platform (it plays the Death clip there and is kept in its place on
+        /// it) comes loose, limp as the other bodies, so it is pulled past the platform's railings.
         /// </summary>
-        public bool CanDrag => IsDead && (IsRagdoll ? RagdollTime >= DragAfter : fallTime >= DragAfter) && deadLift == null;
+        internal void Loosen()
+        {
+            if (deadLift == null)
+                return;
+            gunLift = deadLift;
+            deadLift = null;
+            if (!Ragdolls || Body == null || !Ragdoll.Start(Body, Vector3.Zero, BodyCenter, RagdollGravity, 0.0f, 0.0f))
+                return; // (dragged as it lies: DragTo)
+            IsRagdoll = true;
+            RagdollTime = MathF.Max(fallTime, DragAfter);
+            RagdollResting = false;
+            ragdollGunDropped = true;
+            FallTurn = 0.0f;
+            FallShift = Vector3.Zero;
+            FallTilt = 0.0f;
+            FollowRagdoll();
+        }
+
+        /// <summary>Let go: a body that isn't limp stays on the platform it lies on (a limp one is physics' own).</summary>
+        internal void Settle()
+        {
+            if (IsRagdoll || LiftUnder(WorldPosition) is not Lift lift || !Matrix4x4.Invert(lift.WorldTransform, out Matrix4x4 toLocal))
+                return;
+            deadLift = lift;
+            deadLocal = Vector3.Transform(fallFrom, toLocal);
+        }
 
         /// <summary>The lying body's shoulders (where it is taken): from the feet along the body, a little over the floor.</summary>
         public Vector3 Grip
@@ -41,7 +86,7 @@ namespace Outpost
         public Vector3 UsePoint(Vector3 eyes) => Grip;
         public float UseReach => 2.4f;
         public string UseText => !IsDead ? "" : IsDragged ? "DROP" : CanDrag ? "DRAG" : "";
-        public bool CanUse => CanDrag;
+        public bool CanUse => IsDragged || CanDrag;
         public void Use(Player player) => player.ToggleDrag(this);
 
         /// <summary>
@@ -95,13 +140,14 @@ namespace Outpost
             bodyLightAt = -1.0; // (measured again where it lies now)
         }
 
-        // The level's floor under a point (not a body): from a little over fromY down
+        // The level's floor under a point (not a body), or a lift's platform over it: from a little over fromY down
         static bool LevelFloor(Vector3 at, float fromY, out float height)
         {
-            height = fromY;
-            if (!Physics.Raycast(new Vector3(at.X, fromY + 1.0f, at.Z), -Vector3.UnitY, 2.5f, out RaycastHit hit, PhysicsLayers.Static))
-                return false;
-            height = hit.Point.Y;
+            bool level = Physics.Raycast(new Vector3(at.X, fromY + 1.0f, at.Z), -Vector3.UnitY, 2.5f, out RaycastHit hit, PhysicsLayers.Static);
+            height = level ? hit.Point.Y : fromY;
+            if (!Lift.FloorUnder(at, level ? height : fromY - 1.5f, fromY + 1.0f, out float platform))
+                return level;
+            height = platform;
             return true;
         }
 

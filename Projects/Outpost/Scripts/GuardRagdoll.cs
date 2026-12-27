@@ -73,8 +73,8 @@ namespace Outpost
         void UpdateRagdoll(float dt)
         {
             RagdollTime += dt;
-            if (RagdollResting && ragdollGunDropped)
-                return; // (still: nothing moves it until it is dragged, which wakes it)
+            if (RagdollResting && ragdollGunDropped && !RidesLift)
+                return; // (still: nothing moves it until it is dragged, which wakes it, or a lift it lies on goes)
             RagdollResting = Body != null && Ragdoll.IsResting(Body);
             FollowRagdoll();
             if (!ragdollGunDropped && (RagdollResting || RagdollTime >= RagdollDropGunAfter))
@@ -91,7 +91,7 @@ namespace Outpost
                 return;
             Vector3 head = animator.GetBoneTransform("Head").Translation;
             Vector3 feet = (animator.GetBoneTransform("foot_l").Translation + animator.GetBoneTransform("foot_r").Translation) * 0.5f;
-            if (LevelFloor(feet, feet.Y + 0.3f, out float floor))
+            if (LevelFloor(feet, feet.Y + 0.3f, out float floor) && feet.Y - floor < 0.5f) // (not hanging over an edge)
                 feet.Y = floor;
             Vector2 back = new(head.X - feet.X, head.Z - feet.Z);
             if (back.LengthSquared() > 0.01f)
@@ -103,6 +103,15 @@ namespace Outpost
 
         /// <summary>A limp body's shoulders, where they are.</summary>
         Vector3 RagdollGrip => animator != null ? animator.GetBoneTransform(RagdollGripBone).Translation : BodyCenter;
+
+        /// <summary>A limp body's shoulders pulled to a place on a floor (a lift's platform on its way). False: it isn't limp.</summary>
+        internal bool HoldAt(Vector3 at)
+        {
+            if (!IsRagdoll || Body == null)
+                return false;
+            RagdollResting = false;
+            return Ragdoll.Pull(Body, RagdollGripBone, at + new Vector3(0.0f, RagdollGripHeight, 0.0f), RagdollPullSpeed);
+        }
 
         // Dragged (Player.UpdateDrag): its shoulders pulled toward grip, a little over the floor there; the rest of it trails
         bool RagdollDragTo(Vector3 grip)

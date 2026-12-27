@@ -131,6 +131,12 @@ namespace Outpost
             Usables.Add(this);
             all.Add(this);
             ShowLit();
+            // A body dragged off the platform or onto it isn't caught by its arms and legs on the railings (a player and a
+            // guard still don't walk through them)
+            string lift = Name.EndsWith(" Platform") ? Name[..^" Platform".Length] : Name;
+            foreach (string side in new[] { "Right", "Left", "Outside Right", "Outside Left" })
+                if (Scene.FindEntityByName($"{lift} Railing {side}") is Entity railing)
+                    Ragdoll.PassThrough(railing);
         }
 
         /// <summary>The stops from their text (heights, lowest first); none or one: 0 and height.</summary>
@@ -221,8 +227,37 @@ namespace Outpost
             return MathF.Abs(local.X) <= HalfWidth && local.Z >= Near && local.Z <= Far && local.Y > -0.1f && local.Y < 0.4f;
         }
 
+        /// <summary>
+        /// The floor of a lift's platform under (or over) a place, between the heights least and most: for what looks for the
+        /// level's floor with a ray, which doesn't meet a platform (a Kinematic body). False: none there.
+        /// </summary>
+        public static bool FloorUnder(Vector3 at, float least, float most, out float floor)
+        {
+            floor = 0.0f;
+            foreach (Lift lift in All)
+            {
+                Vector3 place = lift.WorldPosition;
+                if (place.Y < least || place.Y > most || MathF.Abs(at.X - place.X) > 2.0f || MathF.Abs(at.Z - place.Z) > 2.0f ||
+                    !lift.IsStoodOn(new Vector3(at.X, place.Y, at.Z)))
+                    continue;
+                floor = place.Y;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>The middle of its floor, in its own space (a rider stands there: Phase 5.1's guards).</summary>
         public static readonly Vector3 Middle = new(0.0f, 0.0f, (Near + Far) * 0.5f);
+
+        /// <summary>
+        /// Where a held body's shoulders go on a ride, on the platform's floor: by the wall, on the side they are on, so that
+        /// the body lies in toward the entry, most of it on the platform.
+        /// </summary>
+        public Vector3 ShouldersPlace(Vector3 shoulders)
+        {
+            float side = Matrix4x4.Invert(WorldTransform, out Matrix4x4 toLocal) && Vector3.Transform(shoulders, toLocal).X < 0.0f ? -1.0f : 1.0f;
+            return OnPlatform(new Vector3(side * (HalfWidth - 0.35f), 0.0f, Near + 0.3f));
+        }
 
         /// <summary>Meters out from the wall where one waits for it at the foot: in front of the entry, clear of the platform.</summary>
         public const float EntryOut = 2.0f;

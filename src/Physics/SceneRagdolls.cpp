@@ -248,6 +248,22 @@ void SceneRagdolls::ExcludeCharacterBodies()
 {
 	std::vector<JPH::BodyID> bodies;
 	m_Physics->GetCharacterBodies(bodies);
+	Exclude(bodies);
+}
+
+bool SceneRagdolls::PassThrough(EntityID entity)
+{
+	const JPH::BodyID body = m_Physics && m_Physics->GetWorld() ? m_Physics->GetEntityBody(entity) : JPH::BodyID();
+	if (body.IsInvalid())
+	{
+		return false;
+	}
+	Exclude({ body });
+	return true;
+}
+
+void SceneRagdolls::Exclude(const std::vector<JPH::BodyID>& bodies)
+{
 	const JPH::BodyLockInterface& locks = m_Physics->GetWorld()->GetSystem().GetBodyLockInterface();
 	for (JPH::BodyID id : bodies)
 	{

@@ -54,6 +54,9 @@ namespace Outpost
         /// <summary>Use held (Phase 7.2: a Station's work goes on while it is).</summary>
         public bool UseHeld;
 
+        /// <summary>Drag was pressed since the last step: the body near taken, or let go (on a lift Use is the lift's).</summary>
+        public bool Drag;
+
         /// <summary>The horizontal direction the yaw faces (length 1).</summary>
         public Vector3 Forward
         {
@@ -90,6 +93,15 @@ namespace Outpost
 
         /// <summary>Scoped (set each frame): the wheel zooms instead of switching weapons.</summary>
         public bool WheelZooms;
+
+        /// <summary>
+        /// Use and Drag both have something to do (set each frame: on a lift, a body near). A gamepad has no button left for
+        /// Drag: Use held for HoldForDrag seconds there is Drag, a shorter press Use (when it is let go).
+        /// </summary>
+        public bool UseOrDrag;
+
+        const float HoldForDrag = 0.35f;
+        float useHeldFor = -1.0f; // seconds that press has been held (under 0: none)
 
         /// <summary>
         /// The game's keys wait (set each frame: paused, and a moment after Resume so its click doesn't fire): the look
@@ -167,6 +179,20 @@ namespace Outpost
             if (cycle == 0 && !WheelZooms && MathF.Abs(wheel) >= 0.5f)
                 cycle = wheel < 0.0f ? 1 : -1;
             wheel = 0.0f;
+            bool use = Input.WasPressed("Use"), drag = Input.WasPressed("Drag");
+            if (use && UseOrDrag && Input.GetAction("Use").FromGamepad)
+            {
+                use = false;
+                useHeldFor = 0.0f;
+            }
+            if (useHeldFor >= 0.0f)
+            {
+                useHeldFor += Time.FixedDeltaTime;
+                use = !Input.IsHeld("Use");
+                drag |= !use && useHeldFor >= HoldForDrag;
+                if (use || drag)
+                    useHeldFor = -1.0f;
+            }
             return new PlayerCommand
             {
                 Move = move,
@@ -186,7 +212,8 @@ namespace Outpost
                 WeaponSlot = slot,
                 WeaponCycle = cycle,
                 LastWeapon = Input.WasPressed("LastWeapon"),
-                Use = Input.WasPressed("Use"),
+                Use = use,
+                Drag = drag,
                 UseHeld = Input.IsHeld("Use"),
             };
         }

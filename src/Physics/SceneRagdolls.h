@@ -79,6 +79,9 @@ public:
 	// frame it is pulled; let go, it falls as it will. False: no ragdoll, or no such bone
 	bool Pull(EntityID entity, const std::string& bone, const glm::vec3& target, float maxSpeed);
 
+	// No ragdoll collides with this entity's body (a lift's railings, which limbs get caught on). False: it has none
+	bool PassThrough(EntityID entity);
+
 	// After each physics step of dt seconds: where the parts are (and were, for drawing between the steps); the muscles
 	// that hold a slumping one weaker
 	void AfterStep(float dt);
@@ -122,6 +125,7 @@ private:
 	void Destroy(Instance& instance);
 	// The bodies the parts never collide with (every character's own bodies and capsules): in the filter's group for them
 	void ExcludeCharacterBodies();
+	void Exclude(const std::vector<JPH::BodyID>& bodies);
 	// The part that moves a node: its own, or the nearest one up the skeleton's (-1: none)
 	static int FindPart(const AnimationSkeleton& skeleton, const Instance& instance, int node);
 

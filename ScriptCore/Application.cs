@@ -11,8 +11,8 @@ namespace Morava
 
         /// <summary>
         /// The game's window fills its monitor. Set, it changes after this frame (as F11 or Alt+Enter do), and the player's
-        /// choice is kept for the next runs too; in the editor's Play, which runs in the Viewport panel, nothing changes (the
-        /// log says so). A Settings menu's toggle.
+        /// choice is kept for the next runs too. In the editor's Play: the Viewport alone on the monitor (F11), until Stop. A
+        /// Settings menu's toggle.
         /// </summary>
         public static bool Fullscreen
         {
@@ -22,7 +22,7 @@ namespace Morava
 
         /// <summary>
         /// The sizes the monitor can show the game at in fullscreen, largest first (a smaller one draws fewer pixels: faster).
-        /// Empty in the editor's Play.
+        /// Empty in the editor's Play (the game has the Viewport's size).
         /// </summary>
         public static Resolution[] Resolutions
         {
@@ -54,8 +54,8 @@ namespace Morava
 
         /// <summary>
         /// The window waits for the display before it shows the next picture: no tearing, and no more frames than the
-        /// display shows. Set, it changes after this frame; the player's choice is kept for the next runs too. In the
-        /// editor's Play nothing changes (the editor runs without it).
+        /// display shows. Set, it changes after this frame; the player's choice is kept for the next runs too. The
+        /// editor's Play starts as the editor runs (without it, whatever was kept); set there, it holds until Stop.
         /// </summary>
         public static bool VSync
         {
@@ -67,7 +67,8 @@ namespace Morava
         /// Frames a second at most (0: no limit): the game waits for the next frame instead of drawing frames nobody needs,
         /// so the computer draws less power and stays cooler. With VSync on, a limit at or above the display's refresh rate
         /// is left to VSync. Set, it holds from the next frame; the player's choice is kept for the next runs too. Until the
-        /// player chooses: the project's (Project Settings: Frame Rate Limit). In the editor's Play nothing changes.
+        /// player chooses: the project's (Project Settings: Frame Rate Limit). The editor's Play starts with the editor's
+        /// (none, unless its View menu says so); set there, it holds until Stop.
         /// </summary>
         public static int FrameRateLimit
         {

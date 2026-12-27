@@ -93,6 +93,7 @@ namespace Outpost
             ("Sprint", "Sprint", BindingPart.Whole),
             ("Walk quietly", "Walk", BindingPart.Whole),
             ("Use", "Use", BindingPart.Whole),
+            ("Drag a body", "Drag", BindingPart.Whole),
             ("Flashlight", "Flashlight", BindingPart.Whole),
             ("Objectives", "Objectives", BindingPart.Whole),
             ("Map", "Map", BindingPart.Whole),
@@ -328,7 +329,7 @@ namespace Outpost
                 for (int i = 0; i < resolutions.Length; i++)
                     options[i] = resolutions[i].ToString();
                 // The editor's Play: the game draws into the Viewport, no resolution to choose
-                resolution.Options = options.Length > 0 ? options : new[] { "The editor's Viewport" };
+                resolution.Options = options.Length > 0 ? options : new[] { "Only in the built game" };
                 resolution.Interactable = options.Length > 0;
             }
             ShowLists();
