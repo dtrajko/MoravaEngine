@@ -204,6 +204,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#phase-11">Phase 11: fuller stealth</a></li>
       <li class="sub"><a href="#phase-12">Phase 12: ragdolls</a></li>
       <li class="sub"><a href="#eye-adaptation">Eye adaptation in the base</a></li>
+      <li class="sub"><a href="#gameplay-fixes-1">Gameplay fixes, 1: the body in a lift, the Settings menu, the doors</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -1922,8 +1923,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         its south door locked. The builder now keeps the scene's level entities in place (an unchanged one as the editor
         saved it, with its FileID and tags: the first run had dropped the catwalk's Metal tag) and its line ends: the scene's
         diff is the doors only.</li>
-      <li><b><code>Door</code></b> (<code>Door.cs</code>): Use opens it 100 degrees <b>away from whoever opens it</b> (both
-        leaves of a double door) at 160 degrees a second, and closes it; sounds of our own
+      <li><b><code>Door</code></b> (<code>Door.cs</code>): Use opens it 100 degrees <b>away from whoever opens it</b> (since
+        2026-12-26 <a href="#gameplay-fixes-1">always to the same side</a>; both leaves of a double door) at 160 degrees a second, and closes it; sounds of our own
         (<code>GenerateGameSounds.py</code>: Door_Open, Door_Close, Door_Locked). The navmesh: a door's area is closed only
         while it is <b>locked</b>. A shut door that isn't locked stays on the paths, and whoever walks one opens it on
         arriving: <code>Door.OpenAlong(position, path)</code> opens the shut doors the path's next 2.5 m cross (not those it
@@ -3912,6 +3913,45 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
     <p><img src="../../Screenshots/2026-12-26_05-00-00.png" alt="The night's yard just after leaving the lit tunnel: almost black" style="max-width:100%">
       <img src="../../Screenshots/2026-12-26_05-00-05.png" alt="The same view five seconds later: the yard, the trees and the sky can be made out" style="max-width:100%"></p>
+  </div>
+  <h3 id="gameplay-fixes-1">Gameplay fixes, 1: the body in a lift, the Settings menu, the doors</h3>
+  <div class="box ok"><b>As built (2026-12-26, branch <code>gameplay-fixes</code>; all three asked for by the user)</b>
+    <ul>
+      <li><b>A body in a lift</b> ("I would like both options to be available to me at the same time"): on a platform with a
+        body in reach the HUD shows two lines, <b>E&nbsp; LIFT UP</b> and <b>G&nbsp; DRAG</b> (then <b>G&nbsp; DROP</b>),
+        wherever one looks. The new action <code>Drag</code> (G) takes and drops a body everywhere; E is always the lift while
+        one stands on it, and still drags away from lifts. Gamepad: a short press of Y is the lift, holding it 0.35 s the
+        body (<code>PlayerCommand.UseOrDrag</code>). A body can't be taken while the lift moves; the lift can be sent while one
+        holds a body: its shoulders are then pulled in beside the player (<code>Lift.ShouldersPlace</code>), so that
+        it lies on the platform (1.4 x 1.3 m) and stays there when it is let go at the top.</li>
+      <li><b>A guard shot on a platform</b> was never draggable: it had no ragdoll, as the platform carries it. Now it goes limp
+        when it is taken (<code>Guard.Loosen</code>). Its legs lie through the railing, so the lift's four railings let ragdolls
+        through (<code>Ragdoll.PassThrough</code>). It no longer slips from the hands at the platform's 13.5 cm edge: only
+        after 0.3 s in the air.</li>
+      <li><b>Doors always open the same way</b> ("In real world, doors always open in same direction"): the level file's
+        <code>Swing</code> (<code>Tools/LevelBuilder/README.md</code>), rooms inward, outside doors outward. The builder checks
+        that no furniture stands in a swing and that no two leaves meet: 0 problems with the base's 66 doors and the
+        Greybox's 4.</li>
+      <li><b>Somebody in the way</b>: whoever stands where the leaf would swing can't open it (<b>STEP BACK</b>). A leaf
+        that closes waits for them; one that somebody opens from the other side waits a second, then pushes them aside.</li>
+      <li><b>Guards</b> open such a door from farther away, slow down so that they arrive when it is open, step back when they
+        stand too close, and walk round an open leaf that stands across their way (the navmesh doesn't know the leaves).</li>
+      <li><b>The Settings menu in the editor's Play</b>: VSync, the frame rate limits and Fullscreen (the editor's F11 viewport)
+        count at once and until Stop; see the engine's
+        <a href="../engine/Game_Engine_Runtime_Guide.html#play-display-settings">guide</a>.</li>
+      <li><b>A crash found on the way</b>: a Release build, so a built game too, could stop when a ragdoll's joint reached its
+        limit (<a href="../engine/Game_Engine_Runtime_Guide.html#jolt-traps">why</a>).</li>
+      <li><b>Checked</b> (the test copy): every unlocked door from both sides by the player (64 doors, 0 fails); guards through
+        every door both ways, walking, running and from too close (312 ways: no leaf touched one, 63 times one stepped back, 8 times
+        one walked round a leaf; 4 didn't arrive: 3 at the barracks' west door, where the navmesh has no way through the narrow passage
+        beside the stairs, and one met another guard in a room only this test sends two into); a leaf closing on the player and
+        on a guard waits; the body on four lifts, twice each, taken, dragged off, taken again, carried up, let go at the top
+        and brought down; <code>RagdollTest</code>, <code>BodyTest</code>; <code>PlayerTest</code>'s sections with the same results as before;
+        VSync in the editor's Play on Vulkan and WebGPU: 281 and 193 fps without it, 180 with it on the 180 Hz monitor, 60 with
+        the limit; the same menu in the player. Not checked: holding Y on a real gamepad. In Debug the base runs at 4 fps, and the body still slips
+        there.</li>
+    </ul>
+    <p><img src="../../Screenshots/2026-12-26_19-05-00.png" alt="On a lift's platform with a dead guard: E LIFT UP and, below it, G DROP" style="max-width:100%"></p>
   </div>
 </section>
 

@@ -168,6 +168,10 @@ foreach(option TARGET_UNIT_TESTS TARGET_HELLO_WORLD TARGET_PERFORMANCE_TEST TARG
     set(${option} OFF CACHE BOOL "" FORCE)
 endforeach()
 set(USE_STATIC_MSVC_RUNTIME_LIBRARY ${MORAVA_MSVC_STATIC_RUNTIME} CACHE BOOL "" FORCE)
+# Its floating point traps (an invalid operation stops the program) only in Debug, below: optimized, MSVC divides four numbers
+# at once where two are needed, the other two 0 / 0, which nothing reads; the trap ended the game there
+# (JPH::Ellipse::GetClosestPoint: a ragdoll's joint at its limit)
+set(FLOATING_POINT_EXCEPTIONS_ENABLED OFF CACHE BOOL "" FORCE)
 # Compiled with the engine's flags (Debug: debug info, no optimization), not Jolt's own, and without link-time optimization
 # (its objects would need the same compiler's linker plugin, and ccache can't keep them)
 set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
@@ -251,6 +255,7 @@ if(MSVC)
     # Jolt asks for /fp:fast, with which MSVC 19.52 (Visual Studio 2026, December 2026) gets its ACos wrong in optimized
     # builds: kinematic bodies didn't turn (an open door's leaf still stood in the doorway)
     target_compile_options(Jolt PRIVATE /fp:precise)
+    target_compile_definitions(Jolt PUBLIC "$<$<CONFIG:Debug>:JPH_FLOATING_POINT_EXCEPTIONS_ENABLED>")
 endif()
 # Recast's release 1.6.0 asks for CMake 3.1, which CMake 4 refuses: taken as 3.10 for its folder alone (fixed after 1.6.0)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10)

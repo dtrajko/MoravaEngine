@@ -33,10 +33,13 @@
 #include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
+#include "Core/FrameLimiter.h"
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
 
 #include "Project/Project.h"
+
+#include "RHI/RHIDevice.h"
 
 #include "Scripting/ScriptHost.h"
 
@@ -183,10 +186,117 @@ static void SetPlayQuality(QualityTier tier)
 		Quality::Describe(drawn));
 }
 
-// The scripts' view of the display in the editor's Play: no fullscreen sizes (the game is in a panel), no VSync
+// The display's settings in the editor's Play (Outpost's Settings menu; the user, 2026-12-26): Play starts with the editor's
+// own, not the ones saved for the player's window, and what the game sets from then on is in force until Stop, which puts
+// the editor's back. Fullscreen is the Viewport's (F11). The resolution stays the Viewport's size: only a window or a
+// monitor of the game's own has one to choose
+struct DisplayBeforePlay
+{
+	RHI::PresentMode PresentMode = RHI::PresentMode::Mailbox;
+	int FrameRateLimit = 0, BatteryFrameRateLimit = 0;
+	bool Fullscreen = false;
+	bool PresentModeChanged = false, LimitsChanged = false, FullscreenChanged = false; // by the game
+};
+static DisplayBeforePlay s_DisplayBeforePlay;
+
+static RHI::Swapchain* GetSwapchain()
+{
+	return RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+}
+
+static bool WaitsForDisplay(RHI::PresentMode mode)
+{
+	return mode == RHI::PresentMode::VSync || mode == RHI::PresentMode::VSyncRelaxed;
+}
+
+static void KeepDisplay()
+{
+	s_DisplayBeforePlay = DisplayBeforePlay();
+	if (const RHI::Swapchain* swapchain = GetSwapchain())
+	{
+		s_DisplayBeforePlay.PresentMode = swapchain->GetPresentMode();
+	}
+	s_DisplayBeforePlay.FrameRateLimit = FrameLimiter::GetLimit();
+	s_DisplayBeforePlay.BatteryFrameRateLimit = FrameLimiter::GetBatteryLimit();
+	s_DisplayBeforePlay.Fullscreen = s_ViewportFullscreen;
+}
+
+static void RestoreDisplay()
+{
+	RHI::Swapchain* swapchain = GetSwapchain();
+	if (s_DisplayBeforePlay.PresentModeChanged && swapchain)
+	{
+		swapchain->SetPresentMode(s_DisplayBeforePlay.PresentMode);
+	}
+	if (s_DisplayBeforePlay.LimitsChanged)
+	{
+		FrameLimiter::SetLimit(s_DisplayBeforePlay.FrameRateLimit);
+		FrameLimiter::SetBatteryLimit(s_DisplayBeforePlay.BatteryFrameRateLimit);
+	}
+	FrameLimiter::SetVSyncRate(0);
+	if (s_DisplayBeforePlay.FullscreenChanged)
+	{
+		SetViewportFullscreen(s_DisplayBeforePlay.Fullscreen);
+	}
+	if (s_DisplayBeforePlay.PresentModeChanged || s_DisplayBeforePlay.LimitsChanged || s_DisplayBeforePlay.FullscreenChanged)
+	{
+		// (the mode asked for: WebGPU's swapchain has it from the next frame on)
+		const bool vsync = swapchain && WaitsForDisplay(s_DisplayBeforePlay.PresentModeChanged ? s_DisplayBeforePlay.PresentMode : swapchain->GetPresentMode());
+		Log::GetLogger()->info("Stop: the editor's display settings are back: VSync {0}, frame rate limit {1}", vsync ? "on" : "off", FrameLimiter::GetLimit());
+	}
+	s_DisplayBeforePlay = DisplayBeforePlay();
+}
+
+// Application.VSync, the frame rate limits and Application.Fullscreen, as the game asked for them this frame
+static void ApplyDisplayRequests()
+{
+	bool vsync = false;
+	RHI::Swapchain* swapchain = GetSwapchain();
+	if (s_GameSystems.TakeVSyncRequest(vsync) && swapchain && vsync != WaitsForDisplay(swapchain->GetPresentMode()))
+	{
+		s_DisplayBeforePlay.PresentModeChanged = true;
+		if (!vsync && !WaitsForDisplay(s_DisplayBeforePlay.PresentMode))
+		{
+			swapchain->SetPresentMode(s_DisplayBeforePlay.PresentMode);
+		}
+		else
+		{
+			swapchain->SetVSync(vsync);
+		}
+		Log::GetLogger()->info("Play: VSync {0} until Stop", vsync ? "on" : "off");
+	}
+	int limit = 0, batteryLimit = 0;
+	if (s_GameSystems.TakeFrameRateLimitRequest(limit, batteryLimit))
+	{
+		s_DisplayBeforePlay.LimitsChanged = true;
+		FrameLimiter::SetLimit(limit);
+		FrameLimiter::SetBatteryLimit(batteryLimit);
+		Log::GetLogger()->info("Play: frame rate limit {0}, on battery {1}, until Stop", limit > 0 ? std::to_string(limit) : std::string("off"),
+			batteryLimit > 0 ? std::to_string(batteryLimit) : std::string("as plugged in"));
+	}
+	bool fullscreen = false;
+	if (s_GameSystems.TakeFullscreenRequest(fullscreen) && fullscreen != s_ViewportFullscreen)
+	{
+		s_DisplayBeforePlay.FullscreenChanged = true;
+		SetViewportFullscreen(fullscreen);
+		Log::GetLogger()->info("Play: the Viewport {0} (F11 too)", fullscreen ? "fills the monitor until Stop" : "is in its panel");
+	}
+	PlayerResolution resolution;
+	if (s_GameSystems.TakeResolutionRequest(resolution))
+	{
+		Log::GetLogger()->info("Application.Resolution = {0} x {1}: kept for the player (the editor's Play has the Viewport's size)",
+			resolution.Width, resolution.Height);
+	}
+}
+
+// The scripts' view of the display in the editor's Play: no resolutions to choose (the game is in the Viewport)
 static void UpdatePlayDisplayState()
 {
-	s_GameSystems.SetDisplayState({}, PlayerResolution(), false, Renderer::GetQualityTier(), Renderer::IsRayTracingSupported());
+	const RHI::Swapchain* swapchain = GetSwapchain();
+	const bool vsync = swapchain && WaitsForDisplay(swapchain->GetPresentMode());
+	FrameLimiter::SetVSyncRate(vsync ? Renderer::GetDisplayRefreshRate() : 0); // (a limit at or above it is left to VSync)
+	s_GameSystems.SetFullscreenState(s_ViewportFullscreen);
+	s_GameSystems.SetDisplayState({}, PlayerResolution(), vsync, Renderer::GetQualityTier(), Renderer::IsRayTracingSupported());
 }
 
 static void StartPlay(Camera* camera, PlayState state)
@@ -234,6 +344,7 @@ static void StartPlay(Camera* camera, PlayState state)
 		s_GameSystems.OpenSettings(project ? GameSettings::GetEditorFile(*project, GameSettings::SettingsFile) : std::string(),
 			project ? GameSettings::GetEditorFile(*project, GameSettings::SaveDataFile) : std::string());
 		SetPlayQuality(s_GameSystems.GetSettings().GetPlayer().Quality.value_or(project ? project->Build.DefaultQuality : QualityTier::Auto));
+		KeepDisplay();
 		UpdatePlayDisplayState();
 		s_GameSystems.Begin(&s_Scene, &s_GameInput);
 		s_FocusViewport = true;
@@ -318,29 +429,7 @@ static void ProcessSceneLoad()
 	{
 		LoadSceneInPlay(path);
 	}
-	bool fullscreen = false;
-	if (s_GameSystems.TakeFullscreenRequest(fullscreen))
-	{
-		Log::GetLogger()->info("Application.Fullscreen = {0}: the editor's Play is in the Viewport panel (in the player, the window {1})",
-			fullscreen ? "true" : "false", fullscreen ? "fills its monitor" : "leaves fullscreen");
-	}
-	PlayerResolution resolution;
-	if (s_GameSystems.TakeResolutionRequest(resolution))
-	{
-		Log::GetLogger()->info("Application.Resolution = {0} x {1}: kept as the player's choice (in the player, fullscreen's size)",
-			resolution.Width, resolution.Height);
-	}
-	bool vsync = false;
-	if (s_GameSystems.TakeVSyncRequest(vsync))
-	{
-		Log::GetLogger()->info("Application.VSync = {0}: kept as the player's choice (the editor runs without VSync)", vsync ? "true" : "false");
-	}
-	int limit = 0, batteryLimit = 0;
-	if (s_GameSystems.TakeFrameRateLimitRequest(limit, batteryLimit))
-	{
-		Log::GetLogger()->info("Application.FrameRateLimit = {0}, BatteryFrameRateLimit = {1}: kept as the player's choice (the editor runs without a limit)",
-			limit, batteryLimit);
-	}
+	ApplyDisplayRequests();
 	QualityTier tier = QualityTier::Auto;
 	if (s_GameSystems.TakeQualityRequest(tier))
 	{
@@ -365,6 +454,10 @@ static void StopPlay()
 	s_GameSystems.Begin(nullptr, nullptr);
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
 	Renderer::SetQualityTier(QualityTier::High); // the scene as it was made
+	if (s_PlayState == PlayState::Play)
+	{
+		RestoreDisplay();
+	}
 
 	// A map the game (or a panel) changed: the edited scene's comes back with its sun as it is, not turned to the map's sun
 	const EnvironmentComponent* playedEnvironment = s_Scene.TryGet<EnvironmentComponent>(s_Scene.FindFirst<EnvironmentComponent>());

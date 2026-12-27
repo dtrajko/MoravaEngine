@@ -64,6 +64,9 @@ namespace Outpost
         /// <summary>Phase 4.1: under the crosshair, the key and what Use does to what is looked at ("E  OPEN", "LOCKED").</summary>
         public Entity? UsePrompt;
 
+        /// <summary>Under UsePrompt, the key and what Drag does, when Use is for something else ("E  LIFT UP", "G  DRAG").</summary>
+        public Entity? DragPrompt;
+
         /// <summary>
         /// Phase 6.5: the notice at the top (a place's name and what it is; out of the mission's area): its root, its title
         /// and its line (AreaNotice); a warning's title in WarningColor (the alarm's warning's).
@@ -134,7 +137,7 @@ namespace Outpost
         UIRect? scopeRect;
         UIRect? scopeDarkRect;
         UIImage? scopeDarkImage;
-        UIText? healthValue, armorValue, message, deathTitle, deathHint, usePrompt, lightValue;
+        UIText? healthValue, armorValue, message, deathTitle, deathHint, usePrompt, dragPrompt, lightValue;
         UIRect? healthBar, armorBar, lightBar;
         UIImage? healthBarImage, armorBarImage, damageImage, deathDarkImage, lightBarImage;
         float healthBarWidth, armorBarWidth, lightBarWidth;
@@ -179,6 +182,7 @@ namespace Outpost
             armorValue = ArmorValue?.GetComponent<UIText>();
             message = Message?.GetComponent<UIText>();
             usePrompt = UsePrompt?.GetComponent<UIText>();
+            dragPrompt = DragPrompt?.GetComponent<UIText>();
             deathTitle = DeathTitle?.GetComponent<UIText>();
             deathHint = DeathHint?.GetComponent<UIText>();
             healthBar = HealthBar?.GetComponent<UIRect>();
@@ -328,7 +332,7 @@ namespace Outpost
             if (player == null || !shown)
             {
                 Show(LightBar, false);
-                foreach (Entity? e in new[] { HealthBar, ArmorBar, Message, DamageFlash, DeathDark, DeathTitle, DeathHint, UsePrompt })
+                foreach (Entity? e in new[] { HealthBar, ArmorBar, Message, DamageFlash, DeathDark, DeathTitle, DeathHint, UsePrompt, DragPrompt })
                     Show(e, false);
                 return;
             }
@@ -399,6 +403,10 @@ namespace Outpost
             Show(UsePrompt, usable != null);
             if (usable != null)
                 SetText(usePrompt, usable.CanUse ? $"{HudMap.Binding("Use")}  {usable.UseText}" : usable.UseText);
+            Guard? body = usable == null || ReferenceEquals(usable, player.DragTarget) ? null : player.DragTarget;
+            Show(DragPrompt, body != null);
+            if (body != null)
+                SetText(dragPrompt, $"{HudMap.Binding("Drag")}  {body.UseText}");
 
             // The hit's red at the edges; low on health a little stays, dead more
             // (the death cam: less red, the killer has to be seen)

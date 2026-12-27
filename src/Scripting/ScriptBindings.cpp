@@ -2315,6 +2315,12 @@ static int32_t RagdollPull(uint64_t entity, const char16_t* bone, int length, co
 	return ragdolls && ragdolls->Pull(entity, ToUtf8(bone, length), *target, maxSpeed) ? 1 : 0;
 }
 
+static int32_t RagdollPassThrough(uint64_t entity)
+{
+	SceneRagdolls* ragdolls = GetRagdolls();
+	return ragdolls && ragdolls->PassThrough(entity) ? 1 : 0;
+}
+
 static void ApplicationGetResolution(uint32_t* out)
 {
 	const PlayerResolution resolution = s_Context ? s_Context->Resolution : PlayerResolution();
@@ -2355,12 +2361,11 @@ static void ApplicationSetVSync(int32_t vsync)
 	}
 }
 
-// The frame rate limits as the player chose them, else as the project has them
+// The frame rate limits in use: the player starts with the player's choice, else the project's; the editor's Play with the
+// editor's
 static int32_t ApplicationGetFrameRateLimit()
 {
-	const GameSettings* settings = GetSettings();
-	const Project* project = Project::GetOpen();
-	return settings && settings->GetPlayer().FrameRateLimit ? *settings->GetPlayer().FrameRateLimit : project ? project->Window.FrameRateLimit : 0;
+	return FrameLimiter::GetLimit();
 }
 
 static void ApplicationSetFrameRateLimit(int32_t framesPerSecond)
@@ -2369,7 +2374,7 @@ static void ApplicationSetFrameRateLimit(int32_t framesPerSecond)
 	{
 		return;
 	}
-	s_Context->FrameRateLimitRequested = true;
+	s_Context->FrameRateLimitRequest = std::max(framesPerSecond, 0);
 	if (GameSettings* settings = GetSettings())
 	{
 		settings->EditPlayer().FrameRateLimit = std::max(framesPerSecond, 0);
@@ -2378,10 +2383,7 @@ static void ApplicationSetFrameRateLimit(int32_t framesPerSecond)
 
 static int32_t ApplicationGetBatteryFrameRateLimit()
 {
-	const GameSettings* settings = GetSettings();
-	const Project* project = Project::GetOpen();
-	return settings && settings->GetPlayer().BatteryFrameRateLimit ? *settings->GetPlayer().BatteryFrameRateLimit :
-		project ? project->Window.BatteryFrameRateLimit : 0;
+	return FrameLimiter::GetBatteryLimit();
 }
 
 static void ApplicationSetBatteryFrameRateLimit(int32_t framesPerSecond)
@@ -2390,7 +2392,7 @@ static void ApplicationSetBatteryFrameRateLimit(int32_t framesPerSecond)
 	{
 		return;
 	}
-	s_Context->FrameRateLimitRequested = true;
+	s_Context->BatteryFrameRateLimitRequest = std::max(framesPerSecond, 0);
 	if (GameSettings* settings = GetSettings())
 	{
 		settings->EditPlayer().BatteryFrameRateLimit = std::max(framesPerSecond, 0);
@@ -2969,6 +2971,7 @@ namespace ScriptBindings
 		api.Ragdoll_IsResting = RagdollIsResting;
 		api.Ragdoll_Pull = RagdollPull;
 		api.Ragdoll_StartFalling = RagdollStartFalling;
+		api.Ragdoll_PassThrough = RagdollPassThrough;
 	}
 
 	void SetContext(ScriptContext* context)

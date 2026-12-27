@@ -16533,6 +16533,7 @@ Entities:
         LightBar: {Entity: 1414}
         Message: {Entity: 1440}
         UsePrompt: {Entity: 2700}
+        DragPrompt: {Entity: 2702}
         Notice: {Entity: 2710}
         NoticeTitle: {Entity: 2711}
         NoticeText: {Entity: 2712}
@@ -17023,6 +17024,28 @@ Entities:
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 72], Size: [600, 40], Visible: false}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 30
+      Color: [0.95, 0.95, 0.9, 0.95]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
+  - ID: 2702
+    Name: Drag Prompt
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 110], Size: [600, 40], Visible: false}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20266,7 +20289,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -322], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -322], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20283,7 +20306,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -322], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -322], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20309,7 +20332,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -322], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -322], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20335,7 +20358,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -270], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -274], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20352,7 +20375,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -270], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -274], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20378,7 +20401,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -270], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -274], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20404,7 +20427,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -218], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -226], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20421,7 +20444,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -218], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -226], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20447,7 +20470,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -218], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -226], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20473,7 +20496,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -166], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -178], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20490,7 +20513,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -166], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -178], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20516,7 +20539,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -166], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -178], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20542,7 +20565,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -114], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -130], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20559,7 +20582,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -114], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -130], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20585,7 +20608,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -114], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -130], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20611,7 +20634,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -62], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -82], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20628,7 +20651,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -62], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -82], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20654,7 +20677,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -62], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -82], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20680,7 +20703,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -10], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, -34], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20697,7 +20720,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -10], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, -34], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20723,7 +20746,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -10], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, -34], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20749,7 +20772,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 42], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 14], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20766,7 +20789,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 42], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 14], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20792,7 +20815,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 42], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 14], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20818,7 +20841,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 94], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 62], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20835,7 +20858,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 94], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 62], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20861,7 +20884,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 94], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 62], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20887,7 +20910,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 146], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 110], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20904,7 +20927,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 146], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 110], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20930,7 +20953,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 146], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 110], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20956,7 +20979,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 198], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 158], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -20973,7 +20996,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 198], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 158], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -20999,7 +21022,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 198], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 158], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21025,7 +21048,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 250], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 206], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21042,7 +21065,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 250], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 206], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21068,7 +21091,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 250], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 206], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21094,7 +21117,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 302], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 254], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21111,7 +21134,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 302], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 254], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21137,7 +21160,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 302], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 254], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21163,7 +21186,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -322], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-755, 302], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21180,7 +21203,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -322], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-480, 302], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21206,7 +21229,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -322], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-210, 302], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21232,7 +21255,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -270], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -322], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21249,7 +21272,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -270], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -322], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21275,7 +21298,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -270], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -322], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21301,7 +21324,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -218], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -274], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21318,7 +21341,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -218], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -274], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21344,7 +21367,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -218], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -274], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21370,7 +21393,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -166], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -226], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21387,7 +21410,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -166], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -226], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21413,7 +21436,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -166], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -226], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21439,7 +21462,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -114], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -178], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21456,7 +21479,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -114], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -178], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21482,7 +21505,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -114], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -178], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21508,7 +21531,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -62], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -130], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21525,7 +21548,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -62], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -130], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21551,7 +21574,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -62], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -130], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21577,7 +21600,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -10], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -82], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21594,7 +21617,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -10], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -82], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21620,7 +21643,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -10], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -82], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21646,7 +21669,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 42], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, -34], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21663,7 +21686,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 42], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, -34], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21689,7 +21712,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 42], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, -34], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21715,7 +21738,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 94], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 14], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21732,7 +21755,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 94], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 14], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21758,7 +21781,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 94], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 14], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21784,7 +21807,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 146], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 62], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21801,7 +21824,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 146], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 62], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21827,7 +21850,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 146], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 62], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21853,7 +21876,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 198], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 110], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21870,7 +21893,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 198], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 110], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21896,7 +21919,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 198], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 110], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21922,7 +21945,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 250], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 158], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -21939,7 +21962,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 250], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 158], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21965,7 +21988,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 250], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 158], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -21991,7 +22014,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 302], Size: [250, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 206], Size: [250, 46], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -22008,7 +22031,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 302], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 206], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -22034,7 +22057,76 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 302], Size: [260, 48], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 206], Size: [260, 44], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2288
+    Name: Control 27 Label
+    Parent: 2200
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 254], Size: [250, 46], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 34
+      Color: [0.72, 0.75, 0.7, 1]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2289
+    Name: Control 27 Key
+    Parent: 2200
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 254], Size: [260, 44], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2293
+    Name: Control 27 Pad
+    Parent: 2200
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 254], Size: [260, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
@@ -22696,6 +22788,7 @@ Entities:
       Fields:
         Area: {Entity: 60507}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60507
     Name: Door_Office_F0_4 Area
     Parent: 60000
@@ -22739,6 +22832,7 @@ Entities:
       Fields:
         Area: {Entity: 60509}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60509
     Name: Door_Office_F0_5 Area
     Parent: 60000
@@ -22782,6 +22876,7 @@ Entities:
       Fields:
         Area: {Entity: 60511}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60511
     Name: Door_Office_F0_6 Area
     Parent: 60000
@@ -22826,6 +22921,7 @@ Entities:
         Area: {Entity: 60513}
         Width: {Float: 1}
         Locked: {Bool: true}
+        OpenAngle: {Float: -100}
   - ID: 60513
     Name: Door_Office_F0_7 Area
     Parent: 60000
@@ -22912,6 +23008,7 @@ Entities:
       Fields:
         Area: {Entity: 60517}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60517
     Name: Door_Office_F0_9 Area
     Parent: 60000
@@ -23042,6 +23139,7 @@ Entities:
         Area: {Entity: 60524}
         Width: {Float: 0.8}
         Partner: {Entity: 60523}
+        OpenAngle: {Float: -100}
   - ID: 60523
     Name: Door_Office_South_F1_B
     Parent: 60000
@@ -23117,6 +23215,7 @@ Entities:
       Fields:
         Area: {Entity: 60526}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60526
     Name: Door_Office_West_F1 Area
     Parent: 60000
@@ -23332,6 +23431,7 @@ Entities:
       Fields:
         Area: {Entity: 60536}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60536
     Name: Door_Office_F1_18 Area
     Parent: 60000
@@ -23375,6 +23475,7 @@ Entities:
       Fields:
         Area: {Entity: 60538}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60538
     Name: Door_Office_F1_19 Area
     Parent: 60000
@@ -23418,6 +23519,7 @@ Entities:
       Fields:
         Area: {Entity: 60540}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60540
     Name: Door_Office_F1_20 Area
     Parent: 60000
@@ -23504,6 +23606,7 @@ Entities:
       Fields:
         Area: {Entity: 60544}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60544
     Name: Door_Office_F1_22 Area
     Parent: 60000
@@ -23762,6 +23865,7 @@ Entities:
       Fields:
         Area: {Entity: 60556}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60556
     Name: Door_Office_F2_28 Area
     Parent: 60000
@@ -23805,6 +23909,7 @@ Entities:
       Fields:
         Area: {Entity: 60558}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60558
     Name: Door_Office_F2_29 Area
     Parent: 60000
@@ -23848,6 +23953,7 @@ Entities:
       Fields:
         Area: {Entity: 60560}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60560
     Name: Door_Office_F2_30 Area
     Parent: 60000
@@ -23891,6 +23997,7 @@ Entities:
       Fields:
         Area: {Entity: 60562}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60562
     Name: Door_Office_F2_31 Area
     Parent: 60000
@@ -24224,6 +24331,7 @@ Entities:
       Fields:
         Area: {Entity: 60566}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60566
     Name: Door_Office_F2_33 Area
     Parent: 60000
@@ -24482,6 +24590,7 @@ Entities:
       Fields:
         Area: {Entity: 60578}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60578
     Name: Door_Office_F3_39 Area
     Parent: 60000
@@ -24525,6 +24634,7 @@ Entities:
       Fields:
         Area: {Entity: 60580}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60580
     Name: Door_Office_F3_40 Area
     Parent: 60000
@@ -24568,6 +24678,7 @@ Entities:
       Fields:
         Area: {Entity: 60582}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60582
     Name: Door_Office_F3_41 Area
     Parent: 60000
@@ -24611,6 +24722,7 @@ Entities:
       Fields:
         Area: {Entity: 60584}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60584
     Name: Door_Office_F3_42 Area
     Parent: 60000
@@ -24697,6 +24809,7 @@ Entities:
       Fields:
         Area: {Entity: 60588}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60588
     Name: Door_Office_F3_44 Area
     Parent: 60000
@@ -24869,6 +24982,7 @@ Entities:
       Fields:
         Area: {Entity: 60596}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60596
     Name: Door_Warehouse_West Area
     Parent: 60000
@@ -24998,6 +25112,7 @@ Entities:
       Fields:
         Area: {Entity: 60602}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60602
     Name: Door_Barracks_South Area
     Parent: 60000
@@ -25041,6 +25156,7 @@ Entities:
       Fields:
         Area: {Entity: 60604}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60604
     Name: Door_Barracks_West Area
     Parent: 60000
@@ -28575,6 +28691,7 @@ Entities:
       Fields:
         Area: {Entity: 60616}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60616
     Name: Door_Mess_South Area
     Parent: 60000
@@ -28618,6 +28735,7 @@ Entities:
       Fields:
         Area: {Entity: 60618}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60618
     Name: Door_Mess_West Area
     Parent: 60000
@@ -28704,6 +28822,7 @@ Entities:
       Fields:
         Area: {Entity: 60622}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60622
     Name: Door_Mess_F0_61 Area
     Parent: 60000
@@ -28790,6 +28909,7 @@ Entities:
       Fields:
         Area: {Entity: 60626}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60626
     Name: Door_Gatehouse_West Area
     Parent: 60000
@@ -28833,6 +28953,7 @@ Entities:
       Fields:
         Area: {Entity: 60628}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60628
     Name: Door_Gatehouse_South Area
     Parent: 60000
@@ -29297,6 +29418,7 @@ Entities:
       Fields:
         Area: {Entity: 60632}
         Width: {Float: 1}
+        OpenAngle: {Float: -100}
   - ID: 60632
     Name: Door_RadioRoom_West Area
     Parent: 60000

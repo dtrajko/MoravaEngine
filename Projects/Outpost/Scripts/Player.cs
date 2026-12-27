@@ -552,10 +552,16 @@ namespace Outpost
                 return;
             }
             // Use: the door (or whatever can be used) looked at within its reach (Phase 4.1); held: a Station's work (7.2).
-            // Dragging a body: Use lets it go, whatever is looked at (Phase 11.3)
+            // Dragging a body: Use lets it go, whatever is looked at (Phase 11.3), but on a lift, where Drag does
             UseHeld = command.UseHeld;
-            if (command.Use && ((IUsable?)dragged ?? Usables.Find(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch), WorldPosition)) is IUsable usable)
-                usable.Use(this);
+            if (command.Use || command.Drag)
+            {
+                IUsable? use = FindUse(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch), out Guard? near);
+                if (command.Drag && near != null)
+                    ToggleDrag(near);
+                else if (command.Use)
+                    use?.Use(this);
+            }
             StepDrag(command); // (Phase 11.3: let go when the weapon is wanted or the body can't come along)
             arsenal.Step(command, dt);
             PlayerWeapon? weapon = arsenal.Current;
@@ -821,8 +827,11 @@ namespace Outpost
             lastCamera = cameraPosition;
             UpdateDrag(dt); // (Phase 11.3: the body dragged after the feet)
             PlaceFlashlight(eyes, yaw, pitch);
-            // (Dragging a body: it is what Use is for, the HUD's prompt says so)
-            UseTarget = IsDead || Flying ? null : (IUsable?)dragged ?? Usables.Find(eyes, PlayerWeapon.LookDirection(yaw, pitch), WorldPosition);
+            // (Dragging a body: it is what Use is for, the HUD's prompt says so; on a lift both have a prompt)
+            Guard? dragTarget = null;
+            UseTarget = IsDead || Flying ? null : FindUse(eyes, PlayerWeapon.LookDirection(yaw, pitch), out dragTarget);
+            DragTarget = dragTarget;
+            input.UseOrDrag = DragTarget != null && !ReferenceEquals(UseTarget, DragTarget);
             if (body != null)
                 body.HiddenInMainView = view.HidesBody;
             UpdateHand(weapon);
@@ -1166,6 +1175,8 @@ namespace Outpost
             lastCamera = cameraPosition;
             PlaceFlashlight(eyes, yaw, pitch);
             UseTarget = null;
+            DragTarget = null;
+            input.UseOrDrag = false;
             ScopeShown = false;
             ScopeDarkness = 0.0f;
             aimBlend = 0.0f;

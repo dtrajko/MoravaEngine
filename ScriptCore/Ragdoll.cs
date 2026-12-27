@@ -52,5 +52,11 @@ namespace Morava
             fixed (char* chars = bone)
                 return Interop.Game->Ragdoll_Pull(model.Id, chars, bone.Length, &target, maxSpeed) != 0;
         }
+
+        /// <summary>
+        /// No ragdoll collides with this entity's body from now on: something narrow that a limb would get caught on (a
+        /// lift's railings), while the characters still do. False: it has no body.
+        /// </summary>
+        public static bool PassThrough(Entity entity) => Interop.Game->Ragdoll_PassThrough(entity.Id) != 0;
     }
 }

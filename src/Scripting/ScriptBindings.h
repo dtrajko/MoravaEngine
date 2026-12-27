@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <set>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -91,7 +92,7 @@ struct ScriptContext
 	bool ResolutionRequested = false, VSyncRequested = false, QualityRequested = false;
 	PlayerResolution ResolutionRequest;
 	bool VSyncRequest = false;
-	bool FrameRateLimitRequested = false; // Application.FrameRateLimit or BatteryFrameRateLimit set: the owner applies the settings' values
+	std::optional<int> FrameRateLimitRequest, BatteryFrameRateLimitRequest; // Application.FrameRateLimit, BatteryFrameRateLimit set: the owner applies them
 	QualityTier QualityRequest = QualityTier::Auto;
 
 	bool InFixedStep = false;       // in OnFixedUpdate: Input's edges and Time.DeltaTime are the fixed step's

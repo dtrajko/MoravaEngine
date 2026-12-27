@@ -7,6 +7,7 @@
 
 #include "Audio/AudioEngine.h"
 
+#include "Core/FrameLimiter.h"
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
 
@@ -72,15 +73,14 @@ bool GameSystems::TakeVSyncRequest(bool& vsync)
 
 bool GameSystems::TakeFrameRateLimitRequest(int& limit, int& batteryLimit)
 {
-	if (!m_ScriptContext.FrameRateLimitRequested)
+	if (!m_ScriptContext.FrameRateLimitRequest && !m_ScriptContext.BatteryFrameRateLimitRequest)
 	{
 		return false;
 	}
-	m_ScriptContext.FrameRateLimitRequested = false;
-	const PlayerSettings& player = m_Settings.GetPlayer();
-	const Project* project = Project::GetOpen();
-	limit = player.FrameRateLimit.value_or(project ? project->Window.FrameRateLimit : 0);
-	batteryLimit = player.BatteryFrameRateLimit.value_or(project ? project->Window.BatteryFrameRateLimit : 0);
+	limit = m_ScriptContext.FrameRateLimitRequest.value_or(FrameLimiter::GetLimit());
+	batteryLimit = m_ScriptContext.BatteryFrameRateLimitRequest.value_or(FrameLimiter::GetBatteryLimit());
+	m_ScriptContext.FrameRateLimitRequest.reset();
+	m_ScriptContext.BatteryFrameRateLimitRequest.reset();
 	return true;
 }
 

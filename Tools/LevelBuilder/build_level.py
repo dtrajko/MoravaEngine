@@ -839,10 +839,10 @@ DOOR_CLEAR = 0.85   # meters clear past an open leaf, at least: a character's wi
 
 def blocked_doors(data, doors):
     """Shooter Phase 7.2.3 (the user: "I can't enter the commander room through the door on the west side. There's
-    enough space between the open door and the large object by the wall"): a door opens away from whoever opens it, to
-    either side, so on each side its leaf, open, needs DOOR_CLEAR meters of floor past it on the doorway's side (where one
-    walks in and turns), and nothing in the way of its swing. The furniture and the other cover boxes at a door's
-    heights that are closer, or in the leaf's way"""
+    enough space between the open door and the large object by the wall"): on the side a door opens to (its Swing), its
+    leaf, open, needs DOOR_CLEAR meters of floor past it on the doorway's side (where one walks in and turns), and nothing
+    in the way of its swing. The furniture and the other cover boxes at a door's heights that are closer, or in the
+    leaf's way; and two doors whose leaves meet"""
     found = []
     open_c, open_s = math.cos(math.radians(DOOR_OPEN)), math.sin(math.radians(DOOR_OPEN))
 
@@ -858,17 +858,18 @@ def blocked_doors(data, doors):
         return best
 
     for door_name, leaves, area, locked in doors:
-        for (hx, hy, hz), yaw, w, h, _ in leaves:
+        for (hx, hy, hz), yaw, w, h, _, turn in leaves:
             along = (math.cos(math.radians(yaw)), -math.sin(math.radians(yaw)))  # the closed leaf, hinge to latch
             normal = (-along[1], along[0])
+            open_side = -turn  # (a positive turn moves the free end against this normal)
             for c in data.get("Cover", []):
                 top, bottom = c.get("Height", 1.0), c.get("Bottom", 0.0)
                 if top <= hy + 0.1 or bottom >= hy + 2.0:
                     continue
                 (x, z), (sx, sz) = c["At"], c["Size"]
                 corners = [(x + ex * sx / 2 - hx, z + ez * sz / 2 - hz) for ex in (-1, 1) for ez in (-1, 1)]
-                for side in (1.0, -1.0):
-                    # The box in the door's space: a along the leaf (from the hinge), n out to this side
+                for side in (open_side,):
+                    # The box in the door's space: a along the leaf (from the hinge), n out to the side it opens to
                     pts = [(px * along[0] + pz * along[1], side * (px * normal[0] + pz * normal[1])) for px, pz in corners]
                     lo = (min(p[0] for p in pts), min(p[1] for p in pts))
                     hi = (max(p[0] for p in pts), max(p[1] for p in pts))
@@ -886,6 +887,26 @@ def blocked_doors(data, doors):
                                      ("is in its leaf's swing" if hit else
                                       f"is less than {DOOR_CLEAR} m past its open leaf (the way in)"))
                         break
+    return found + leaves_meeting(doors)
+
+
+def leaves_meeting(doors):
+    """Two doors' leaves that meet somewhere on their swings (each at every angle against the other at every angle): one
+    open would stop the other, or stand in it. A double door's own two leaves turn together and aren't compared"""
+    def points(leaf):
+        (hx, hy, hz), yaw, w, h, _, turn = leaf
+        return [(hx + r * w / 8 * math.cos(math.radians(yaw + turn * deg)),
+                 hz - r * w / 8 * math.sin(math.radians(yaw + turn * deg)))
+                for deg in range(0, int(DOOR_OPEN) + 1, 5) for r in range(1, 9)]
+    swings = [(name, leaf, points(leaf)) for name, leaves, _, _ in doors for leaf in leaves]
+    found = []
+    for i, (name, leaf, mine) in enumerate(swings):
+        for other, second, theirs in swings[i + 1:]:
+            if other == name or abs(leaf[0][1] - second[0][1]) > 1.0 or \
+                    math.hypot(leaf[0][0] - second[0][0], leaf[0][2] - second[0][2]) > leaf[2] + second[2] + 0.1:
+                continue
+            if any(math.hypot(a[0] - b[0], a[1] - b[1]) < 0.08 for a in mine for b in theirs):
+                found.append(f"{name} and {other}: their leaves meet as they swing (another Swing for one of them)")
     return found
 
 
@@ -960,9 +981,25 @@ def leaf_model(width, height, s):
     return builder
 
 
+SIDES = {"North": (0.0, -1.0), "South": (0.0, 1.0), "East": (1.0, 0.0), "West": (-1.0, 0.0)}
+
+
+def leaf_turn(name, yaw, swing):
+    """The way a leaf turns to open to a side (North, South, East, West): 1 (its yaw grows) or -1. As a real door, it always
+    opens to that side (the user, 2026-12-26; before, away from whoever opened it)"""
+    if swing not in SIDES:
+        raise SystemExit(f"build_level: {name}: a door's Swing is North, South, East or West (an outer wall's also In or "
+                         f"Out), not {swing}")
+    across = -math.sin(math.radians(yaw)) * SIDES[swing][0] - math.cos(math.radians(yaw)) * SIDES[swing][1]
+    if abs(across) < 0.5:
+        raise SystemExit(f"build_level: {name}: its Swing {swing} is along its wall, not across it")
+    return 1 if across > 0.0 else -1
+
+
 def outer_doors(building, floor, bottom, s):
     """The doors of a building's floor: (name, leaves, area, locked); a leaf is (its hinge, its yaw in degrees: the
-    leaf's +X along the wall, its width, its height), the area (its middle, yaw, half extents)"""
+    leaf's +X along the wall, its width, its height, the way it turns: leaf_turn), the area (its middle, yaw, half
+    extents). They open outward (Swing: Out), as a building's outside doors do, or In"""
     mx, mz = building["Min"]
     width, depth = building["Size"]
     t = s["WallThickness"]
@@ -988,6 +1025,10 @@ def outer_doors(building, floor, bottom, s):
         else:
             raise SystemExit(f"build_level: {building['Name']}: a door's Leaf is Hinged or Double, not {o['Leaf']}")
         name = f"Door_{building['Name']}_{side}" + (f"_F{floor}" if floor else "")
+        inward = {"North": "South", "South": "North", "East": "West", "West": "East"}
+        swing = o.get("Swing", "Out")
+        swing = side if swing == "Out" else inward[side] if swing == "In" else swing
+        leaves = [leaf + (leaf_turn(name, leaf[1], swing),) for leaf in leaves]
         area = ((middle[0], bottom + 1.0, middle[1]), 0.0 if side in ("North", "South") else 90.0, (w / 2, 1.0, 0.45))
         doors.append((name, leaves, area, bool(o.get("Locked", False))))
     return doors
@@ -996,7 +1037,8 @@ def outer_doors(building, floor, bottom, s):
 def inner_doors(building_name, floor, count, a, b, axis, w, bottom, s):
     """The doors in a room's wall (Shooter Phase 6.1): as outer_doors, from the wall's openings of Kind Door with a Leaf;
     the hinge at the opening's west (a wall along x) or north end (along z). Named by the building, the floor and the
-    level's count of doors so far"""
+    level's count of doors so far. The side they open to is their Swing (into the room, not the corridor: the builder
+    can't tell the two apart, so it has to be said)"""
     doors = []
     start = min(a[0], b[0]) if axis == 0 else min(a[1], b[1])  # (the wall's west or north end)
     for o in w.get("Openings", []):
@@ -1019,6 +1061,9 @@ def inner_doors(building_name, floor, count, a, b, axis, w, bottom, s):
         else:
             raise SystemExit(f"build_level: {building_name}: a door's Leaf is Hinged or Double, not {o['Leaf']}")
         name = f"Door_{building_name}_F{floor}_{count + len(doors) + 1}"
+        if "Swing" not in o:
+            raise SystemExit(f"build_level: {name}: a door in a room's wall needs its Swing (the side it opens to)")
+        leaves = [leaf + (leaf_turn(name, leaf[1], o["Swing"]),) for leaf in leaves]
         area = ((middle[0], bottom + 1.0, middle[1]), 0.0 if axis == 0 else 90.0, (dw / 2, 1.0, 0.45))
         doors.append((name, leaves, area, bool(o.get("Locked", False))))
     return doors
@@ -1335,7 +1380,7 @@ def build_level(data):
         return merged
     models = {}       # model name -> MeshBuilder
     leaves = {}       # the doors' leaf models, by name
-    doors = []        # (name, leaves: (hinge, yaw, width, height, model name), area, locked)
+    doors = []        # (name, leaves: (hinge, yaw, width, height, model name, its turn), area, locked)
     ladders = []      # (name, foot, yaw, height, outward, model name)
     ladder_models = {}  # the ladders' models, by name (one per height)
     lifts = []          # (name, foot, yaw, height, outward, frame model name)
@@ -1441,11 +1486,11 @@ def build_level(data):
                      bottom + w.get("Over", 0.0), wall_top, w.get("Openings", []), s)
                 for door_name, door_leaves, area, locked in inner_doors(name, f, len(doors), a, b, axis, w, bottom, s):
                     named = []
-                    for hinge, yaw, dw, dh in door_leaves:
+                    for hinge, yaw, dw, dh, turn in door_leaves:
                         model_name = f"DoorLeaf_{round(dw * 100)}x{round(dh * 100)}"
                         if model_name not in leaves:
                             leaves[model_name] = leaf_model(dw, dh, s)
-                        named.append((hinge, yaw, dw, dh, model_name))
+                        named.append((hinge, yaw, dw, dh, model_name, turn))
                     doors.append((door_name, named, area, locked))
                     report.append(f"{door_name}: {len(named)} leaf(s) of {named[0][2]:.2f} x {named[0][3]:.2f} m, inside" +
                                   (", locked" if locked else ""))
@@ -1477,11 +1522,11 @@ def build_level(data):
             outer_walls(model, building, f, bottom, wall_top, s, inside=True)
             for door_name, door_leaves, area, locked in outer_doors(building, f, bottom, s):
                 named = []
-                for hinge, yaw, w, h in door_leaves:
+                for hinge, yaw, w, h, turn in door_leaves:
                     model_name = f"DoorLeaf_{round(w * 100)}x{round(h * 100)}"
                     if model_name not in leaves:
                         leaves[model_name] = leaf_model(w, h, s)
-                    named.append((hinge, yaw, w, h, model_name))
+                    named.append((hinge, yaw, w, h, model_name, turn))
                 doors.append((door_name, named, area, locked))
                 report.append(f"{door_name}: {len(named)} leaf(s) of {named[0][2]:.2f} x {named[0][3]:.2f} m" +
                               (", locked" if locked else ""))
@@ -1842,7 +1887,8 @@ def export_model(path, obj, texture_dir):
 
 def door_entities(project_dir, doors, leaf_files, settings):
     """A door's leaves (a model on its hinge, a Box collider, a Kinematic body: the navmesh's bake leaves them out; the
-    door script, its fields the Area, the other leaf, Locked) and its Nav Area (Door: closed while locked)"""
+    door script, its fields the Area, the other leaf, Locked, the way it opens) and its Nav Area (Door: closed while
+    locked)"""
     entities = []
     next_id = DOOR_IDS
     script = settings["DoorScript"]
@@ -1850,13 +1896,15 @@ def door_entities(project_dir, doors, leaf_files, settings):
     for name, leaves, (middle, area_yaw, extents), locked in doors:
         area_id = next_id + len(leaves)
         ids = [next_id + i for i in range(len(leaves))]
-        for i, (hinge, yaw, w, h, model) in enumerate(leaves):
+        for i, (hinge, yaw, w, h, model, turn) in enumerate(leaves):
             relative = os.path.relpath(leaf_files[model], project_dir).replace("\\", "/")
             fields = f"        Area: {{Entity: {area_id}}}\n        Width: {{Float: {w:g}}}\n"
             if len(leaves) > 1:
                 fields += f"        Partner: {{Entity: {ids[1 - i]}}}\n"
             if locked:
                 fields += "        Locked: {Bool: true}\n"
+            if turn < 0:
+                fields += f"        OpenAngle: {{Float: {-DOOR_OPEN:g}}}\n"
             behavior = (f"    Script:\n      Class: {script}\n      Fields:\n{fields}") if script else ""
             leaf_name = name if len(leaves) == 1 else f"{name}_{'AB'[i]}"
             entities.append(f"""  - ID: {ids[i]}
