@@ -42,6 +42,9 @@ static std::string s_File;                              // the controller shown 
 static std::map<std::string, std::string> s_SavedTexts; // each controller's file as last read or written: changes are a difference
 static EntityID s_FollowedEntity = NoEntity; // the selected entity the panel last took its controller from
 static int s_Layer = -1;                                 // the layer shown (-1: the base)
+static std::string s_RefusedFile;                        // a controller of a project that isn't open (instead of s_File)
+static std::string s_RefusedProject;                     // that project's file
+static std::string s_SeenProject;                        // the project open when s_File was last checked
 static bool s_BringForward = false;                      // a controller was opened from elsewhere: the panel's tab to the front
 
 static const ImVec4 s_PlayingColor(0.45f, 0.9f, 0.45f, 1.0f);
@@ -57,8 +60,31 @@ static bool IsControllerFile(const std::string& path)
 	return std::filesystem::u8path(path).extension().u8string() == AnimatorController::FileExtension;
 }
 
-void OpenAnimatorController(const std::string& path)
+static std::string GetOpenProjectFile()
 {
+	return Project::GetOpen() ? Project::GetOpen()->FilePath : std::string();
+}
+
+// A project's controller needs its project open: the animations are named by their place in the project's folder. Read
+// without it they aren't found, and saved they would be written wrong
+static bool IsOfOtherProject(const std::string& file, std::string& projectFile)
+{
+	projectFile = Project::GetOpen() && Project::GetOpen()->Contains(file) ? std::string() : Project::FindProjectOf(file);
+	return !projectFile.empty();
+}
+
+bool OpenAnimatorController(const std::string& path)
+{
+	s_SeenProject = GetOpenProjectFile();
+	if (IsOfOtherProject(NormalizePath(path), s_RefusedProject))
+	{
+		s_RefusedFile = NormalizePath(path);
+		s_File.clear();
+		s_ShowAnimatorPanel = true;
+		s_BringForward = true;
+		return false;
+	}
+	s_RefusedFile.clear();
 	if (NormalizePath(path) != s_File)
 	{
 		s_Layer = -1; // another controller: its base first
@@ -70,6 +96,45 @@ void OpenAnimatorController(const std::string& path)
 	}
 	s_ShowAnimatorPanel = true;
 	s_BringForward = true;
+	return true;
+}
+
+// Another project was opened, or the open one closed: the controller shown goes with its project, and one that waited for
+// its project is opened
+static void FollowProject()
+{
+	if (s_SeenProject == GetOpenProjectFile())
+	{
+		return;
+	}
+	s_SeenProject = GetOpenProjectFile();
+	std::string project;
+	if (!s_RefusedFile.empty() && !IsOfOtherProject(s_RefusedFile, project))
+	{
+		OpenAnimatorController(std::string(s_RefusedFile));
+	}
+	else if (!s_File.empty() && IsOfOtherProject(s_File, project))
+	{
+		s_File.clear();
+	}
+}
+
+// Instead of the controller: which project it needs
+static void RefusedControls()
+{
+	const std::string file = std::filesystem::u8path(s_RefusedFile).filename().u8string();
+	const std::string project = std::filesystem::u8path(s_RefusedProject).stem().u8string();
+	ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.75f, 0.3f, 1.0f));
+	ImGui::TextWrapped("%s belongs to the project %s, which isn't open. Its animations are found in the project's folder.", file.c_str(), project.c_str());
+	ImGui::PopStyleColor();
+	if (ImGui::Button(("Open Project " + project).c_str()))
+	{
+		RequestOpenProject(s_RefusedProject);
+	}
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("%s\nThen %s opens here", s_RefusedProject.c_str(), file.c_str());
+	}
 }
 
 std::string CreateAnimatorController(const Ref<Model>& model, const std::string& name)
@@ -1114,6 +1179,8 @@ void OnImGuiRenderAnimatorPanel()
 		return;
 	}
 
+	FollowProject();
+
 	// The selected entity's controller, when another entity is selected
 	const EntityID entity = GetSelectedAnimatorEntity();
 	if (entity != s_FollowedEntity)
@@ -1133,6 +1200,12 @@ void OnImGuiRenderAnimatorPanel()
 		{
 			OpenAnimatorController(file);
 		}
+	}
+	if (!s_RefusedFile.empty())
+	{
+		RefusedControls();
+		ImGui::End();
+		return;
 	}
 	std::shared_ptr<AnimatorController> controller = s_File.empty() ? nullptr : AnimatorControllerLibrary::Get(s_File);
 	if (!controller)

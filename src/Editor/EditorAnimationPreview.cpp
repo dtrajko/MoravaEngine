@@ -17,6 +17,10 @@
 
 #include "Scene/SceneLoader.h"
 
+#include "Assets/AssetFiles.h"
+
+#include "Project/Project.h"
+
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
 #include "Core/Log.h"
@@ -31,6 +35,7 @@
 #include <map>
 #include <string>
 #include <system_error>
+#include <unordered_map>
 #include <vector>
 
 
@@ -59,6 +64,8 @@ static ViewOptions s_PreviewViewOptions;
 static EntityID s_PreviewEntity = NoEntity;
 static std::string s_ControllerFile; // absolute, normalized
 static std::string s_ModelName;      // for the bar: the entity's name, or the file's
+static std::vector<Ref<Material>> s_AddedMaterials; // the library's only for the preview: gone with it
+static std::string s_Problem, s_ProblemController;  // why the last Preview showed nothing, for the Animator panel
 static std::map<std::string, std::string> s_ChosenModels; // by controller: the model files the user chose (kept in imgui.ini)
 
 // What plays
@@ -158,6 +165,14 @@ static EntityID FindAnimatedEntity(const std::string& controllerFile)
 	return found;
 }
 
+// Alone, standing upright at the origin, as large as it was
+static void PlaceUpright(EntityID entity, const glm::mat4& world)
+{
+	TransformComponent& transform = s_PreviewScene.Get<TransformComponent>(entity);
+	transform = TransformComponent();
+	transform.Scale = glm::vec3(glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])), glm::length(glm::vec3(world[2])));
+}
+
 // The edited scene's entity with what hangs on it (a gun in its hand), standing upright at the origin. Its model is loaded
 // again (the geometry is shared): a pose belongs to a model, and the edited scene's keeps its own
 static EntityID CopyAnimatedEntity(EntityID source)
@@ -182,11 +197,134 @@ static EntityID CopyAnimatedEntity(EntityID source)
 			part->Material = material; // the scene's, which may not be the file's
 		}
 	}
-	const glm::mat4 world = s_Scene.GetWorldTransform(source);
-	TransformComponent& transform = s_PreviewScene.Get<TransformComponent>(entity);
-	transform = TransformComponent();
-	transform.Scale = glm::vec3(glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])), glm::length(glm::vec3(world[2])));
+	PlaceUpright(entity, s_Scene.GetWorldTransform(source));
 	return entity;
+}
+
+// The project's prefabs and scenes whose text names the controller: the prefabs first (a character as it is meant), then the
+// smallest scenes (read soonest)
+static std::vector<std::filesystem::path> FindFilesUsing(const std::string& controllerFile)
+{
+	const Project* project = Project::GetOpen();
+	if (!project)
+	{
+		return {};
+	}
+	const std::string name = "/" + std::filesystem::u8path(controllerFile).filename().u8string();
+	std::vector<std::filesystem::path> files;
+	std::error_code error;
+	for (const std::string& folder : { project->GetAssetFolder(), project->GetScenesFolder() })
+	{
+		for (auto it = std::filesystem::recursive_directory_iterator(std::filesystem::u8path(folder), error);
+			it != std::filesystem::recursive_directory_iterator(); it.increment(error))
+		{
+			const std::filesystem::path extension = it->path().extension();
+			std::string text;
+			if ((extension == SceneSerializer::PrefabExtension || extension == SceneSerializer::FileExtension) &&
+				std::find(files.begin(), files.end(), it->path()) == files.end() &&
+				AssetFiles::ReadText(it->path().generic_u8string(), text) && text.find(name) != std::string::npos)
+			{
+				files.push_back(it->path());
+			}
+		}
+	}
+	std::sort(files.begin(), files.end(), [&](const std::filesystem::path& a, const std::filesystem::path& b)
+	{
+		const bool prefabA = a.extension() == SceneSerializer::PrefabExtension, prefabB = b.extension() == SceneSerializer::PrefabExtension;
+		return prefabA != prefabB ? prefabA : std::filesystem::file_size(a, error) < std::filesystem::file_size(b, error);
+	});
+	return files;
+}
+
+// The model that uses the controller in one of the project's prefabs or scenes, with what hangs on it: no scene has to be
+// open. Only that model is loaded, not the scene's others
+static EntityID LoadAnimatedEntity(const std::string& controllerFile)
+{
+	for (const std::filesystem::path& path : FindFilesUsing(controllerFile))
+	{
+		const std::string file = path.generic_u8string();
+		Scene scene;
+		std::unordered_map<EntityID, SceneSerializer::MaterialRef> materials;
+		std::vector<EntityID> created;
+		std::string name, error;
+		RenderSettings settings;
+		const bool read = path.extension() == SceneSerializer::PrefabExtension ?
+			SceneSerializer::DeserializePrefab(file, scene, NoEntity, nullptr, materials, created, error) :
+			SceneSerializer::Deserialize(file, scene, name, settings, materials, error);
+		if (!read)
+		{
+			Log::GetLogger()->warn("Animation preview: '{0}' could not be read: {1}", file, error);
+			continue;
+		}
+		std::vector<EntityID> users;
+		scene.Each<AnimatorComponent>([&](EntityID entity, AnimatorComponent& animator)
+		{
+			if (scene.Has<ModelComponent>(entity) && Normalized(animator.Controller) == controllerFile)
+			{
+				users.push_back(entity);
+			}
+		});
+		for (EntityID user : users)
+		{
+			if (!SceneLoader::AttachModel(scene, user, materials) || !scene.Get<ModelComponent>(user).Model->IsSkinned())
+			{
+				continue;
+			}
+			for (EntityID entity : std::vector<EntityID>(scene.GetSubtree(user)))
+			{
+				if (entity != user && scene.Exists(entity) && scene.Has<ModelComponent>(entity) && !SceneLoader::AttachModel(scene, entity, materials))
+				{
+					scene.DestroyEntity(entity); // (logged) the character without it
+				}
+			}
+			const EntityID copy = s_PreviewScene.CopySubtree(scene, user, NoEntity);
+			PlaceUpright(copy, scene.GetWorldTransform(user));
+			s_ModelName = scene.Get<NameComponent>(user).Name + " (" + path.filename().u8string() + ")";
+			return copy;
+		}
+	}
+	return NoEntity;
+}
+
+// The materials the preview's models brought into the library: not the user's, so the panels don't list them
+static void HideAddedMaterials(const std::vector<Ref<Material>>& before)
+{
+	for (Ref<Material> material : MaterialLibrary::GetMaterials())
+	{
+		if (std::find(before.begin(), before.end(), material) == before.end())
+		{
+			material->SetInternal(true);
+			s_AddedMaterials.push_back(material);
+		}
+	}
+}
+
+// Out of the library again, but for one the edited scene uses by now (the same model added to it meanwhile)
+static void RemoveAddedMaterials()
+{
+	for (Ref<Material> material : s_AddedMaterials)
+	{
+		bool used = false;
+		s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) { used |= part.Material == material; });
+		if (used)
+		{
+			material->SetInternal(false);
+			continue;
+		}
+		if (s_SelectedMaterial == material)
+		{
+			s_SelectedMaterial = Ref<Material>();
+		}
+		MaterialLibrary::Remove(material);
+	}
+	s_AddedMaterials.clear();
+}
+
+static void ShowProblem(const std::string& controllerFile, const std::string& problem)
+{
+	s_Problem = problem;
+	s_ProblemController = controllerFile;
+	Log::GetLogger()->warn("Animation preview: {0}", problem);
 }
 
 static Ref<Material> s_FloorMaterial;
@@ -316,6 +454,7 @@ void CloseAnimationPreview()
 		MaterialLibrary::Remove(s_FloorMaterial);
 		s_FloorMaterial = Ref<Material>();
 	}
+	RemoveAddedMaterials();
 	s_PreviewEntity = NoEntity;
 	s_Open = false;
 	s_Drag = CameraDrag::None;
@@ -326,10 +465,11 @@ void CloseAnimationPreview()
 
 static void OpenPreview(const PreviewRequest& request)
 {
+	s_Problem.clear();
 	const std::shared_ptr<AnimatorController> controller = AnimatorControllerLibrary::Get(request.Controller);
 	if (!controller || controller->States.empty())
 	{
-		ShowNotification("Nothing to preview: the controller has no states", true);
+		ShowProblem(request.Controller, "Nothing to preview: the controller has no states.");
 		return;
 	}
 	// The same controller open already: only another state
@@ -345,21 +485,18 @@ static void OpenPreview(const PreviewRequest& request)
 		return;
 	}
 
-	// The model: chosen now, an entity's of the scene, or the one chosen for this controller before
+	// The model: chosen now, an entity's of the open scene, the one chosen for this controller before, or one of the
+	// project's prefabs and scenes
 	const EntityID source = request.ModelFile.empty() ? FindAnimatedEntity(request.Controller) : NoEntity;
 	std::string modelFile = request.ModelFile;
 	if (source == NoEntity && modelFile.empty())
 	{
 		const auto chosen = s_ChosenModels.find(request.Controller);
 		modelFile = chosen != s_ChosenModels.end() && std::filesystem::exists(std::filesystem::u8path(chosen->second)) ? chosen->second : std::string();
-		if (modelFile.empty())
-		{
-			ShowNotification("No model in the scene uses this controller: choose one with Model... beside Preview");
-			return;
-		}
 	}
 	CloseAnimationPreview();
 	Renderer::WaitIdle();
+	const std::vector<Ref<Material>> materialsBefore = MaterialLibrary::GetMaterials();
 
 	EntityID entity = NoEntity;
 	if (source != NoEntity)
@@ -367,16 +504,24 @@ static void OpenPreview(const PreviewRequest& request)
 		entity = CopyAnimatedEntity(source);
 		s_ModelName = s_Scene.Get<NameComponent>(source).Name;
 	}
-	else
+	else if (!modelFile.empty())
 	{
 		entity = SceneLoader::AddModel(s_PreviewScene, modelFile);
 		s_ModelName = std::filesystem::u8path(modelFile).filename().u8string();
 	}
+	else
+	{
+		entity = LoadAnimatedEntity(request.Controller);
+	}
+	HideAddedMaterials(materialsBefore);
 	const ModelComponent* model = entity != NoEntity ? s_PreviewScene.TryGet<ModelComponent>(entity) : nullptr;
 	if (!model || !model->Model || !model->Model->IsSkinned())
 	{
 		s_PreviewScene.Clear();
-		ShowNotification("'" + s_ModelName + "' can't show animations: it has no skeleton", true);
+		RemoveAddedMaterials();
+		ShowProblem(request.Controller, source == NoEntity && modelFile.empty() ?
+			"No model to show it on: none of the project's prefabs and scenes uses this controller. Choose one with Model..." :
+			"'" + s_ModelName + "' can't show animations: it has no skeleton. Choose another with Model...");
 		return;
 	}
 	if (!request.ModelFile.empty())
@@ -456,11 +601,16 @@ bool UpdateAnimationPreview(Camera* camera, float frameTime)
 {
 	// --preview-animation on the command line, once the startup scene is open
 	static bool commandLineDone = false, panelOpened = false;
+	static int frames = 0; // (the startup scene opens in the first)
 	const std::string& asked = Application::Get()->GetCommandLine().PreviewAnimation;
-	if (!commandLineDone && !panelOpened && !asked.empty() && !GetModels(s_Scene).empty())
+	if (!commandLineDone && !panelOpened && !asked.empty() && ++frames == 3)
 	{
-		panelOpened = true; // the Animator panel in this frame, the preview in the next: the Viewport has the keyboard last
-		OpenAnimatorController(asked.substr(0, asked.find(',')));
+		// The Animator panel in this frame, the preview in the next: the Viewport has the keyboard last
+		panelOpened = OpenAnimatorController(asked.substr(0, asked.find(',')));
+		if (!panelOpened)
+		{
+			Log::GetLogger()->warn("--preview-animation: the controller's project isn't open (--project)");
+		}
 	}
 	else if (!commandLineDone && panelOpened)
 	{
@@ -939,9 +1089,15 @@ void AnimationPreviewButtons(const std::string& controllerFile)
 	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 	{
 		ImGui::SetTooltip("Preview on another model. Without one: the selected entity's, or one of the scene that uses this\n"
-			"controller, or the model chosen here before");
+			"controller, or the model chosen here before, or one of the project's prefabs and scenes");
 	}
 	ImGui::EndDisabled();
+	if (!open && !s_Problem.empty() && s_ProblemController == controllerFile)
+	{
+		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.75f, 0.3f, 1.0f));
+		ImGui::TextWrapped("%s", s_Problem.c_str());
+		ImGui::PopStyleColor();
+	}
 }
 
 // ---- imgui.ini: the models chosen, a line each

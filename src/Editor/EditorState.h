@@ -812,8 +812,9 @@ void OnImGuiRenderAudioPanel();
 // saved to its .manim file (View > Animator). It shows the selected entity's controller, or the one opened here
 extern bool s_ShowAnimatorPanel;
 void OnImGuiRenderAnimatorPanel();
-// The panel shows (and edits) the controller of this file, and opens
-void OpenAnimatorController(const std::string& path);
+// The panel shows (and edits) the controller of this file, and opens. False: the file belongs to a project that isn't the
+// open one (its animations are found by the project's folder), the panel says which and offers to open it
+bool OpenAnimatorController(const std::string& path);
 
 // ---- The animation preview in the Viewport (EditorAnimationPreview.cpp)
 

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Render passes: what the GPU draws into</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 10</div>
+<h1>Render passes: what the GPU draws into</h1>
+<p class="lede">Before the first triangle the GPU has to know three things: which images it draws into, what is in them already, and who
+needs them afterwards.</p>
+<p class="meta" data-checked="7e640405"><span class="status draft">draft</span> · Last checked against commit <code>7e640405</code>
+  (December 27, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>"Draw these 5,000 triangles" is an incomplete order. It doesn't say <i>where</i>. The obvious answer would be "on the screen", but in our engine
+only the very last step of a frame draws into the window (chapter 2). Before that, the shadows are drawn into shadow maps, the surfaces into the
+G-buffer, and the scene into an image that the player never sees directly. A frame draws into many images, one after the other.</p>
+<p>And the name of the image is not enough either. Two more questions have to be answered:</p>
+<ul>
+  <li><b>What is in the image before we begin?</b> Perhaps a picture that we want to go on with. Perhaps only the leftovers of the last frame.</li>
+  <li><b>What happens to it when we are done?</b> Perhaps the next step needs it. Perhaps nobody will ever look at it again.</li>
+</ul>
+<p>If the program doesn't say it, the GPU must assume the worst: that everything old is still needed, and that everything new will be. Then it carries
+a lot of data back and forth for nothing.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="desk">A small desk, and a shelf in another room</h3>
+<p>You do your homework at a small desk. The desk is close and quick to work at, but there is hardly any room on it. All your notebooks are on a shelf
+in another room. Before you begin, there are three possibilities:</p>
+<ul>
+  <li>You go on with an essay you have started. Then you must walk to the shelf and <b>fetch</b> the notebook with everything that is in it.</li>
+  <li>You begin a new essay. You take a <b>clean sheet</b> from the drawer in the desk. No walk is needed.</li>
+  <li>You need paper to cover the whole desk before you paint. <b>Any old paper</b> will do, because nobody will see what is on it.</li>
+</ul>
+<p>When you have finished, there are two:</p>
+<ul>
+  <li>The essay has to be handed in tomorrow. You <b>carry it back</b> to the shelf.</li>
+  <li>The sheet with your calculations was only a help. It goes <b>into the wastebasket</b>. No walk is needed.</li>
+</ul>
+<p>Whoever thinks for a moment before the work saves most of the walks. This is what a render pass is about.</p>
+
+<h3 id="pass">What a render pass is</h3>
+<p>A <b>render pass</b> is a stretch of the command list that draws into the same images from beginning to end. These images are its <b>render
+targets</b>: some that take colors, and at most one for the depth, which notes for each pixel how far away the nearest surface is. (Vulkan calls them
+<i>attachments</i>.) At the beginning of the pass, the program says for each target what is in it. This is the <b>load</b>:</p>
+<div class="table"><table>
+  <tr><th>Load</th><th>At the desk</th><th>What the GPU does</th></tr>
+  <tr><td><code>Load</code></td><td>fetch the notebook</td><td>keeps what is in the image: the pass draws on top of it</td></tr>
+  <tr><td><code>Clear</code></td><td>a clean sheet</td><td>fills the image with one color, or one depth</td></tr>
+  <tr><td><code>DontCare</code></td><td>any old paper</td><td>whatever is quickest: the image may contain anything now</td></tr>
+</table></div>
+<p>It also says what is to become of the result. This is the <b>store</b>:</p>
+<div class="table"><table>
+  <tr><th>Store</th><th>At the desk</th><th>What the GPU does</th></tr>
+  <tr><td><code>Store</code></td><td>carry it back to the shelf</td><td>keeps the result: somebody will read it</td></tr>
+  <tr><td><code>DontCare</code></td><td>into the wastebasket</td><td>may forget the result</td></tr>
+</table></div>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 262" role="img" aria-label="A render pass from left to right: at the beginning load, clear or don't care; in the middle the draws, close to the GPU's cores; at the end store or don't care. Only load and store move data between the GPU's fast memory and the large memory below.">
+  <text class="title" x="10" y="22">Close to the GPU's cores: small and fast (the desk)</text>
+  <rect class="hot" x="10" y="36" width="190" height="62" rx="6"/>
+  <text class="title" x="105" y="60" text-anchor="middle">Begin</text><text class="small" x="105" y="80" text-anchor="middle">Load, Clear or DontCare</text>
+  <rect class="node" x="240" y="36" width="280" height="62" rx="6"/>
+  <text class="title" x="380" y="60" text-anchor="middle">Draw, draw, draw ...</text><text class="small" x="380" y="80" text-anchor="middle">all of it into the same images</text>
+  <rect class="hot" x="560" y="36" width="190" height="62" rx="6"/>
+  <text class="title" x="655" y="60" text-anchor="middle">End</text><text class="small" x="655" y="80" text-anchor="middle">Store or DontCare</text>
+  <path class="arrow" d="M200 67 H232 M520 67 H552"/><path class="head" d="M240 67 l-9 -5 v10z M560 67 l-9 -5 v10z"/>
+  <rect class="gpu" x="10" y="190" width="740" height="40" rx="6"/>
+  <text x="380" y="215" text-anchor="middle">the images: color, depth</text>
+  <text class="title" x="10" y="252">The GPU's large memory: far away and slower (the shelf)</text>
+  <path class="arrow" d="M105 190 V106"/><path class="head" d="M105 98 l-5 9 h10z"/>
+  <text class="small" x="116" y="148">only with Load</text>
+  <path class="arrow" d="M655 98 V182"/><path class="head" d="M655 190 l-5 -9 h10z"/>
+  <text class="small" x="644" y="148" text-anchor="end">only with Store</text>
+</svg>
+</div>
+<figcaption>The two arrows between above and below are the walks to the shelf. With <code>Clear</code> or <code>DontCare</code> at the beginning, and
+<code>DontCare</code> at the end, they aren't needed.</figcaption>
+</figure>
+
+<h3 id="tiles">Who has such a small desk?</h3>
+<p>Above all the GPUs in phones and tablets, and Apple's. Memory is slow for them, and every access costs battery. So they don't draw the whole picture at once.
+They cut it into small rectangles, the <b>tiles</b>, and finish one after the other. The colors and depths of a single tile fit into <b>tile memory</b>, a small and very
+fast memory on the chip.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 214" role="img" aria-label="Left: a picture in the large memory, cut into 24 tiles. One tile is highlighted. Middle: this tile in the GPU's tile memory, where all triangles that touch it are drawn. Then it goes back, and the next one follows.">
+  <text class="title" x="10" y="20">The picture, in the large memory</text>
+  <rect class="gpu" x="10" y="32" width="276" height="164"/>
+  <path class="arrow" d="M56 32 V196 M102 32 V196 M148 32 V196 M194 32 V196 M240 32 V196 M10 73 H286 M10 114 H286 M10 155 H286"/>
+  <rect class="hot" x="148" y="73" width="46" height="41"/>
+  <path d="M120 180 L170 84 L262 150 Z" fill="none" stroke="var(--accent)" stroke-width="2"/>
+  <text class="title" x="420" y="20">One tile, in the tile memory</text>
+  <rect class="hot" x="420" y="32" width="184" height="164"/>
+  <path d="M420 164 L508 76 L604 146 V196 H420 Z" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="512" y="176" text-anchor="middle">drawn here</text>
+  <path class="arrow" d="M200 84 H410"/><path class="head" d="M418 84 l-9 -5 v10z"/><text class="small" x="352" y="76" text-anchor="middle">Load</text>
+  <path class="arrow" d="M418 106 H204"/><path class="head" d="M196 106 l9 -5 v10z"/><text class="small" x="352" y="124" text-anchor="middle">Store</text>
+  <text class="small" x="620" y="96">24 tiles:</text><text class="small" x="620" y="114">each walk is made</text><text class="small" x="620" y="132">24 times, for color</text><text class="small" x="620" y="150">and for depth</text>
+</svg>
+</div>
+<figcaption>All triangles that touch the tile are drawn while it lies in the fast memory. Then the next tile follows. (A drawing: real tiles are much smaller, so there are thousands.)</figcaption>
+</figure>
+<p>How much is a walk to the shelf? Take a target of 2560 × 1440 pixels with 8 bytes each. That is 29 MB. At 120 frames per second, one unneeded
+<code>Load</code> moves 3.5 GB per second for nothing. An unneeded <code>Store</code> does the same in the other direction.</p>
+<p><b>And in a desktop PC?</b> There the picture goes to the large memory anyway, and a wrong answer costs far less. The WebGPU standard says that <code>clear</code> is much cheaper than
+<code>load</code> on some GPUs, mostly in phones, and that elsewhere there is no big difference. So you can't see the mistake where most games are written. You only
+see it when the game comes to a phone, which gets warm and loses its battery too fast. Answer the question correctly from the beginning: it costs nothing.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="describe">A pass is described, then begun</h3>
+<p>The description is a list of color targets and one depth target. This is one color target:</p>
+<pre data-source="src/RHI/RHICommandList.h">struct ColorTarget
+{
+	FramebufferAttachment Attachment;
+	LoadOp Load = LoadOp::Clear;
+	StoreOp Store = StoreOp::Store;
+	Color ClearColor;</pre>
+<p><code>Attachment</code> names the image. If the program says nothing else, the image is cleared and the result is kept. That is always safe: nothing old shines
+through, and nothing new gets lost.</p>
+<p>And this is how the G-buffer prepass begins. It draws every solid object once and notes for each pixel which way its surface faces, how rough it is and how it
+moves:</p>
+<pre data-source="src/Renderer/GBuffer.cpp">RHI::RenderPassDesc pass;
+for (RHI::Texture* texture : { m_NormalRoughness.Get(), m_Motion.Get() })
+{
+	RHI::RenderPassDesc::ColorTarget target;
+	target.Attachment.Texture = texture;
+	target.ClearColor = RHI::Color(0.0f, 0.0f, 0.0f, 0.0f); // no surface (the sky), no motion
+	pass.ColorTargets.push_back(target);
+}
+...
+pass.Depth.Attachment.Texture = m_SceneDepth.Get();
+...
+commandList-&gt;BeginRenderPass(pass);</pre>
+<p>Two color targets and a depth: one draw writes into three images at once. The clear color isn't a color here at all. It is the value that means "there is nothing here", and it stays where no
+triangle was drawn, in the sky.</p>
+<p>Everything up to <code>EndRenderPass</code> now goes into these three images.</p>
+
+<h3 id="table">Eight passes, eight answers</h3>
+<p>Here are some of the engine's passes with their answers. Read the last column first: it says why.</p>
+<div class="table"><table>
+  <tr><th>Pass</th><th>Colors</th><th>Depth</th><th>Why</th></tr>
+  <tr><td>Shadow map, one layer</td><td>none</td><td>Clear, Store</td><td>only the depth matters, and the scene reads it later</td></tr>
+  <tr><td>Colored shadows of glass</td><td>1: Clear to white, Store</td><td>Load, only tested</td><td>white means "no glass in the way"; the depth is the shadow map from just before</td></tr>
+  <tr><td>Picture for a light probe</td><td>2: Clear, Store</td><td>Clear, <b>DontCare</b></td><td>the depth only sorts near from far during this pass</td></tr>
+  <tr><td>G-buffer prepass</td><td>2: Clear, Store</td><td>Clear, Store</td><td>the scene goes on with the same depth</td></tr>
+  <tr><td>Scene</td><td>1: Clear, Store</td><td><b>Load</b>, Store</td><td>the depth comes from the prepass</td></tr>
+  <tr><td>Scene, continued</td><td>1: <b>Load</b>, Store</td><td><b>Load</b>, Store</td><td>half of the picture is already there (see below)</td></tr>
+  <tr><td>Composite</td><td>1: Clear, Store</td><td>none</td><td>it covers the whole image</td></tr>
+  <tr><td>Window</td><td>1: Clear, Store</td><td>none</td><td>the finished view, then the editor's panels</td></tr>
+</table></div>
+<p>The depth of the light probe is the sheet with the calculations: needed during the work, and thrown away after it.</p>
+<p>The composite could also say <code>DontCare</code>, because it covers every pixel. The engine clears all the same. That costs next to nothing, and if the
+drawing ever fails, we see a plain gray and not a confusing remainder. On WebGPU there is no choice in any case: it knows only "load" and "clear".</p>
+
+<h3 id="inside">Inside a pass: only drawing</h3>
+<p>Nobody should walk to the shelf in the middle of the work. So only drawing is allowed inside a pass. Copies, uploads, compute work and barriers (chapter 12) come before or after it.</p>
+<p>This rule decides where code has to stand. The skybox, for example, needs the camera in a buffer of its own. The obvious place to write it would be right before drawing the skybox. But that is
+in the middle of the scene pass. So the renderer writes it at the start of the frame, together with the other cameras.</p>
+
+<h3 id="pause">A break in the middle</h3>
+<p>Sometimes the rule gets in the way. Water has to show the bottom of the lake, bent by the waves. For that it must read the picture that has been drawn so far. But this is the image into
+which the pass is drawing right now, and a shader must not read what the same pass is writing.</p>
+<p>The way out is a break. The pass ends, the picture is copied, and a new pass goes on where the first one stopped:</p>
+<pre data-source="src/Renderer/Renderer.cpp">s_ScenePass.Pause(scene);
+...
+	s_Water.CopyScene(scene.CommandList, sceneColor, sceneDepth);
+...
+s_ScenePass.Continue(scene);</pre>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 176" role="img" aria-label="The scene pass draws sky and solid objects and stores the picture. Outside of any pass, color and depth are copied. The scene pass goes on: it loads the picture and draws the water, which reads the copy.">
+  <rect class="node" x="10" y="30" width="230" height="62" rx="6"/>
+  <text class="title" x="125" y="54" text-anchor="middle">Scene pass</text><text class="small" x="125" y="74" text-anchor="middle">sky and solid objects</text>
+  <rect class="wait" x="290" y="30" width="150" height="62" rx="6"/>
+  <text class="title" x="365" y="54" text-anchor="middle">No pass</text><text class="small" x="365" y="74" text-anchor="middle">copy the picture</text>
+  <rect class="node" x="490" y="30" width="260" height="62" rx="6"/>
+  <text class="title" x="620" y="54" text-anchor="middle">Scene pass, continued</text><text class="small" x="620" y="74" text-anchor="middle">the water, and what comes after it</text>
+  <path class="arrow" d="M240 61 H282 M440 61 H482"/><path class="head" d="M290 61 l-9 -5 v10z M490 61 l-9 -5 v10z"/>
+  <text class="small" x="14" y="20">Clear</text><text class="small" x="236" y="20" text-anchor="end">Store</text><text class="small" x="494" y="20">Load</text><text class="small" x="746" y="20" text-anchor="end">Store</text>
+  <rect class="gpu" x="290" y="126" width="150" height="36" rx="6"/><text x="365" y="149" text-anchor="middle">the copy</text>
+  <path class="arrow" d="M365 92 V118 M440 144 H620 V100"/><path class="head" d="M365 126 l-5 -9 h10z M620 92 l-5 9 h10z"/>
+  <text class="small" x="530" y="138" text-anchor="middle">read by the water</text>
+</svg>
+</div>
+<figcaption>The words above the boxes are the load and the store of the scene's color. <code>Load</code> stands only where it is really needed.</figcaption>
+</figure>
+<p>The code behind <code>Continue</code> is the same as for the first half. One word decides:</p>
+<pre data-source="src/Renderer/ScenePass.cpp">target.Load = clear ? RHI::LoadOp::Clear : RHI::LoadOp::Load;</pre>
+<p>Glass and decals take such a break too. Each one costs a store, a copy and a load. This is why the engine doesn't take one for each window pane, but a single one for all the glass
+together.</p>
+
+<h3 id="vulkan">What Vulkan makes of it</h3>
+<p>For the renderer, a render pass is only a description that is filled in on the spot. In Vulkan as our backend uses it, there are two objects behind it:</p>
+<ul>
+  <li>The <b>render pass object</b> (<code>VkRenderPass</code>) is like an empty form: "one color image of this format, cleared at the beginning and stored at the end, and one depth image". It doesn't
+    know any real image.</li>
+  <li>The <b>framebuffer</b> (<code>VkFramebuffer</code>) is the filled-in part: this image here, that depth there, 2560 × 1440 pixels.</li>
+</ul>
+<p>Many framebuffers can go with one form. Making these objects takes time, so the backend makes each one only once. When a pass begins, it first looks for the form in its collection:</p>
+<pre data-source="src/RHI/Vulkan/VulkanPipeline.cpp">auto found = m_RenderPasses.find(words);
+if (found != m_RenderPasses.end())
+{
+	return found-&gt;second;
+}</pre>
+<p><code>words</code> is the whole form, written as a row of numbers. If it isn't there yet, the form is made from exactly the answers that we gave above:</p>
+<pre data-source="src/RHI/Vulkan/VulkanPipeline.cpp">description.format = a.Format;
+description.samples = a.Samples;
+description.loadOp = a.Load;
+description.storeOp = a.Store;</pre>
+<p>When an image is destroyed, for example because the window got another size, the framebuffers that contain it are thrown away too.</p>
+<p>Newer Vulkan versions can do without both objects: with <b>dynamic rendering</b> the program gives the description directly at the beginning of the pass, as our renderer does. Our backend still uses the
+older way. If it changed one day, the renderer wouldn't notice.</p>
+
+<h3 id="webgpu">On WebGPU</h3>
+<p>There are no such objects. The description goes to <code>BeginRenderPass</code>, and that is all. Only the words have to be translated, and here you can see the missing <code>DontCare</code>: it becomes a
+clear.</p>
+<pre data-source="src/RHI/WebGPU/WebGPUCommandList.cpp">auto load = [](LoadOp op) { return op == LoadOp::Load ? wgpu::LoadOp::Load : wgpu::LoadOp::Clear; };
+auto store = [](StoreOp op) { return op == StoreOp::Store ? wgpu::StoreOp::Store : wgpu::StoreOp::Discard; };</pre>
+<p>There is a reason for it. WebGPU also runs in web browsers, and an image that "may contain anything" could contain a piece of somebody else's page.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>The three questions are the same everywhere. Only the words differ:</p>
+<div class="table"><table>
+  <tr><th></th><th>The pass</th><th>At the beginning</th><th>At the end</th></tr>
+  <tr><th>Vulkan</th><td><code>vkCmdBeginRenderPass</code> with objects, or <code>vkCmdBeginRendering</code> without</td><td><code>LOAD</code>, <code>CLEAR</code>, <code>DONT_CARE</code></td><td><code>STORE</code>, <code>DONT_CARE</code>, <code>NONE</code></td></tr>
+  <tr><th>WebGPU</th><td><code>beginRenderPass</code></td><td><code>"load"</code>, <code>"clear"</code></td><td><code>"store"</code>, <code>"discard"</code></td></tr>
+  <tr><th>DirectX 12</th><td><code>BeginRenderPass</code>, or without a pass: <code>OMSetRenderTargets</code> and a clear command</td><td><code>PRESERVE</code>, <code>CLEAR</code>, <code>DISCARD</code></td><td><code>PRESERVE</code>, <code>DISCARD</code></td></tr>
+  <tr><th>Metal</th><td>a render command encoder, made from a render pass descriptor</td><td><code>load</code>, <code>clear</code>, <code>dontCare</code></td><td><code>store</code>, <code>dontCare</code></td></tr>
+</table></div>
+<p class="meta">Vulkan's row (with objects) and WebGPU's are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p>In Vulkan, Metal and WebGPU, every draw is inside a render pass. DirectX 12 got its render passes later, for GPUs that draw in tiles.</p>
+<p>In OpenGL the program says "draw into this framebuffer from now on" and may change its mind at any time. There is no beginning and no end, so the driver has to guess what is still needed.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>"I don't care", and somebody did</b>
+<p><code>DontCare</code> doesn't mean "empty", it means "anything". On one computer the old picture is still there, and everything looks right. On another there are colored blocks, or parts of the last frame. So a missing
+<code>Load</code> may not show itself on your own computer at all. If something flickers only on other people's devices, look at the loads and stores first.</p></div>
+<div class="box warn"><b>The trail behind everything that moves</b>
+<p>A pass says <code>Load</code> where it should say <code>Clear</code>. Now the last frame is still in the image, and the new one is drawn on top. Where the scene covers everything, nobody notices. In front of
+an empty background every moving thing draws a trail behind it, like the windows of an old, frozen computer.</p></div>
+<div class="box warn"><b>A copy in the middle of a render pass</b>
+<p>Vulkan forbids it, and without checks the result can be anything from a correct picture to a crash. Our backends refuse the command and
+write an error into the log with its name and the name of the list: <code>WriteBuffer inside a render pass</code>. A clear message at
+the wrong line is worth more than a strange picture an hour later.</p></div>
+<div class="box warn"><b>Many small passes</b>
+<p>Beginning and ending a pass isn't free, and each <code>Load</code> and <code>Store</code> counts again. Whoever begins a new pass for every object walks to the shelf for every sentence of the essay. Draws into the same images belong into
+one pass.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>The author's comment</b>
+<p>A place kept for the author's comment. One idea: the passes of the engine, and which of them was the most fun to add.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A pass draws into an image of 1920 × 1080 pixels with 4 bytes each and covers every pixel. Its load is set to <code>Load</code>.
+    How much memory is read for nothing per second at 60 fps? What should the setting be?</li>
+  <li>Choose load and store for each: (a) a shadow map that is drawn anew in every frame and read by the scene; (b) a depth image that is only used during one pass;
+    (c) a pass that draws a small arrow on top of the finished picture.</li>
+  <li>Why does the engine copy the picture before it draws the water? Couldn't the water read the image itself?</li>
+  <li><b>See it yourself.</b> Open a scene in the editor and look at the Stats panel. Under "GPU passes" there is a line with the number of render passes in this frame. Add water to the scene (in the
+    Hierarchy panel's menu). Does the number go up? Why?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>1920 × 1080 × 4 = 8.3 MB per frame, about 500 MB per second. <code>DontCare</code>, or <code>Clear</code>: both avoid the
+    read.</li>
+  <li>(a) Clear and Store. (b) Clear and DontCare: it is the sheet with the calculations. (c) Load and Store: the picture under the arrow must stay.</li>
+  <li>Because the image is a target of the pass at that moment, and a shader must not read what the same pass is writing. The GPU draws many pixels at once, so nobody could say whether the
+    water gets the old or the new color. It reads a copy, which nobody writes any more.</li>
+  <li>It goes up. The scene pass takes a break for the copy and begins a second time. The reflection on the water needs passes of its own too, because the scene is drawn once more, mirrored.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/renderpass.html">Vulkan Specification: Render Pass</a> (Khronos): attachments, render pass objects, and dynamic rendering, which replaces them.</li>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkAttachmentLoadOp.html">VkAttachmentLoadOp</a> and <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkAttachmentStoreOp.html">VkAttachmentStoreOp</a> (Khronos): what each answer promises.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/tile_based_rendering_best_practices.html">Tile Based Rendering Best Practices</a> (Khronos): which load and store to choose on GPUs that draw in tiles.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/render_passes/README.html">Vulkan Samples: Render passes</a> (Khronos): load and store operations, with the memory traffic measured, for mobile GPUs.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/extensions/dynamic_rendering/README.html">Vulkan Samples: Dynamic rendering</a> (Khronos): render passes without objects.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/direct3d-12-render-passes">Direct3D 12 render passes</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_render_pass_beginning_access_type">D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE</a> (Microsoft).</li>
+  <li><a href="https://developer.apple.com/documentation/metal/tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering">Tailor your apps for Apple GPUs and tile-based deferred rendering</a> (Apple): what tile memory is. The answers are in <a href="https://developer.apple.com/documentation/metal/mtlloadaction">MTLLoadAction</a> and <a href="https://developer.apple.com/documentation/metal/mtlstoreaction">MTLStoreAction</a>.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): the section "Load &amp; Store Operations", with the note on when "clear" is cheaper.</li>
+</ul>
+<p class="meta">Opened and checked on December 27, 2026 (the sample "Render passes" on December 25).</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

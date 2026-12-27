@@ -1107,8 +1107,13 @@ struct AudioListenerComponent { bool Active = true; };      <span class="c">// u
       moment: where a foot touches the ground, whether a hand holds the rifle, where a clip's end doesn't meet its start.</li>
     <li><b>Open it</b>: <i>View &gt; Animator</i> with a <code>.manim</code> open (<i>Edit</i> in the Inspector, or a double click in the
       Content Browser; both bring the panel to the front). <i>Preview</i> starts with the entry state, the arrow beside a state shows that
-      one, a layer's states too. The model is the selected entity's, or one of the scene that uses the controller, with what it carries (a
-      guard's rifle); <i>Model...</i> takes another file, remembered in the editor's settings for scenes without one.</li>
+      one, a layer's states too. The model is the selected entity's, or one of the open scene that uses the controller, with what it carries
+      (a guard's rifle); <i>Model...</i> takes another file, remembered in the editor's settings.</li>
+    <li><b>The project has to be open, a scene doesn't.</b> A <code>.manim</code> names its animations by their place in its project's
+      folder, so without the project it doesn't open: the panel says which project it needs, with a button that opens it, and then the
+      file. When no entity of the open scene uses the controller, the model comes from the project's prefabs, then its scenes, the smallest
+      first (<code>Guard.manim</code>: <code>Guard.mprefab</code>); only that model is loaded, and its materials leave the library with the
+      preview. If nothing uses the controller, the panel says so until a model is chosen.</li>
     <li><b>One state</b> plays by itself, without transitions. The timeline shows its time; drag in it to stop at a moment. The orange marks
       are its events, bright when they fire. Play and Pause (Space), the state, Loop (on: a clip that plays once in the game repeats too;
       off: it stops at its end), the speed (0.1 to 2 times), and sliders for the parameters the state depends on (AimPitch).</li>

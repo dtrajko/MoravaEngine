@@ -72,7 +72,7 @@ return for a much greater total.</p>
 <p>The RTX 3070 Ti has 6,144 cores at up to 1.77 GHz. If each finished one multiply-and-add in every cycle, that would be 10.9
 trillion per second, or about 24,600 for every pixel of every frame of our 120. No real shader reaches that, but compare it
 with the 11 cycles above. That is why the pixels belong to the GPU. Other work of this kind belongs there too, from weather forecasts to language
-models: see <a href="22-compute-and-particles.html#not-only-games">Not only games</a> in chapter 22.</p>
+models: see <a href="25-compute-and-particles.html#not-only-games">Not only games</a> in chapter 25.</p>
 
 <h3 id="waiting">How a GPU hides its waiting</h3>
 <p>Memory is slow for both. One published test from 2021 measured 63 nanoseconds (ns, billionths of a second) for a trip to main
@@ -120,9 +120,9 @@ ready when the waiter lets go of the paper. Three things follow, and each has a 
 <ul>
   <li><b>"Drawn" means "written down".</b> When a draw call returns, no pixel has changed yet.</li>
   <li><b>What the list mentions must stay as it is</b> until the GPU has read it. Changing or deleting it right after the call
-    changes an order that is still on the rail (chapter 10).</li>
+    changes an order that is still on the rail (chapter 12).</li>
   <li><b>An answer comes back late.</b> Asking "how many pixels were visible?" and waiting for the answer stops the CPU until the
-    GPU has caught up (chapter 11).</li>
+    GPU has caught up (chapter 14).</li>
 </ul>
 
 <h3 id="in-between">The memory in between</h3>
@@ -174,7 +174,7 @@ video memory itself (chapter 4).</p>
   <li>It adds a small entry to a queue, which is also in memory: the next commands are at this address.</li>
   <li>It rings the <b>doorbell</b>: it writes one number to a special address, usually one that belongs to the graphics card.</li>
   <li>The GPU wakes up, fetches the commands by itself and carries them out.</li>
-  <li>When it is done, it writes a number into memory, the <b>fence</b> (chapter 10). The CPU can look at it whenever it likes. If it
+  <li>When it is done, it writes a number into memory, the <b>fence</b> (chapter 12). The CPU can look at it whenever it likes. If it
     went to sleep to wait for that number, an <b>interrupt</b>, a signal that makes the CPU stop and look, wakes it up.</li>
 </ol>
 <p>In the restaurant, the kitchen's rail is the memory, and the waiter's bell is the doorbell. The bell doesn't say what to cook. It only
@@ -225,7 +225,7 @@ list keeps it until the GPU is done. Chapter 4 follows this path in detail.</p>
 
 <h3 id="many-threads">Work cut for a GPU</h3>
 <p>Here is a job in the shape a GPU likes. The renderer divides the camera's view into 24 × 14 × 32 = 10,752 cells and finds out which
-lights reach into each cell, so that a pixel later only looks at the lights of its own cell (chapter 19). On the CPU this would be
+lights reach into each cell, so that a pixel later only looks at the lights of its own cell (chapter 22). On the CPU this would be
 a loop over 10,752 cells. On the GPU there is no loop. The shader describes <i>one</i> cell, and the hardware starts it for all of
 them:</p>
 <pre data-source="Resources/Shaders/LightGrid.glsl">layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
@@ -305,7 +305,7 @@ instead of 13.5.</p></div>
 <p>A 2048 × 2048 texture with 4 bytes per pixel and its smaller versions takes 22.4 MB. Only 357 of them fit into 8 GB, and the images
 the renderer draws into need room too. Compressed in a format the GPU reads directly, the same texture takes 5.6 MB. Loading got faster as
 well: five such textures of one character took 45 ms instead of 1154 in a debug build, since the ready-made data is only read and
-copied (chapters 7 and 28).</p></div>
+copied (chapters 7 and 31).</p></div>
 <div class="box warn"><b>Waiting for the GPU by accident</b>
 <p>Some calls quietly wait until the GPU has finished everything, and the two processors then work one after the other instead of at the
 same time. This once cost the racing game nearly half of its frame rate. Chapter 2 tells that story.</p></div>
@@ -328,7 +328,7 @@ same time. This once cost the racing game nearly half of its frame rate. Chapter
 <ol>
   <li>76,000 × 56 = 4.26 MB, which takes 0.14 ms at 31.5 GB/s. In every frame that would be 511 MB per second. It is possible, but it
     would use 1.6% of each frame's time on the bus for one character that didn't change.</li>
-  <li>4,256,000 / 64 = 66,500 times less. (An animated character needs one matrix per bone, still only some kilobytes: chapter 29.)</li>
+  <li>4,256,000 / 64 = 66,500 times less. (An animated character needs one matrix per bone, still only some kilobytes: chapter 32.)</li>
   <li>(a) and (d): many equal, independent items. (b) depends on what came before at every character, and (c) is one item with many
     decisions: both are work for the CPU.</li>
 </ol></details>

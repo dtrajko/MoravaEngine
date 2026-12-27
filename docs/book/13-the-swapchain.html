@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13. The swapchain: from the GPU to the screen</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 13</div>
+<h1>The swapchain: from the GPU to the screen</h1>
+<p class="lede">Three images take turns between the GPU and the screen. How they are made, who has which one, and what happens when the window changes.</p>
+<p class="meta" data-checked="7e640405"><span class="status draft">draft</span> · Last checked against commit <code>7e640405</code>
+  (December 27, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>The GPU makes pictures, and the screen shows them. The two don't know each other's pace. The screen takes a picture at fixed moments, a 60 Hz screen every 16.7 ms. The GPU needs 5 ms for one frame and 20 ms for the next.</p>
+<p>If there were only one image, the GPU would paint over the very picture that the screen is reading. The player would see half-finished frames. So there have to be several images, and somebody has to keep track of them: which one is on the screen, which one is finished,
+which one is free?</p>
+<p>And the images depend on something the program doesn't control. The player pulls at the corner of the window, switches to fullscreen, or minimizes it. Suddenly all the images have the wrong size, perhaps in the middle of a frame.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="canvases">Three canvases for one place on the wall</h3>
+<p>Imagine a wall where you want to hang pictures in turn. You order three canvases, all of the same size, made for exactly this place. While one hangs on the wall, you paint
+on another. As long as the place stays as it is, the three are enough, because you can paint over them again and again. But if the place gets larger or smaller, they don't fit any more. You can't
+stretch them. You have to order three new ones.</p>
+<p>The <b>swapchain</b> is this set of canvases, and the window is the place on the wall. Each frame goes through the same three steps with it:</p>
+<ol>
+  <li><b>Acquire</b>: ask for a free image. The answer is a number: "take image 3".</li>
+  <li><b>Draw</b> into it.</li>
+  <li><b>Present</b>: hand it over, to be shown.</li>
+</ol>
+
+<h3 id="slots-and-images">Two slots, three images</h3>
+<p>Chapter 2 already had two things that take turns: the two <b>slots</b>, one for each frame in flight. A slot is like a baking tray, on which the CPU puts the camera and all other numbers of a frame. How do these two go together with the three images?</p>
+<p>Every frame needs both: one slot and one image. The slots go A, B, A, B. The images go 1, 2, 3, 1, 2, 3:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 312" role="img" aria-label="Seven frames, 100 to 106. The slots alternate A, B, A, B. The images take turns 1, 2, 3, 1, 2, 3."><text class="title" x="10.0" y="22" text-anchor="start">Frame</text><text class="title" x="10.0" y="72" text-anchor="start">Slot (tray)</text><text class="title" x="10.0" y="192" text-anchor="start">Image (canvas)</text><text class="small" x="118.0" y="77" text-anchor="start">A</text><text class="small" x="118.0" y="109" text-anchor="start">B</text><text class="small" x="118.0" y="183" text-anchor="start">1</text><text class="small" x="118.0" y="215" text-anchor="start">2</text><text class="small" x="118.0" y="247" text-anchor="start">3</text><text class="title" x="180.0" y="22" text-anchor="middle">100</text>
+  <rect class="node" x="150.0" y="60" width="60.0" height="24" rx="3" /><text x="180.0" y="76.5" text-anchor="middle">100</text>
+  <rect class="empty" x="150.0" y="92" width="60.0" height="24" rx="3" />
+  <rect class="img1" x="150.0" y="166" width="60.0" height="24" rx="3" /><text x="180.0" y="182.5" text-anchor="middle">100</text>
+  <rect class="empty" x="150.0" y="198" width="60.0" height="24" rx="3" />
+  <rect class="empty" x="150.0" y="230" width="60.0" height="24" rx="3" />
+  <path class="arrow" d="M180 84 V164"/>
+  <path class="head" d="M180 166 l-4 -7 h8z"/><text class="title" x="264.0" y="22" text-anchor="middle">101</text>
+  <rect class="empty" x="234.0" y="60" width="60.0" height="24" rx="3" />
+  <rect class="node" x="234.0" y="92" width="60.0" height="24" rx="3" /><text x="264.0" y="108.5" text-anchor="middle">101</text>
+  <rect class="empty" x="234.0" y="166" width="60.0" height="24" rx="3" />
+  <rect class="img2" x="234.0" y="198" width="60.0" height="24" rx="3" /><text x="264.0" y="214.5" text-anchor="middle">101</text>
+  <rect class="empty" x="234.0" y="230" width="60.0" height="24" rx="3" />
+  <path class="arrow" d="M264 116 V196"/>
+  <path class="head" d="M264 198 l-4 -7 h8z"/><text class="title" x="348.0" y="22" text-anchor="middle">102</text>
+  <rect class="node" x="318.0" y="60" width="60.0" height="24" rx="3" /><text x="348.0" y="76.5" text-anchor="middle">102</text>
+  <rect class="empty" x="318.0" y="92" width="60.0" height="24" rx="3" />
+  <rect class="empty" x="318.0" y="166" width="60.0" height="24" rx="3" />
+  <rect class="empty" x="318.0" y="198" width="60.0" height="24" rx="3" />
+  <rect class="img3" x="318.0" y="230" width="60.0" height="24" rx="3" /><text x="348.0" y="246.5" text-anchor="middle">102</text>
+  <path class="arrow" d="M348 84 V228"/>
+  <path class="head" d="M348 230 l-4 -7 h8z"/><text class="title" x="432.0" y="22" text-anchor="middle">103</text>
+  <rect class="empty" x="402.0" y="60" width="60.0" height="24" rx="3" />
+  <rect class="node" x="402.0" y="92" width="60.0" height="24" rx="3" /><text x="432.0" y="108.5" text-anchor="middle">103</text>
+  <rect class="img1" x="402.0" y="166" width="60.0" height="24" rx="3" /><text x="432.0" y="182.5" text-anchor="middle">103</text>
+  <rect class="empty" x="402.0" y="198" width="60.0" height="24" rx="3" />
+  <rect class="empty" x="402.0" y="230" width="60.0" height="24" rx="3" />
+  <path class="arrow" d="M432 116 V164"/>
+  <path class="head" d="M432 166 l-4 -7 h8z"/><text class="title" x="516.0" y="22" text-anchor="middle">104</text>
+  <rect class="node" x="486.0" y="60" width="60.0" height="24" rx="3" /><text x="516.0" y="76.5" text-anchor="middle">104</text>
+  <rect class="empty" x="486.0" y="92" width="60.0" height="24" rx="3" />
+  <rect class="empty" x="486.0" y="166" width="60.0" height="24" rx="3" />
+  <rect class="img2" x="486.0" y="198" width="60.0" height="24" rx="3" /><text x="516.0" y="214.5" text-anchor="middle">104</text>
+  <rect class="empty" x="486.0" y="230" width="60.0" height="24" rx="3" />
+  <path class="arrow" d="M516 84 V196"/>
+  <path class="head" d="M516 198 l-4 -7 h8z"/><text class="title" x="600.0" y="22" text-anchor="middle">105</text>
+  <rect class="empty" x="570.0" y="60" width="60.0" height="24" rx="3" />
+  <rect class="node" x="570.0" y="92" width="60.0" height="24" rx="3" /><text x="600.0" y="108.5" text-anchor="middle">105</text>
+  <rect class="empty" x="570.0" y="166" width="60.0" height="24" rx="3" />
+  <rect class="empty" x="570.0" y="198" width="60.0" height="24" rx="3" />
+  <rect class="img3" x="570.0" y="230" width="60.0" height="24" rx="3" /><text x="600.0" y="246.5" text-anchor="middle">105</text>
+  <path class="arrow" d="M600 116 V228"/>
+  <path class="head" d="M600 230 l-4 -7 h8z"/><text class="title" x="684.0" y="22" text-anchor="middle">106</text>
+  <rect class="node" x="654.0" y="60" width="60.0" height="24" rx="3" /><text x="684.0" y="76.5" text-anchor="middle">106</text>
+  <rect class="empty" x="654.0" y="92" width="60.0" height="24" rx="3" />
+  <rect class="img1" x="654.0" y="166" width="60.0" height="24" rx="3" /><text x="684.0" y="182.5" text-anchor="middle">106</text>
+  <rect class="empty" x="654.0" y="198" width="60.0" height="24" rx="3" />
+  <rect class="empty" x="654.0" y="230" width="60.0" height="24" rx="3" />
+  <path class="arrow" d="M684 84 V164"/>
+  <path class="head" d="M684 166 l-4 -7 h8z"/>
+  <rect x="142" y="34" width="244" height="228" rx="8" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="6 4"/><text class="small" x="180.0" y="49" text-anchor="middle">on the screen</text><text class="small" x="264.0" y="49" text-anchor="middle">GPU draws</text><text class="small" x="348.0" y="49" text-anchor="middle">CPU writes</text><text class="small" x="142.0" y="300" text-anchor="start">After 6 frames (2 × 3) it starts over: frame 106 has the same slot and the same image as frame 100.</text><text class="small" x="142.0" y="282" text-anchor="start">Dashed: one moment. One image is on the screen, two frames are in flight.</text>
+</svg>
+</div>
+<figcaption>Every frame needs one slot and one image. The two sets have different sizes, so they turn independently. With VSync the images come in this order; in Mailbox mode the order can change, which is why the program asks for the number each time.</figcaption>
+</figure>
+<p>The two numbers don't have to be equal, because they count different things. A slot is needed <i>while a frame is being worked on</i>. An image is needed longer: until the screen has shown it, and the next one has taken its place.</p>
+<p>Now the same thing with time. The upper half shows who is working on what. The lower half shows the same moments as the images see them:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 320" role="img" aria-label="A timeline of CPU, GPU and screen, and below it what each of the three images is doing at the same time."><text class="title" x="10.0" y="20" text-anchor="start">The processors</text><text x="10.0" y="51" text-anchor="start">CPU</text><text x="10.0" y="83" text-anchor="start">GPU</text><text x="10.0" y="115" text-anchor="start">Screen</text><text class="title" x="10.0" y="152" text-anchor="start">The same, seen by the images</text><text x="10.0" y="184" text-anchor="start">Image 1</text><text x="10.0" y="220" text-anchor="start">Image 2</text><text x="10.0" y="256" text-anchor="start">Image 3</text>
+  <path class="arrow" stroke-dasharray="3 4" d="M211.5 28 V274"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M338.3 28 V274"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M465.0 28 V274"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M591.7 28 V274"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M718.5 28 V274"/>
+  <rect class="img1" x="100.0" y="98" width="111.5" height="26" rx="3" /><text class="small2" x="155.8" y="115.5" text-anchor="middle">97</text>
+  <rect class="screen" x="100.0" y="167" width="111.5" height="26" rx="3" /><text class="small2" x="155.8" y="184.5" text-anchor="middle">on the screen</text>
+  <rect class="img2" x="211.5" y="98" width="126.7" height="26" rx="3" /><text class="small2" x="274.9" y="115.5" text-anchor="middle">98</text>
+  <rect class="wait" x="100.0" y="203" width="111.5" height="26" rx="3" /><text class="small2" x="155.8" y="220.5" text-anchor="middle">waits</text>
+  <rect class="screen" x="211.5" y="203" width="126.7" height="26" rx="3" /><text class="small2" x="274.9" y="220.5" text-anchor="middle">on the screen</text>
+  <rect class="img3" x="100.0" y="34" width="15.2" height="26" rx="3" /><text class="small2" x="107.6" y="51.5" text-anchor="middle">99</text>
+  <rect class="img3" x="115.2" y="66" width="68.4" height="26" rx="3" /><text class="small2" x="149.4" y="83.5" text-anchor="middle">99</text>
+  <rect class="img3" x="338.3" y="98" width="126.7" height="26" rx="3" /><text class="small2" x="401.6" y="115.5" text-anchor="middle">99</text>
+  <rect class="node" x="100.0" y="239" width="15.2" height="26" rx="3" />
+  <rect class="gpu" x="115.2" y="239" width="68.4" height="26" rx="3" /><text class="small2" x="149.4" y="256.5" text-anchor="middle">GPU 99</text>
+  <rect class="wait" x="183.6" y="239" width="154.6" height="26" rx="3" /><text class="small2" x="261.0" y="256.5" text-anchor="middle">waits</text>
+  <rect class="screen" x="338.3" y="239" width="126.7" height="26" rx="3" /><text class="small2" x="401.6" y="256.5" text-anchor="middle">on the screen</text>
+  <rect class="img1" x="115.2" y="34" width="15.2" height="26" rx="3" />
+  <rect class="img1" x="211.5" y="34" width="30.4" height="26" rx="3" /><text class="small2" x="226.7" y="51.5" text-anchor="middle">100</text>
+  <rect class="img1" x="241.9" y="66" width="68.4" height="26" rx="3" /><text class="small2" x="276.2" y="83.5" text-anchor="middle">100</text>
+  <rect class="img1" x="465.0" y="98" width="126.7" height="26" rx="3" /><text class="small2" x="528.4" y="115.5" text-anchor="middle">100</text>
+  <rect class="node" x="211.5" y="167" width="30.4" height="26" rx="3" /><text class="small2" x="226.7" y="184.5" text-anchor="middle">CPU</text>
+  <rect class="gpu" x="241.9" y="167" width="68.4" height="26" rx="3" /><text class="small2" x="276.2" y="184.5" text-anchor="middle">GPU 100</text>
+  <rect class="wait" x="310.4" y="167" width="154.6" height="26" rx="3" /><text class="small2" x="387.7" y="184.5" text-anchor="middle">waits</text>
+  <rect class="screen" x="465.0" y="167" width="126.7" height="26" rx="3" /><text class="small2" x="528.4" y="184.5" text-anchor="middle">on the screen</text>
+  <rect class="img2" x="241.9" y="34" width="15.2" height="26" rx="3" />
+  <rect class="img2" x="338.3" y="34" width="30.4" height="26" rx="3" /><text class="small2" x="353.5" y="51.5" text-anchor="middle">101</text>
+  <rect class="img2" x="368.7" y="66" width="68.4" height="26" rx="3" /><text class="small2" x="402.9" y="83.5" text-anchor="middle">101</text>
+  <rect class="img2" x="591.7" y="98" width="126.7" height="26" rx="3" /><text class="small2" x="655.1" y="115.5" text-anchor="middle">101</text>
+  <rect class="node" x="338.3" y="203" width="30.4" height="26" rx="3" /><text class="small2" x="353.5" y="220.5" text-anchor="middle">CPU</text>
+  <rect class="gpu" x="368.7" y="203" width="68.4" height="26" rx="3" /><text class="small2" x="402.9" y="220.5" text-anchor="middle">GPU 101</text>
+  <rect class="wait" x="437.1" y="203" width="154.6" height="26" rx="3" /><text class="small2" x="514.4" y="220.5" text-anchor="middle">waits</text>
+  <rect class="screen" x="591.7" y="203" width="126.7" height="26" rx="3" /><text class="small2" x="655.1" y="220.5" text-anchor="middle">on the screen</text>
+  <rect class="img3" x="368.7" y="34" width="15.2" height="26" rx="3" />
+  <rect class="img3" x="465.0" y="34" width="30.4" height="26" rx="3" /><text class="small2" x="480.2" y="51.5" text-anchor="middle">102</text>
+  <rect class="img3" x="495.4" y="66" width="68.4" height="26" rx="3" /><text class="small2" x="529.6" y="83.5" text-anchor="middle">102</text>
+  <rect class="img3" x="718.5" y="98" width="21.5" height="26" rx="3" /><text class="small2" x="729.2" y="115.5" text-anchor="middle">102</text>
+  <rect class="node" x="465.0" y="239" width="30.4" height="26" rx="3" /><text class="small2" x="480.2" y="256.5" text-anchor="middle">CPU</text>
+  <rect class="gpu" x="495.4" y="239" width="68.4" height="26" rx="3" /><text class="small2" x="529.6" y="256.5" text-anchor="middle">GPU 102</text>
+  <rect class="wait" x="563.8" y="239" width="154.6" height="26" rx="3" /><text class="small2" x="641.1" y="256.5" text-anchor="middle">waits</text>
+  <rect class="screen" x="718.5" y="239" width="21.5" height="26" rx="3" />
+  <rect class="img1" x="495.4" y="34" width="15.2" height="26" rx="3" />
+  <rect class="img1" x="591.7" y="34" width="30.4" height="26" rx="3" /><text class="small2" x="606.9" y="51.5" text-anchor="middle">103</text>
+  <rect class="img1" x="622.1" y="66" width="68.4" height="26" rx="3" /><text class="small2" x="656.4" y="83.5" text-anchor="middle">103</text>
+  <rect class="node" x="591.7" y="167" width="30.4" height="26" rx="3" /><text class="small2" x="606.9" y="184.5" text-anchor="middle">CPU</text>
+  <rect class="gpu" x="622.1" y="167" width="68.4" height="26" rx="3" /><text class="small2" x="656.4" y="184.5" text-anchor="middle">GPU 103</text>
+  <rect class="wait" x="690.6" y="167" width="49.4" height="26" rx="3" /><text class="small2" x="715.3" y="184.5" text-anchor="middle">waits</text>
+  <rect class="img2" x="622.1" y="34" width="15.2" height="26" rx="3" />
+  <rect class="img2" x="718.5" y="34" width="21.5" height="26" rx="3" /><text class="small2" x="729.2" y="51.5" text-anchor="middle">104</text>
+  <rect class="node" x="718.5" y="203" width="21.5" height="26" rx="3" /><text class="small2" x="729.2" y="220.5" text-anchor="middle">CPU</text><text class="small" x="100.0" y="292" text-anchor="start">Dotted: the screen starts again at the top, every 16.7 ms. In the upper part each color is one image.</text><text class="small" x="100.0" y="308" text-anchor="start">The short CPU piece without a number is the next frame: it has read the input and now waits for a free image.</text>
+</svg>
+</div>
+<figcaption>VSync at 60 Hz, 6 ms of work for the CPU and 9 ms for the GPU. Read a column from top to bottom: at any moment one image is on the screen, and the other two are being prepared or wait.</figcaption>
+</figure>
+
+<h3 id="why-three">Why three?</h3>
+<p>Count who needs an image: the screen has one, and it can't give it back before it gets another. The GPU draws into one. With only <b>two</b>, there is nothing left. If a frame is finished just after the screen has started again at the top, it has to wait, and the GPU has no
+canvas to go on with.</p>
+<p>An example with numbers. A 60 Hz screen starts again every 16.7 ms, and the GPU needs 20 ms per frame. With VSync and two images, every frame just misses its turn and is shown at 33.3 ms. Only then is an image free, and the next frame begins. That makes
+30 frames per second. With a third image the GPU goes straight on, and it makes one frame every 20 ms, so 50 per second. The same GPU, and one more canvas.</p>
+<p><b>Why not five?</b> An image of 2560 × 1440 pixels takes almost 15 MB, and that isn't the worst of it. With VSync, finished pictures stand in line. The longer the line, the older the picture that the player sees.</p>
+
+<h3 id="signals">Who tells whom?</h3>
+<p>The CPU gives its three orders one right after the other. It doesn't wait until the GPU has drawn anything. So the orders have to contain signals (semaphores, chapter 12): "begin when the screen has let go of the image", "show it when the drawing is finished".</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 214" role="img" aria-label="Acquire, draw and present in a row, with a signal between each two. A third signal goes from the GPU back to the slot.">
+  <rect class="node" x="20.0" y="30" width="160.0" height="50" rx="3" /><text class="title" x="100.0" y="51" text-anchor="middle">Acquire</text><text class="small" x="100.0" y="69" text-anchor="middle">CPU: which image is next?</text>
+  <rect class="gpu" x="300.0" y="30" width="160.0" height="50" rx="3" /><text class="title" x="380.0" y="51" text-anchor="middle">Draw</text><text class="small" x="380.0" y="69" text-anchor="middle">GPU: draws into image 3</text>
+  <rect class="screen" x="580.0" y="30" width="160.0" height="50" rx="3" /><text class="title" x="660.0" y="51" text-anchor="middle">Present</text><text class="small" x="660.0" y="69" text-anchor="middle">the screen takes image 3</text>
+  <path class="arrow" d="M180 55 H292"/>
+  <path class="head" d="M300 55 l-9 -5 v10z"/>
+  <path class="arrow" d="M460 55 H572"/>
+  <path class="head" d="M580 55 l-9 -5 v10z"/><text class="small" x="240.0" y="20" text-anchor="middle">"the image is free"</text><text class="small" x="520.0" y="20" text-anchor="middle">"the picture is finished"</text><text class="small2" x="240.0" y="100" text-anchor="middle">a signal of the slot: A</text><text class="small2" x="520.0" y="100" text-anchor="middle">a signal of the image: 3</text>
+  <rect class="node" x="300.0" y="150" width="160.0" height="50" rx="3" /><text class="title" x="380.0" y="171" text-anchor="middle">Slot A</text><text class="small" x="380.0" y="189" text-anchor="middle">CPU: next used by frame 104</text>
+  <path class="arrow" d="M380 80 V142"/>
+  <path class="head" d="M380 150 l-5 -9 h10z"/><text class="small" x="392.0" y="120" text-anchor="start">"finished: the slot is free again"</text><text class="small" x="20.0" y="176" text-anchor="start">2 signals, one per slot</text><text class="small" x="20.0" y="194" text-anchor="start">3 signals, one per image</text>
+</svg>
+</div>
+<figcaption>Frame 102 has slot A and image 3. The first signal belongs to the slot, because the image isn&#39;t known yet when the CPU asks. The second belongs to the image, because the screen may still wait for it when the slot is already in use again.</figcaption>
+</figure>
+<p>Why does one signal belong to the slot and the other to the image? Think of the moment when each is needed.</p>
+<ul>
+  <li><b>"The image is free"</b>: the CPU has to name this signal when it <i>asks</i> for an image. At that moment it doesn't know yet which one it will get. So it takes the signal of its slot.</li>
+  <li><b>"The picture is finished"</b>: the screen waits for this one, and nobody tells the CPU when it has done so. There is only one sure sign. If the CPU gets image 3 again, then the last presentation of image 3 is over, and so is its signal. So the signal belongs to the image.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="make">How a swapchain is made</h3>
+<p>When the program starts, the engine orders the set. On Vulkan the order looks like this:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">info.surface = m_Surface;
+info.minImageCount = imageCount;
+info.imageFormat = m_Format;
+...
+info.imageExtent = { m_Desc.BackBufferWidth, m_Desc.BackBufferHeight };
+...
+info.presentMode = mode;</pre>
+<p>Five questions are answered here:</p>
+<ol>
+  <li><b>For which window?</b> <code>surface</code> is Vulkan's name for the place in the window where the pictures appear.</li>
+  <li><b>How many images?</b> The driver names the smallest number it can work with, and the engine asks for one more:
+    <pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">uint32_t imageCount = capabilities.minImageCount + 1;</pre>
+    That usually makes three. It is a wish for <i>at least</i> so many. The driver may make more, so the engine asks afterwards how many there really are.</li>
+  <li><b>What does a pixel look like?</b> The engine takes 8 bits each for red, green, blue and alpha: 4 bytes per pixel. The window says which formats it can show, and the engine
+    chooses one of them.</li>
+  <li><b>How large?</b> Exactly as large as the inside of the window.</li>
+  <li><b>How does the screen take them?</b> This is the present mode, with or without VSync (see below).</li>
+</ol>
+<p>Once they are made, the images are ordinary render targets for the renderer. The window pass draws into them just as any other pass draws into its image (chapter 10). There is only one difference: they belong to the swapchain, and the engine may use them only between acquire and present.</p>
+
+<h3 id="frame">One frame</h3>
+<p>At the start of a frame, <code>BeginFrame</code> takes the signal of its slot and asks for an image:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">VkSemaphore acquire = m_AcquireSemaphores[m_Device.GetFrameIndex() % m_AcquireSemaphores.size()];
+VkResult result = vkAcquireNextImageKHR(m_Device.GetVkDevice(), m_Swapchain, UINT64_MAX, acquire, VK_NULL_HANDLE, &amp;m_Image);</pre>
+<p>The answer is in <code>m_Image</code>. <code>UINT64_MAX</code> is the longest time the CPU is ready to wait for it, in nanoseconds: more than 500 years, so as long as it takes. If all images are in use, the program stands still here. With VSync this is the place where a fast game is slowed down to the pace of
+the screen.</p>
+<p>At the end of the frame comes <code>Present</code>. It takes the signal of the <i>image</i>:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">VkSemaphore renderComplete = m_RenderComplete[m_Image];
+m_Device.SubmitFrameEnd(renderComplete);
+...
+info.pWaitSemaphores = &amp;renderComplete;
+...
+info.pImageIndices = &amp;m_Image;
+const VkResult result = vkQueuePresentKHR(m_Device.GetQueue(), &amp;info);</pre>
+<p><code>SubmitFrameEnd</code> gives the GPU a last small order: "when everything before this is done, give the signal". Then <code>vkQueuePresentKHR</code> says: "show image 3, but wait for that signal".</p>
+
+<h3 id="modes">The present modes</h3>
+<p>Chapter 2 compared the four modes with a newsstand that changes the page in its window at fixed times. Here is what they do with the images:</p>
+<div class="table"><table>
+  <tr><th>Our name</th><th>Vulkan's name</th><th>When does the new image appear?</th><th>What happens to a finished image that waits?</th></tr>
+  <tr><td><code>VSync</code></td><td><code>FIFO</code></td><td>at the screen's next refresh</td><td>it stands in line; every image is shown once</td></tr>
+  <tr><td><code>VSyncRelaxed</code></td><td><code>FIFO_RELAXED</code></td><td>at the next refresh; if it is late, at once</td><td>the same</td></tr>
+  <tr><td><code>Mailbox</code></td><td><code>MAILBOX</code></td><td>at the next refresh</td><td>a newer one takes its place, and it is free again without ever being seen</td></tr>
+  <tr><td><code>Immediate</code></td><td><code>IMMEDIATE</code></td><td>at once</td><td>none waits</td></tr>
+</table></div>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 292" role="img" aria-label="Four timelines over four refreshes of the screen. VSync shows frames 1, 2, 3, one per refresh. Relaxed shows a late frame 2 in the middle of a refresh, with one tear. Mailbox shows frames 2, 4, 6 and throws the others away. Immediate changes the picture nine times, each time with a tear.">
+  <text class="small" x="92" y="14">what the screen shows (the numbers are frames)</text>
+  <text class="title" x="6" y="48">VSync</text><text class="small" x="6" y="64"></text>
+  <rect class="node" x="92" y="34" width="160" height="30"/><text x="172" y="53" text-anchor="middle">old</text>
+  <rect class="gpu" x="252" y="34" width="160" height="30"/><text x="332" y="53" text-anchor="middle">1</text>
+  <rect class="node" x="412" y="34" width="160" height="30"/><text x="492" y="53" text-anchor="middle">2</text>
+  <rect class="gpu" x="572" y="34" width="160" height="30"/><text x="652" y="53" text-anchor="middle">3</text>
+  <text class="title" x="6" y="108">Relaxed</text><text class="small" x="6" y="124">2 is late</text>
+  <rect class="node" x="92" y="94" width="160" height="30"/><text x="172" y="113" text-anchor="middle">old</text>
+  <rect class="gpu" x="252" y="94" width="200" height="30"/><text x="352" y="113" text-anchor="middle">1</text>
+  <rect class="node" x="452" y="94" width="120" height="30"/><text x="512" y="113" text-anchor="middle">2</text>
+  <rect class="gpu" x="572" y="94" width="160" height="30"/><text x="652" y="113" text-anchor="middle">3</text>
+  <text class="title" x="6" y="168">Mailbox</text><text class="small" x="6" y="184"></text>
+  <rect class="node" x="92" y="154" width="160" height="30"/><text x="172" y="173" text-anchor="middle">old</text>
+  <rect class="gpu" x="252" y="154" width="160" height="30"/><text x="332" y="173" text-anchor="middle">2</text>
+  <rect class="node" x="412" y="154" width="160" height="30"/><text x="492" y="173" text-anchor="middle">4</text>
+  <rect class="gpu" x="572" y="154" width="160" height="30"/><text x="652" y="173" text-anchor="middle">6</text>
+  <text class="title" x="6" y="228">Immediate</text><text class="small" x="6" y="244"></text>
+  <rect class="node" x="92" y="214" width="70" height="30"/><text x="127" y="233" text-anchor="middle">old</text>
+  <rect class="gpu" x="162" y="214" width="70" height="30"/><text x="197" y="233" text-anchor="middle">1</text>
+  <rect class="node" x="232" y="214" width="70" height="30"/><text x="267" y="233" text-anchor="middle">2</text>
+  <rect class="gpu" x="302" y="214" width="70" height="30"/><text x="337" y="233" text-anchor="middle">3</text>
+  <rect class="node" x="372" y="214" width="70" height="30"/><text x="407" y="233" text-anchor="middle">4</text>
+  <rect class="gpu" x="442" y="214" width="70" height="30"/><text x="477" y="233" text-anchor="middle">5</text>
+  <rect class="node" x="512" y="214" width="70" height="30"/><text x="547" y="233" text-anchor="middle">6</text>
+  <rect class="gpu" x="582" y="214" width="70" height="30"/><text x="617" y="233" text-anchor="middle">7</text>
+  <rect class="node" x="652" y="214" width="70" height="30"/><text x="687" y="233" text-anchor="middle">8</text>
+  <rect class="gpu" x="722" y="214" width="10" height="30"/><text x="727" y="233" text-anchor="middle">9</text>
+  <path class="arrow" stroke-dasharray="5 4" d="M92 22 V258 M252 22 V258 M412 22 V258 M572 22 V258 M732 22 V258"/>
+  <path d="M452 88 V130" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M162 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M232 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M302 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M372 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M442 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M512 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M582 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M652 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <path d="M722 208 V250" stroke="var(--warn)" stroke-width="3"/>
+  <text class="small" x="92" y="280">dashed: the screen starts again at the top.   Thick: the picture changes in between, and it tears.</text>
+</svg>
+</div>
+<figcaption>The same screen in the four modes. In the last two rows the game makes a new frame every 7.3 ms, more than twice as fast as the screen with its 16.7 ms.</figcaption>
+</figure>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 190" role="img" aria-label="Left: a post in one piece. Right: the same post, cut in the middle, the lower half shifted to the side.">
+  <rect x="110" y="20" width="220" height="130" fill="var(--surface)" stroke="var(--muted)"/><rect x="205" y="20" width="26" height="130" fill="var(--accent)"/>
+  <rect x="430" y="20" width="220" height="130" fill="var(--surface)" stroke="var(--muted)"/><rect x="555" y="20" width="26" height="72" fill="var(--accent)"/><rect x="515" y="92" width="26" height="58" fill="var(--accent)"/>
+  <path d="M430 92 H650" stroke="var(--warn)" stroke-dasharray="4 4"/>
+  <text x="220" y="174" text-anchor="middle">one frame</text><text x="540" y="174" text-anchor="middle">torn: two frames in one picture</text>
+</svg>
+</div>
+<figcaption>What tearing looks like when the camera turns past a post. The upper part still shows the old frame, the lower part already the new one.</figcaption>
+</figure>
+<p>Every computer has VSync. The other three are optional, so the engine asks the window what it has, and then chooses: with VSync on, the first. With VSync off, <code>Mailbox</code> if it is there, otherwise <code>Immediate</code>.</p>
+<p><b>See it yourself.</b> No printed picture can show this, because it is all about movement. Open the Sample project in the editor, open its scene <code>PresentModes</code> and press
+Play. Bright bars move quickly over a dark background. Two lists at the bottom choose the present mode and the frame rate limit. The button Apply puts your choice in place, and Default
+goes back to the engine's own. The first list has only the modes that the computer has. The key F11 switches to fullscreen and back, and the lists are there too. Try <code>Immediate</code>
+first, and look along the edges of a bar: are they in one piece? The tear is easiest to see when the limit is the monitor's own rate, which the list marks. Then it hardly moves from frame
+to frame. Without a limit it jumps to another place every time.</p>
+<div class="box warn"><b>On paper and on the screen</b>
+<p>The table above says how the modes are meant to work. On the computer where this engine is made, with a display of 180 Hz, <code>Mailbox</code> tore all the same: clearly visible with a limit of 180 or 240 frames
+per second, almost never with 144 or less, and not at all without a limit. We don't know the reason yet. So don't trust a table alone, not even ours: look at the screen.</p></div>
+
+<h3 id="resize">When the window changes</h3>
+<p>None of the five answers can be changed later. So when the player makes the window larger or turns VSync off, the engine makes a new swapchain:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 170" role="img" aria-label="Four steps: finish, throw away, order, go on.">
+  <rect class="gpu" x="10.0" y="60" width="160.0" height="50" rx="3" /><text class="title" x="90.0" y="81" text-anchor="middle">Finish</text><text class="small" x="90.0" y="99" text-anchor="middle">the GPU ends all work</text>
+  <path class="arrow" d="M170 85 H192"/>
+  <path class="head" d="M200 85 l-9 -5 v10z"/>
+  <rect class="wait" x="200.0" y="60" width="160.0" height="50" rx="3" /><text class="title" x="280.0" y="81" text-anchor="middle">Throw away</text><text class="small" x="280.0" y="99" text-anchor="middle">the 3 old images</text>
+  <path class="arrow" d="M360 85 H382"/>
+  <path class="head" d="M390 85 l-9 -5 v10z"/>
+  <rect class="node" x="390.0" y="60" width="160.0" height="50" rx="3" /><text class="title" x="470.0" y="81" text-anchor="middle">Order</text><text class="small" x="470.0" y="99" text-anchor="middle">3 images, new size</text>
+  <path class="arrow" d="M550 85 H572"/>
+  <path class="head" d="M580 85 l-9 -5 v10z"/>
+  <rect class="screen" x="580.0" y="60" width="160.0" height="50" rx="3" /><text class="title" x="660.0" y="81" text-anchor="middle">Go on</text><text class="small" x="660.0" y="99" text-anchor="middle">acquire the next one</text><text class="title" x="10.0" y="22" text-anchor="start">The window changes its size, or VSync is switched</text><text class="small" x="10.0" y="42" text-anchor="start">nothing is drawn for a moment</text><text class="small" x="10.0" y="140" text-anchor="start">Kept: the two slots with their buffers, the pipelines, all textures and meshes.</text><text class="small" x="10.0" y="158" text-anchor="start">Made again too: everything as large as the window, such as the depth buffer and the G-buffer.</text>
+</svg>
+</div>
+<figcaption>Only the canvases are replaced. The trays stay.</figcaption>
+</figure>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">vkDeviceWaitIdle(m_Device.GetVkDevice());
+...
+DestroyBackBuffers();
+m_Desc.BackBufferWidth = width;
+m_Desc.BackBufferHeight = height;
+CreateSwapchain();</pre>
+<p>The first line is important: the CPU waits until the GPU has finished <i>everything</i>. The GPU may still be drawing into one of the old images, and nobody may take away a canvas while
+someone is painting on it. In the middle of a game such a wait would be bad (chapter 2). Here it doesn't matter: it happens only when the window or a setting changes, and
+then nobody notices a picture that comes a little later.</p>
+<p>How does the engine learn that the window has changed? In two ways:</p>
+<ul>
+  <li><b>The window says so.</b> The operating system sends an event with the new size (chapter 36). The engine only writes the size down, and makes the new images before the next frame.</li>
+  <li><b>The swapchain says so.</b> Sometimes the event comes too late. Then acquire or present gives back a special answer. <code>OUT_OF_DATE</code> means: these images don't fit any more, nothing can be shown. <code>SUBOPTIMAL</code> means: it still works, but it isn't a perfect fit.
+    After the first the engine makes new images at once and asks again. After the second it finishes the frame first.</li>
+</ul>
+<p>A minimized window has no size at all. Then there is no swapchain to make, and the engine waits until the window is back.</p>
+
+<h3 id="webgpu">On WebGPU</h3>
+<p>Here all of this is shorter. The program gives the window's surface its settings, and again whenever they change:</p>
+<pre data-source="src/RHI/WebGPU/WebGPUSwapchain.cpp">config.width = m_Desc.BackBufferWidth;
+config.height = m_Desc.BackBufferHeight;
+...
+m_Surface.Configure(&amp;config);</pre>
+<p>In each frame it asks for "the current texture", draws into it and presents it. How many images there are, which one it got, which signals are needed: the library does it, and the program never learns of it.</p>
+<p>Both backends stand behind the same small interface of the RHI: <code>BeginFrame</code>, <code>GetBackBuffer</code>, <code>Present</code>, <code>ResizeSwapchain</code> and <code>SetVSync</code>. The renderer doesn't know which of the two it has.</p>
+</section>
+
+<section>
+<h2 id="latency">When should a frame begin?</h2>
+<p>With VSync, a fast game has time to spare. Where does the waiting happen? In our engine a frame reads the keys and the mouse first, and then waits for an image in <code>BeginFrame</code>. That is like a letter that you write in the morning and carry to the post office
+in the evening: it arrives with the news of the morning.</p>
+<p>The other way is to wait first, and to read the keys as late as possible:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 336" role="img" aria-label="Two timelines with one frame highlighted. Above it takes 46 ms from the input to the screen, below 16.5 ms."><text class="title" x="10.0" y="20" text-anchor="start">Start as early as possible (our engine today)</text><text x="10.0" y="51" text-anchor="start">CPU</text><text x="10.0" y="81" text-anchor="start">GPU</text><text x="10.0" y="111" text-anchor="start">Screen</text>
+  <path class="arrow" stroke-dasharray="3 4" d="M131.2 28 V124"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M287.3 28 V124"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M443.4 28 V124"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M599.5 28 V124"/>
+  <rect class="empty" x="100.0" y="94" width="31.2" height="26" rx="3" />
+  <rect class="empty" x="131.2" y="94" width="156.1" height="26" rx="3" />
+  <rect class="empty" x="287.3" y="94" width="156.1" height="26" rx="3" />
+  <rect class="empty" x="131.2" y="34" width="37.5" height="26" rx="3" />
+  <rect class="empty" x="168.7" y="64" width="84.3" height="26" rx="3" />
+  <rect class="empty" x="443.4" y="94" width="156.1" height="26" rx="3" />
+  <rect class="hot" x="168.7" y="34" width="18.7" height="26" rx="3" />
+  <rect class="hot" x="287.3" y="34" width="37.5" height="26" rx="3" />
+  <rect class="hot" x="324.8" y="64" width="84.3" height="26" rx="3" />
+  <rect class="hot" x="599.5" y="94" width="140.5" height="26" rx="3" />
+  <rect class="empty" x="324.8" y="34" width="18.7" height="26" rx="3" />
+  <rect class="empty" x="443.4" y="34" width="37.5" height="26" rx="3" />
+  <rect class="empty" x="480.9" y="64" width="84.3" height="26" rx="3" />
+  <rect class="empty" x="480.9" y="34" width="18.7" height="26" rx="3" />
+  <rect class="empty" x="599.5" y="34" width="37.5" height="26" rx="3" />
+  <rect class="empty" x="637.0" y="64" width="84.3" height="26" rx="3" />
+  <rect class="empty" x="637.0" y="34" width="18.7" height="26" rx="3" />
+  <path d="M168.7 136 H599.5 M168.7 130 v12 M599.5 130 v12" stroke="var(--warn)" stroke-width="2.5" fill="none"/><text class="small2" x="384.1" y="154" text-anchor="middle">from the key to the screen: 46 ms</text><text class="title" x="10.0" y="190" text-anchor="start">Start as late as possible ("just in time")</text><text x="10.0" y="221" text-anchor="start">CPU</text><text x="10.0" y="251" text-anchor="start">GPU</text><text x="10.0" y="281" text-anchor="start">Screen</text>
+  <path class="arrow" stroke-dasharray="3 4" d="M131.2 198 V294"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M287.3 198 V294"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M443.4 198 V294"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M599.5 198 V294"/>
+  <rect class="empty" x="100.0" y="264" width="31.2" height="26" rx="3" />
+  <rect class="empty" x="100.0" y="234" width="17.2" height="26" rx="3" />
+  <rect class="empty" x="131.2" y="264" width="156.1" height="26" rx="3" />
+  <rect class="empty" x="132.8" y="204" width="18.7" height="26" rx="3" />
+  <rect class="empty" x="151.5" y="204" width="37.5" height="26" rx="3" />
+  <rect class="empty" x="189.0" y="234" width="84.3" height="26" rx="3" />
+  <rect class="empty" x="287.3" y="264" width="156.1" height="26" rx="3" />
+  <rect class="empty" x="288.9" y="204" width="18.7" height="26" rx="3" />
+  <rect class="empty" x="307.6" y="204" width="37.5" height="26" rx="3" />
+  <rect class="empty" x="345.1" y="234" width="84.3" height="26" rx="3" />
+  <rect class="empty" x="443.4" y="264" width="156.1" height="26" rx="3" />
+  <rect class="hot" x="445.0" y="204" width="18.7" height="26" rx="3" />
+  <rect class="hot" x="463.7" y="204" width="37.5" height="26" rx="3" />
+  <rect class="hot" x="501.2" y="234" width="84.3" height="26" rx="3" />
+  <rect class="hot" x="599.5" y="264" width="140.5" height="26" rx="3" />
+  <rect class="empty" x="601.1" y="204" width="18.7" height="26" rx="3" />
+  <rect class="empty" x="619.8" y="204" width="37.5" height="26" rx="3" />
+  <rect class="empty" x="657.3" y="234" width="82.7" height="26" rx="3" />
+  <path d="M445.0 306 H599.5 M445.0 300 v12 M599.5 300 v12" stroke="var(--warn)" stroke-width="2.5" fill="none"/><text class="small2" x="522.2" y="324" text-anchor="middle">from the key to the screen: 16.5 ms</text>
+</svg>
+</div>
+<figcaption>The same 60 frames per second and the same work: 6 ms CPU, 9 ms GPU. Above, finished frames stand in line. Below, the CPU sleeps first and reads the input as late as it can. Calculated from these rules, not measured in the engine.</figcaption>
+</figure>
+<p>The frame rate is the same, 60 per second, and so is the work. But in the second case the answer to a key is on the screen almost three times as fast. The price is the risk. If a frame suddenly takes 3 ms longer than expected, it misses its bus (chapter 2), and the player sees
+a stutter. That is why nobody waits until the last moment: a little reserve is always left.</p>
+<p>Our engine doesn't do this yet. And it isn't only about VSync: the wait for the slot (chapter 2) also comes after the input. When the GPU is the slower of the two processors, the same idea helps there. Others offer it in different forms:</p>
+<div class="table"><table>
+  <tr><th>Where</th><th>What it offers</th></tr>
+  <tr><td>DirectX (DXGI)</td><td>a <i>waitable</i> swapchain: the program waits for a signal <i>before</i> it begins a frame, and only then reads the input. By default one frame may be queued</td></tr>
+  <tr><td>Vulkan</td><td>an extension, <code>VK_KHR_present_wait</code>, to wait until a certain frame has really been shown</td></tr>
+  <tr><td>Unity</td><td><code>maxQueuedFrames</code>: how many frames may stand in line. On a PC it is 2 by default. Fewer give a quicker answer, but may cost frame rate</td></tr>
+  <tr><td>Android</td><td>a library for frame pacing. It keeps the line of finished frames from filling up, and shows each frame at the right time</td></tr>
+</table></div>
+<p class="meta">From the documentation of each, not tested here.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>How many images</th><th>Which one is next?</th><th>When the window changes</th></tr>
+  <tr><th>Vulkan</th><td>the program asks for at least so many</td><td>the driver says it at acquire; don't guess</td><td>a new swapchain; the old one can be handed over to help</td></tr>
+  <tr><th>DirectX 12</th><td>the program names the number (2 to 16)</td><td>they take turns; <code>GetCurrentBackBufferIndex</code></td><td><code>ResizeBuffers</code>, after every reference to the old images has been given up</td></tr>
+  <tr><th>Metal</th><td>2 or 3 <i>drawables</i></td><td><code>nextDrawable()</code></td><td>the layer gets a new drawable size</td></tr>
+  <tr><th>WebGPU</th><td>the library decides</td><td><code>getCurrentTexture()</code></td><td>configure the surface again; in a browser the canvas's size decides</td></tr>
+</table></div>
+<p class="meta">This engine uses Vulkan's row and WebGPU's in a program. The rows for DirectX 12 and Metal come from their documentation and
+are not tested here.</p>
+<p>OpenGL has no swapchain that the program can see. <code>glfwSwapBuffers</code> says "done", and everything else is the driver's business: how many images there are, and where it waits.</p>
+<p>There are also screens that don't have a fixed pace. With <b>variable refresh rate</b> the screen waits for the picture, within limits, and starts again when it is there. A frame that is 0.3 ms late is then shown 0.3 ms late, not 16.7.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The window changes size in the middle of a frame</b>
+<p>The message "the window has a new size" can arrive while a frame is being presented, after its image was acquired. Making a new swapchain at
+that moment leaves the frame with an image that no longer exists. So <code>OnResize</code> only writes the new size down, and
+<code>BeginFrame</code> makes the new images before it acquires the next one.</p></div>
+<div class="box warn"><b>The signal that is still in use</b>
+<p>Many programs, and many older tutorials, have one "picture is finished" signal per frame in flight, so two of them for three images. Then the signal of frame 100 is used again for frame 102, while the screen may still be waiting for it. It goes well nearly always, and the validation layer complains. Khronos has written
+a page of its own about it. The solution is one signal per image, as above.</p></div>
+<div class="box warn"><b>"Image 3 comes after image 2"</b>
+<p>With VSync the images usually come in the order 1, 2, 3. So it is tempting to count along instead of using the answer of acquire. In Mailbox mode, or after a new swapchain, the order is another one, and the program draws into an image that is on the screen. Always use the number you were given.</p></div>
+<div class="box warn"><b>What belongs to an image, and what to a slot?</b>
+<p>If a program keeps its camera buffers "per image" because there happen to be three, it wastes memory, and it may still overwrite something that is in use. The rule: what the CPU writes for a frame belongs to the slot. Only what the screen touches belongs to the image.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>The author's comment</b>
+<p>A place kept for the author's comment. One idea: the test scene for the present modes, and what the eyes see there.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>Frame 100 has slot A and image 1. Which slot and which image does frame 107 have, with two slots and three images that always come in order?</li>
+  <li>A 60 Hz screen, VSync, two images. A frame takes the GPU 15 ms. What is the frame rate? And if it takes 18 ms? What changes with three images?</li>
+  <li>The program makes a new swapchain without waiting for the GPU first. What can happen?</li>
+  <li>The window is 3840 × 2160 pixels, with 4 bytes per pixel. How much memory do three images take?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Seven frames later. Slots: 7 is odd, so it is slot B. Images: 7 = 2 × 3 + 1, so it is one image further, image 2.</li>
+  <li>With 15 ms every frame catches the next refresh: 60 fps. With 18 ms each one misses it and has to wait for the one after: 30 fps. With three images it stays 60 in the first case, and in the second the GPU goes on without a break: 1000 / 18 = 55 fps.</li>
+  <li>The GPU may still be drawing into an old image that no longer exists. At best the validation layer reports it, at worst the program crashes, and not always at the same place.</li>
+  <li>3840 × 2160 × 4 = 33 MB for one, about 100 MB for three.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkSwapchainCreateInfoKHR.html">VkSwapchainCreateInfoKHR</a> and <a href="https://docs.vulkan.org/refpages/latest/refpages/source/vkAcquireNextImageKHR.html">vkAcquireNextImageKHR</a> (Khronos): every answer in the order for a swapchain, and the wait for an image.</li>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentModeKHR.html">VkPresentModeKHR</a> (Khronos): the present modes; only FIFO, our VSync, is always there.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html">Swapchain Semaphore Reuse</a> (Khronos): why the "picture is finished" signal belongs to the image.</li>
+  <li><a href="https://docs.vulkan.org/tutorial/latest/03_Drawing_a_triangle/04_Swap_chain_recreation.html">Swap chain recreation</a> (Khronos, Vulkan Tutorial): resizing, out of date and suboptimal, minimized windows.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/swapchain_images/README.html">Choosing the right number of swapchain images</a> (Khronos, Vulkan Samples): two against three, with the example of a 20 ms frame.</li>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_present_wait.html">VK_KHR_present_wait</a> (Khronos): waiting until a frame has been presented.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/uwp/gaming/reduce-latency-with-dxgi-1-3-swap-chains">Reduce latency with DXGI 1.3 swap chains</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/api/dxgi/nf-dxgi-idxgiswapchain-resizebuffers">ResizeBuffers</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/ns-dxgi1_2-dxgi_swap_chain_desc1">DXGI_SWAP_CHAIN_DESC1</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays">Variable refresh rate displays</a> (Microsoft).</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model">For Best Performance, Use DXGI Flip Model</a> (Microsoft): how frames reach the screen on Windows.</li>
+  <li><a href="https://developer.apple.com/documentation/quartzcore/cametallayer/nextdrawable()">nextDrawable()</a> and <a href="https://developer.apple.com/documentation/quartzcore/cametallayer/maximumdrawablecount">maximumDrawableCount</a> (Apple): Metal's back buffers.</li>
+  <li><a href="https://docs.unity.com/en-us/engine/current/script-reference/unityengine/qualitysettings/maxqueuedframes">QualitySettings.maxQueuedFrames</a> (Unity).</li>
+  <li><a href="https://developer.android.com/games/sdk/frame-pacing">Frame Pacing library</a> (Google): how a full line of frames comes about, and how to avoid it.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>configure()</code> and <code>getCurrentTexture()</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 27, 2026 (VkPresentModeKHR, the flip model, DXGI_SWAP_CHAIN_DESC1 and Apple's pages on December 24 and 25).</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

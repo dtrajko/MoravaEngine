@@ -200,7 +200,7 @@ Engine upoređuje veličine pri compile-u (<code>static_assert</code>), što otk
 koji su zamenili mesta.</p></div>
 <div class="box warn"><b>CPU prepisuje ono što GPU još čita</b>
 <p>Dok CPU priprema jedan frame, GPU možda još crta prethodni iz istog buffer-a. Naš engine takve upise zadržava dok GPU ne završi
-sa tim frame-om. O tome govori poglavlje 10.</p></div>
+sa tim frame-om. O tome govori poglavlje 12.</p></div>
 <div class="box warn"><b>UBO veći od garantovane veličine</b>
 <p>Naš blok <code>Lights</code> ima 32.816 bajtova: u redu tamo gde je dozvoljeno 64 KB, ali dvostruko više nego što Vulkan
 garantuje.</p></div>

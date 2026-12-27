@@ -46,7 +46,7 @@
 <div class="table"><table>
   <tr><th>From</th><th>What</th><th>Where it is today</th></tr>
   <tr><td>February 2020</td><td>water with reflection and refraction, drawn into framebuffers</td><td><code>src/Water</code>, <code>SceneEiffel</code></td></tr>
-  <tr><td>March 2020</td><td>physically based materials and image based lighting (chapters 17 and 18), after Joey de Vries' learnopengl.com; spheres after Song Ho Ahn, the cylinder in May</td><td><code>src/LearnOpenGL</code>, <code>SceneJoey</code>, <code>src/SongHo</code></td></tr>
+  <tr><td>March 2020</td><td>physically based materials and image based lighting (chapters 20 and 21), after Joey de Vries' learnopengl.com; spheres after Song Ho Ahn, the cylinder in May</td><td><code>src/LearnOpenGL</code>, <code>SceneJoey</code>, <code>src/SongHo</code></td></tr>
   <tr><td>June 2020</td><td>particles, after the videos of ThinMatrix</td><td><code>src/Particle</code>, <code>SceneParticles</code></td></tr>
   <tr><td>July 2020</td><td>a landscape made from noise, after Sebastian Lague; voxels</td><td><code>src/Terrain</code>, <code>SceneProceduralLandmass</code></td></tr>
   <tr><td>August and September 2020</td><td>marching cubes, ambient occlusion, deferred rendering</td><td><code>SceneMarchingCubes</code>, <code>SceneSSAO</code>, <code>SceneDeferred</code></td></tr>
@@ -58,12 +58,12 @@
  */
 class MapGenerator</pre>
 <p>In this time each subject got a scene of its own, a C++ class with everything it needs: its shaders, its textures, its models. There was no file that describes a scene. To see another one, one chose it in <code>src/config.h</code> and compiled again. That is still so. The list there has 26 scenes for OpenGL, one for DirectX 11 and one for Vulkan.</p>
-<p>In May 2020 the first editor appeared, <code>SceneEditor</code>, in which objects can be placed and moved. Its gizmo, the three arrows for moving, was put together from cylinders and cones. In September the library ImGuizmo came for the same work, and today's editor uses it too (chapter 36).</p>
+<p>In May 2020 the first editor appeared, <code>SceneEditor</code>, in which objects can be placed and moved. Its gizmo, the three arrows for moving, was put together from cylinders and cones. In September the library ImGuizmo came for the same work, and today's editor uses it too (chapter 39).</p>
 </section>
 
 <section>
 <h2 id="hazel">From June 2020: Hazel</h2>
-<p><i>Hazel</i> is the engine that Yan Chernikov, known as TheCherno, builds in a video series. The first class from it came in June 2020, for small pictures cut out of a larger one. The logger followed, in September the events and the layers, then the entities and their components (chapter 27). In the autumn the messages are simply called "Hazel LIVE! #007" or "#014", after the episodes.</p>
+<p><i>Hazel</i> is the engine that Yan Chernikov, known as TheCherno, builds in a video series. The first class from it came in June 2020, for small pictures cut out of a larger one. The logger followed, in September the events and the layers, then the entities and their components (chapter 30). In the autumn the messages are simply called "Hazel LIVE! #007" or "#014", after the episodes.</p>
 <p>So for a time there were two families of classes side by side, the older ones and those from Hazel, and names such as <code>HazelMesh</code> told them apart. In October 2021 Hazel's classes left the repository and came in as a library. From November 30, 2021, a package named H2M took their place, with the ending <code>H2M</code> on its classes. Its files say where they come from:</p>
 <pre data-source="src/Platform/OpenGL/OpenGLRenderer.h">/**
  * @package H2M
@@ -75,7 +75,7 @@ class MapGenerator</pre>
 
 <section>
 <h2 id="vulkan1">2021: Vulkan for the first time</h2>
-<p>On February 21, 2021, a series begins that is called "Vulkan Week" in the messages. It took three months. On May 14 the window could be cleared to a color, on May 15 there was a triangle, on May 25 a model with textures. With OpenGL the same way, from an empty window to an imported model, had taken eight days. Chapters 8 to 10 show what Vulkan wants to know before the first triangle: pipelines, descriptor sets, command buffers, synchronization.</p>
+<p>On February 21, 2021, a series begins that is called "Vulkan Week" in the messages. It took three months. On May 14 the window could be cleared to a color, on May 15 there was a triangle, on May 25 a model with textures. With OpenGL the same way, from an empty window to an imported model, had taken eight days. Chapters 8 to 13 show what Vulkan wants to know before the first triangle: pipelines, descriptor sets, command buffers, synchronization.</p>
 <p>In August compute shaders and cube maps followed, and by September an environment map lit the models. The folder <code>src/HazelVulkan</code> is a remnant of this time. One of its classes shows how remnants look:</p>
 <pre data-source="src/HazelVulkan/VulkanWeekRenderer.cpp">void VulkanWeekRenderer::WaitAndRender()
 {
@@ -92,8 +92,8 @@ class MapGenerator</pre>
 {
 	Log::GetLogger()->warn("DX11Renderer::DrawIndexed: Method not yet supported!");
 }</pre>
-<p>The base class promises something that this backend doesn't do. DirectX 11 has a drawing function of its own under another name, and only <code>SceneDX11</code> uses it. Today's <code>Renderer</code> contains the same warning, because it inherits from the same base class and draws in its own ways too. Chapter 12 describes the second attempt at a common interface.</p>
-<p>In the same year the first C# scripts ran in the engine, through Mono. The files in <code>src/Mono</code> are from the first trials with it. Today's scripts use .NET 10 (chapter 32).</p>
+<p>The base class promises something that this backend doesn't do. DirectX 11 has a drawing function of its own under another name, and only <code>SceneDX11</code> uses it. Today's <code>Renderer</code> contains the same warning, because it inherits from the same base class and draws in its own ways too. Chapter 15 describes the second attempt at a common interface.</p>
+<p>In the same year the first C# scripts ran in the engine, through Mono. The files in <code>src/Mono</code> are from the first trials with it. Today's scripts use .NET 10 (chapter 35).</p>
 </section>
 
 <section>
@@ -109,13 +109,13 @@ class MapGenerator</pre>
 <p>From here on the steps follow each other quickly. Each has a chapter:</p>
 <div class="table"><table>
   <tr><th>When (2026)</th><th>What</th><th>Chapter</th></tr>
-  <tr><td>End of September</td><td>the old scenes repaired; materials, bloom and animation in the Vulkan editor</td><td>17, 26, 29</td></tr>
-  <tr><td>October 2 to 7</td><td>lights, shadows, water, glass; scenes in files</td><td>19, 20, 27</td></tr>
-  <tr><td>October 9 to 13</td><td>indirect light with probes, ambient occlusion, ray tracing, the path tracer</td><td>24, 25</td></tr>
-  <tr><td>October 14 to 18</td><td>Linux, then macOS; automatic builds</td><td>42</td></tr>
-  <tr><td>October 19 to 29</td><td>the player, projects, Jolt instead of the physics library Bullet, C# on .NET, sound, game UI</td><td>30, 32, 34, 35, 37</td></tr>
-  <tr><td>November</td><td>finished games; the racing game from November 8, the shooter Outpost from November 16</td><td>37, 38, 39</td></tr>
-  <tr><td>December</td><td>Outpost's base; from December 18 the RHI, from December 23 WebGPU</td><td>3, 12, 38</td></tr>
+  <tr><td>End of September</td><td>the old scenes repaired; materials, bloom and animation in the Vulkan editor</td><td>20, 29, 32</td></tr>
+  <tr><td>October 2 to 7</td><td>lights, shadows, water, glass; scenes in files</td><td>22, 23, 30</td></tr>
+  <tr><td>October 9 to 13</td><td>indirect light with probes, ambient occlusion, ray tracing, the path tracer</td><td>27, 28</td></tr>
+  <tr><td>October 14 to 18</td><td>Linux, then macOS; automatic builds</td><td>45</td></tr>
+  <tr><td>October 19 to 29</td><td>the player, projects, Jolt instead of the physics library Bullet, C# on .NET, sound, game UI</td><td>33, 35, 37, 38, 40</td></tr>
+  <tr><td>November</td><td>finished games; the racing game from November 8, the shooter Outpost from November 16</td><td>40, 41, 42</td></tr>
+  <tr><td>December</td><td>Outpost's base; from December 18 the RHI, from December 23 WebGPU</td><td>3, 15, 41</td></tr>
 </table></div>
 <p>In 2021 there were three renderers for three APIs. Since December 2026 there is one renderer that knows no API, and a backend for each one below it. This is how the same thing, drawing an indexed mesh, looks in the oldest layer and in the newest:</p>
 <pre data-source="src/Mesh/Mesh.cpp">void Mesh::Render()
@@ -128,7 +128,7 @@ class MapGenerator</pre>
 	commandList->SetDrawConstants(constants, constantsSize);
 ...
 commandList->DrawIndexed(draw);</pre>
-<p>The first one tells a global machine to switch something on, and draws with whatever else is switched on at that moment. The second one hands over a complete state and writes the draw into a list. Nearly all of chapters 6 to 10 lies between these two.</p>
+<p>The first one tells a global machine to switch something on, and draws with whatever else is switched on at that moment. The second one hands over a complete state and writes the draw into a list. Nearly all of chapters 6 to 13 lies between these two.</p>
 </section>
 
 <section>
@@ -142,7 +142,7 @@ commandList->DrawIndexed(draw);</pre>
   <tr><td><code>src/Renderer</code></td><td>29,100</td><td>today's renderer</td></tr>
   <tr><td><code>src/RHI</code></td><td>12,100</td><td>the interface, with the Vulkan and the WebGPU backend</td></tr>
 </table></div>
-<p>For a reader the old scenes are useful in another way. Each shows one technique alone, in a few files, without an engine around it. Whoever finds chapter 24 too much at once can first look at <code>SceneSSAO</code>.</p>
+<p>For a reader the old scenes are useful in another way. Each shows one technique alone, in a few files, without an engine around it. Whoever finds chapter 27 too much at once can first look at <code>SceneSSAO</code>.</p>
 <div class="box author empty"><b>The author's comment</b>
 <p>A place kept for the author's comment. One idea: what the teachers named here meant, and what to begin with today.</p></div>
 </section>
@@ -156,7 +156,7 @@ commandList->DrawIndexed(draw);</pre>
 <details><summary>Answers</summary>
 <ol>
   <li>The comment at the top of the file (an author, a package, a tutorial), the folder it is in, and the history of the file in Git. For the last one, renamed and moved files have to be followed: the whole source moved to the repository's root in November 2026, and without this step every file seems to begin there.</li>
-  <li>When a scene calls one of the 12, at run time, and then only as a line in the log. If the functions were purely virtual and left out, the backend wouldn't compile. A test that calls each function once on every backend finds it too. Chapter 12 describes such a self-test.</li>
+  <li>When a scene calls one of the 12, at run time, and then only as a line in the log. If the functions were purely virtual and left out, the backend wouldn't compile. A test that calls each function once on every backend finds it too. Chapter 15 describes such a self-test.</li>
 </ol></details>
 </section>
 
