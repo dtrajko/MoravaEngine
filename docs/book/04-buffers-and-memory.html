@@ -128,7 +128,7 @@ window can be as large as the whole memory. Graphics card, mainboard and their s
 <h2 id="engine">In our engine</h2>
 
 <h3 id="asking">Asking for a buffer</h3>
-<p>The renderer doesn't talk to Vulkan itself. It uses the engine's own interface over the graphics APIs, the RHI (chapter 12). There, whoever
+<p>The renderer doesn't talk to Vulkan itself. It uses the engine's own interface over the graphics APIs, the RHI (chapter 15). There, whoever
 creates a buffer says who touches its memory besides the GPU:</p>
 <pre data-source="src/RHI/RHITypes.h">enum class CpuAccess : uint8_t
 {
@@ -136,7 +136,7 @@ creates a buffer says who touches its memory besides the GPU:</p>
 	Read,  // the GPU writes, the CPU reads (timings, the entity picking, readbacks)
 	Write, // the CPU writes, the GPU reads (each frame's instances, the UI's vertices)
 };</pre>
-<p><code>None</code> is way B. <code>Write</code> is C where possible, otherwise A. <code>Read</code> is the way back, the subject of chapter 11.
+<p><code>None</code> is way B. <code>Write</code> is C where possible, otherwise A. <code>Read</code> is the way back, the subject of chapter 14.
 Notice that the question isn't "which memory?" but "who needs it?". The Vulkan part of the engine knows the memory of the GPU it runs on and
 finds the best place.</p>
 
@@ -169,7 +169,7 @@ region.dstOffset = destOffsetBytes;
 region.size = byteSize;
 vkCmdCopyBuffer(GetCommandBuffer(), staging, vulkanBuffer-&gt;GetHandle(), 1, &amp;region);</pre>
 <p>Between the copy and the first draw there must be a barrier, an order that says "the copy's result must have arrived before anything after
-this reads it" (chapter 10). The command list adds it when it is closed:</p>
+this reads it" (chapter 12). The command list adds it when it is closed:</p>
 <pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">if (m_Copied)
 {
 	// The copies' writes before whatever reads the buffers after (the frame's work, submitted later)</pre>
@@ -219,7 +219,7 @@ frameSlot %= FramesInFlight;
 Buffer&amp; buffer = s.Instances[frameSlot];
 ...
 memcpy(buffer.Mapped, s.FrameDecals.data(), size);</pre>
-<p>Chapter 10 compares the two.</p>
+<p>Chapter 12 compares the two.</p>
 
 <h3 id="webgpu">The same on WebGPU</h3>
 <p>WebGPU doesn't allow a buffer that is mapped and used for drawing at the same time (see below). There the engine's "mapped" pointer
@@ -266,7 +266,7 @@ validation off):</p>
     <code>--no-vsync</code> for measuring.</li>
   <li><b>The frame gained less than the GPU did.</b> Measured again without VSync, the same code made 171 fps (two measurements often differ by a few
     percent): 5.9 ms a frame, of which the GPU needs 2.8. So the screen wasn't the only limit. The CPU was one too: the longer of the two
-    processors decides (chapter 2). W3.2 then cut the CPU's work for drawing from 4.1 to 2.6 ms, and Outpost went to 263 fps. Chapter 27 has a part of that story.</li>
+    processors decides (chapter 2). W3.2 then cut the CPU's work for drawing from 4.1 to 2.6 ms, and Outpost went to 263 fps. Chapter 30 has a part of that story.</li>
   <li><b>The WebGPU rows are mostly another story.</b> The same change also spared WebGPU repeated calls (setting the same viewport again before each draw,
     for example) and switched off the WebGPU library's own checks in finished games and in measurements like this one. The gain comes from all of it together, and the number the
     plan gives for it is CPU time.</li>

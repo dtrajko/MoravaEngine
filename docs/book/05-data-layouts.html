@@ -211,7 +211,7 @@ stride would be rounded up to 32, and the second entry would be read 8 bytes too
 	glm::vec3 Tangent;
 	glm::vec3 Binormal;
 	glm::vec2 Texcoord;</pre>
-<p>When a mesh is drawn, no layout is involved. The pipeline (chapter 9) is told the format and the offset of each member, and the GPU
+<p>When a mesh is drawn, no layout is involved. The pipeline (chapter 11) is told the format and the offset of each member, and the GPU
 fetches them by that list:</p>
 <pre data-source="src/Renderer/PassHelpers.cpp">{ "a_Position",    RHI::Format::RGB32_FLOAT,  0 },
 { "a_Normal",      RHI::Format::RGB32_FLOAT,  12 },
@@ -225,7 +225,7 @@ a buffer packed to 56. A second, larger copy of every mesh would solve that. The
 {
 	RayTracingVertex Vertices[];
 };</pre>
-<p>The other words in the parentheses mean that this buffer is found by its address and not by a binding (chapter 25). The shader needs the line
+<p>The other words in the parentheses mean that this buffer is found by its address and not by a binding (chapter 28). The shader needs the line
 <code>#extension GL_EXT_scalar_block_layout : require</code>, and the device needs the feature <code>scalarBlockLayout</code>. The engine asks
 for it together with the ray tracing features: a GPU without it counts as one without ray tracing. Everything outside of ray tracing does
 without scalar and so runs everywhere.</p>

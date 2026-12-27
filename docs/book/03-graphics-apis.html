@@ -65,8 +65,8 @@ The <b>explicit</b> APIs therefore ask the program to say so, and take the work 
   <tr><th>Job</th><th>OpenGL, Direct3D 11</th><th>Vulkan, Direct3D 12</th><th>Chapter</th></tr>
   <tr><td>Settings of a draw</td><td>many switches, combined by the driver at the draw</td><td>one <b>pipeline</b> object, made in advance</td><td>9</td></tr>
   <tr><td>Recording commands</td><td>one main thread</td><td>command lists, on as many threads as you like</td><td>9</td></tr>
-  <tr><td>Data the GPU still reads</td><td>the driver renames it</td><td>the program keeps copies, or waits with a <b>fence</b></td><td>10</td></tr>
-  <tr><td>Order between passes</td><td>the driver finds it out</td><td>the program sets <b>barriers</b></td><td>10</td></tr>
+  <tr><td>Data the GPU still reads</td><td>the driver renames it</td><td>the program keeps copies, or waits with a <b>fence</b></td><td>12</td></tr>
+  <tr><td>Order between passes</td><td>the driver finds it out</td><td>the program sets <b>barriers</b></td><td>12</td></tr>
   <tr><td>Where memory lives</td><td>hints; the driver decides</td><td>the program decides</td><td>4</td></tr>
   <tr><td>Mistakes</td><td>an error code</td><td>in Vulkan undefined behavior; checked only by a tool you switch on</td><td>below</td></tr>
 </table></div>
@@ -105,7 +105,7 @@ does instead.</p>
 
 <h3 id="today">Where it is today</h3>
 <p>The renderer no longer calls any graphics API itself. It calls the engine's own thin layer, the <b>RHI</b> (<i>rendering hardware
-interface</i>, chapter 12), which has two <b>backends</b>, that is, two translations of the same functions:</p>
+interface</i>, chapter 15), which has two <b>backends</b>, that is, two translations of the same functions:</p>
 <figure>
 <div class="scroll">
 <svg viewBox="0 0 760 330" role="img" aria-label="The renderer calls the RHI. The RHI has a Vulkan backend and a WebGPU backend. Vulkan goes to the driver, or through MoltenVK to Metal. WebGPU goes through Dawn to Direct3D 12 or Vulkan.">
@@ -219,7 +219,7 @@ fix, none:</p>
 Vulkan, and the nearer half of that range is cut away. With a near limit of 0.05 m you hardly notice, since only the first 10 cm are missing.
 A map camera 200 m above a level, which drew only what was between 150 and 180 m away, lost everything nearer than 164 m, and the
 map stayed empty. The vertical axis differs too: in Vulkan y points down, in WebGPU
-up. Chapter 13 sorts this out.</p></div>
+up. Chapter 16 sorts this out.</p></div>
 <div class="box warn"><b>Relying on a format or a limit</b>
 <p>The light probes used an image with two 16-bit numbers per pixel that a shader both reads and writes. Vulkan on this desktop allows that, WebGPU
 doesn't, and the format had to change to four numbers. WebGPU promises only 16 textures per shader stage, while the engine's materials bind 18 to 26.

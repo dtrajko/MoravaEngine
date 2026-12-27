@@ -88,7 +88,7 @@ bool AcceptFileDrop(const ImVec2& highlightMin, const ImVec2& highlightMax, bool
 }
 
 // View > Present Mode and Frame Rate Limit: how the finished frames reach the screen, to see the modes with one's own eyes
-// (the book, chapter 2; the Sample project's PresentModes scene). For this run only: not saved
+// (the book, chapter 13; the Sample project's PresentModes scene). For this run only: not saved
 static void PresentModeMenu()
 {
 	RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;

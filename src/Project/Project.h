@@ -104,6 +104,9 @@ struct Project
 	std::string GetIconPath() const;    // empty: the project has no icon
 	// The file is in the project's folder (a scene of the project, not one opened from elsewhere)
 	bool Contains(const std::string& filepath) const;
+	// The project file (.mproject) of the folder a file is in, or of the nearest one above it; empty: it belongs to none
+	// (the engine's own files)
+	static std::string FindProjectOf(const std::string& filepath);
 	// The scenes of Build.Scenes as kept paths, found by their IDs. Asks the open project and the registry: this project must be open
 	std::vector<std::string> GetBuildScenes() const;
 

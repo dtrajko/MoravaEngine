@@ -198,7 +198,7 @@ and the 90's (my teenage years), and the people I consider heroes, whose work in
 > There are many other books on this subject, but this book should be done the way I think is the best way to learn things. It should be the
 > book I wish I'd had when I started learning graphics programming.
 
-### Why an RHI of our own, and not NVRHI (chapter 12)
+### Why an RHI of our own, and not NVRHI (chapter 15)
 
 *December 25, 2026*
 
@@ -218,7 +218,7 @@ and the 90's (my teenage years), and the people I consider heroes, whose work in
 >
 > The CPU and the GPU communicate through RAM and VRAM. That's how they share information, and how the CPU sends commands to the GPU.
 
-### Film studios, games and Terminator 2 (chapters 18, 25 and 44)
+### Film studios, games and Terminator 2 (chapters 21, 28 and 47)
 
 *December 25, 2026*
 
@@ -266,7 +266,7 @@ raised slowly out of the floor.)
 
 (In chapter 1 as a paragraph of its own; the author confirmed the text.)
 
-### What else a GPU is good for (chapter 22)
+### What else a GPU is good for (chapter 25)
 
 *December 25, 2026*
 
@@ -275,9 +275,9 @@ raised slowly out of the floor.)
 > for running LLM operations, and the Transformer architecture depends heavily on the parallel processing of GPUs. It's also great for
 > running proof-of-work algorithms, so GPUs were used for years for crypto mining (Ethereum) and so on.
 
-(In chapter 22 as "Not only games"; the author confirmed the text. A tensor is the data; the units that calculate with it are the tensor cores.)
+(In chapter 25 as "Not only games"; the author confirmed the text. A tensor is the data; the units that calculate with it are the tensor cores.)
 
-### Synchronization (chapter 10)
+### Synchronization (chapter 12)
 
 *December 25, 2026*
 
@@ -392,7 +392,7 @@ On the link "further down" in chapter 1:
 
 > I think we should have a References section, and maintain it as needed.
 
-### Platforms and stores (chapters 43 and 44)
+### Platforms and stores (chapters 46 and 47)
 
 *December 24, 2026*
 
@@ -520,7 +520,7 @@ The sums were moved above the diagram the same day. The section of its own came 
 
 It is used, and ImGui is a layer of the editor. Explained in chapter 2 the same day.
 
-### The main loop, events, steps and presenting (chapters 2 and 33)
+### The main loop, events, steps and presenting (chapters 2 and 36)
 
 *December 25, 2026*
 
@@ -574,7 +574,7 @@ It wasn't: it didn't say what "it" is, or why the GPU needs a barrier at all. Th
 
 It wasn't: it began in the middle of the pass and contained lines that only measure. The example now shows the whole pass, with a numbered explanation; the author confirmed the text.
 
-> Chapter 2: the line with `CpuStats::Add` in the example of the wait should be explained in one sentence. Chapter 10 should use the same
+> Chapter 2: the line with `CpuStats::Add` in the example of the wait should be explained in one sentence. Chapter 12 should use the same
 > explanation.
 
 Done the same day, in both chapters. The line stays in the example, because the wait itself is inside it.
@@ -584,7 +584,7 @@ Done the same day, in both chapters. The line stays in the example, because the 
 > example? Does this make sense, and how could it be solved?
 
 Done the same day: the RHI has a method `WaitForFrameSlot`, which the renderer calls at the start of `Draw` on every API. Chapter 2 shows this common
-wait, with two baking trays as its example. The ticket of the cloakroom moved to chapter 10, with Vulkan's extra wait for the last frame. That wait stays for now.
+wait, with two baking trays as its example. The ticket of the cloakroom moved to chapter 12, with Vulkan's extra wait for the last frame. That wait stays for now.
 
 > Chapter 2, the last exercise: "Start a game with `--frame-stats 8`, once as it is and once with `--frames-in-flight 1`, both with VSync off.
 > Compare the average in the log." Is this clear enough for an average reader?
@@ -592,7 +592,7 @@ wait, with two baking trays as its example. The ticket of the cloakroom moved to
 > `--frame-stats` plus `--frames-in-flight` plus VSync could sound a little intimidating.
 
 It wasn't clear: it didn't say what to type, what the options mean, or where the log is. The exercise now gives two short commands and lets the reader
-look at the frame rate with F3; the author confirmed the text. `--frame-stats` is explained in chapter 41.
+look at the frame rate with F3; the author confirmed the text. `--frame-stats` is explained in chapter 44.
 
 > I tried the example: the first command gives 110 FPS, and the second one gives below 70.
 
@@ -600,8 +600,31 @@ Nearly the numbers of the chapter's first exercise (111 and 71 fps), which the a
 
 > Which chapter explains the swapchain? Write a draft of a section about it.
 
-Chapter 2 does, but it didn't say how a swapchain is made, and made again when the window changes. It has a section about that since the same day, with three
-canvases made to measure for a wall as its example.
+Chapter 2 did, but it didn't say how a swapchain is made, and made again when the window changes. A section about that was written the same day, with three
+canvases made to measure for a wall as its example. Since December 27, 2026 it is a part of chapter 13 (see below).
+
+### Swapchain, graphics pipeline and render pass: a chapter for each (chapters 10, 11 and 13)
+
+*December 26, 2026*
+
+> Do we have a diagram that shows how the two frames in flight and the three images of the swapchain are connected? If there is a good alternative
+> in existing engines and games, what would that look like?
+>
+> I would really like to see the swapchain in at least one diagram, if not more. I believe this belongs in chapter 2. But I wouldn't mind if each of the main
+> concepts of a modern graphics API had a chapter of its own. Off the top of my head:
+>
+> - the swapchain, a rather complicated concept, because the window changes its size, the swapchain is made again, three images take turns, and so on;
+> - the graphics pipeline;
+> - the render pass.
+
+> The word "swapchain" isn't in the table of contents, and I believe it must be. "Render pass" isn't there either.
+
+> The texts don't have to be shown to me before they go into the book. Put them into the book right away.
+
+Done on December 27, 2026: chapter 10 (render passes), chapter 11 (the graphics pipeline) and chapter 13 (the swapchain, with five new diagrams). The texts about
+pipelines and render passes came from chapter 9, some about the swapchain from chapter 2. The alternatives are in chapter 13, "When should a frame begin?".
+
+**The chapters have new numbers since then.** The old chapter 10 is 12, and the old chapters 11 to 44 are 14 to 47. The numbers in this file are the new ones.
 
 ### An unclear sentence: which driver? (chapter 3)
 
@@ -616,7 +639,7 @@ canvases made to measure for a wall as its example.
 Done: the sentence at the top of chapter 3 now says "graphics driver" and asks how much it does for the program, and how much the program must do itself.
 The rally car isn't an example for the book.
 
-### The present modes, seen (chapter 2)
+### The present modes, seen (chapter 13)
 
 > I really like how this test works. It shows how each present mode feels, and what the eyes see, for each mode and each frame rate.
 
@@ -627,16 +650,16 @@ The rally car isn't an example for the book.
 >
 > VSync Relaxed with 180 looks pretty good, no tearing for me.
 
-The observations about Mailbox are in chapter 2 since December 26, 2026, without a reason, because the reason isn't known yet.
+The observations about Mailbox are in the book since December 26, 2026 (now in chapter 13), without a reason, because the reason isn't known yet.
 
-After trying the scene `PresentModes` on December 26, 2026. It could become the author's comment of chapter 2, once its text is confirmed.
+After trying the scene `PresentModes` on December 26, 2026. It could become the author's comment of chapter 13, once its text is confirmed.
 
 ### The restaurant (chapter 9)
 
 > "The waiter doesn't run to the kitchen for every potato." People don't usually order potatoes in a restaurant. It should be something that is
 > ordered often: a bottle of mineral water, or a cup of coffee.
 
-Done on December 26, 2026: coffee, mineral water and soup on one slip. The potatoes that are peeled in the kitchen (chapters 10 and 28) stay.
+Done on December 26, 2026: coffee, mineral water and soup on one slip. The potatoes that are peeled in the kitchen (chapters 12 and 31) stay.
 
 ### Command lists: the deleted buffer (chapter 9)
 
@@ -660,7 +683,7 @@ what the counter doesn't protect from (overwriting). The exercise no longer says
 > Eye adaptation sounds cool, and would be nice to have in the engine. Volumetric light and occlusion culling should be on our wish list, too.
 > I suppose that occlusion culling could help us with the frame rate, but I have no idea what is needed to implement it.
 
-Eye adaptation is in the engine since December 26, 2026 (chapter 26). Occlusion culling is built too (chapter 23). Volumetric light is still on the list.
+Eye adaptation is in the engine since December 26, 2026 (chapter 29). Occlusion culling is built too (chapter 26). Volumetric light is still on the list.
 
 ### The author's boxes (all chapters)
 
@@ -702,6 +725,8 @@ removed before the book is published.
 | 2026-12-25 | A test scene shows the present modes. |
 | 2026-12-25 | The boxes are "The author's comment", not "the author's own words": the whole book is the author's. Claude can be the co-author. |
 | 2026-12-25 | Wish list for the engine: eye adaptation, volumetric light, occlusion culling. |
+| 2026-12-26 | The swapchain, the graphics pipeline and the render pass get a chapter each, and these words are in the table of contents (done on December 27). |
+| 2026-12-26 | New texts go straight into the book. Only the author's comments wait until the author has confirmed them. |
 
 ## 4. Proposed texts, not confirmed
 
@@ -750,7 +775,7 @@ Written by Claude from the notes above, for the author's boxes. None of them is 
 > There are many other books on this subject. This one teaches the way I believe things are learned best. It's the book I wish I'd had
 > when I started.
 
-### Chapter 12: why an RHI of our own
+### Chapter 15: why an RHI of our own
 
 > I wanted a universal abstraction layer, common to all modern graphics APIs: Vulkan, DirectX 12, Metal, WebGPU and others. I
 > considered NVRHI seriously, but decided on our own, more flexible solution. I wanted to avoid the limitations NVRHI brings. Our own
@@ -785,22 +810,22 @@ Asked by Claude. The author will answer when there is time: the answers can't be
 
 ### Ideas
 
-- The wireframe hill is a function of two variables drawn as a grid: the same thing as the engine's terrain (chapter 21), and its path to
-  the screen is chapter 13. So the example fits there. Approved by the author.
+- The wireframe hill is a function of two variables drawn as a grid: the same thing as the engine's terrain (chapter 24), and its path to
+  the screen is chapter 16. So the example fits there. Approved by the author.
 - Program 2 on page 49 is complete (BASIC and the 466 bytes). It draws z = 2 cos(sqrt(x\*x + y\*y)) on a 20 x 20 grid. The single peak on page
   47 is another function, not given on the pages read: to be found by eye. Run the BASIC version in an emulator before it is printed.
 - The Spectrum's screen as an example of a data layout (chapter 5): 256 x 192 pixels, 6,144 bytes of pixels and 768 bytes of colors, one
   byte for each cell of 8 x 8 pixels with two colors. That is why many games were nearly monochrome.
 
 - The Terminator's HUD is text and measurements laid over the picture, in the frame's last pass: the same thing as the engine's F3 overlay and
-  a game's HUD (chapter 35). A small HUD in its style could be that chapter's example or exercise.
+  a game's HUD (chapter 38). A small HUD in its style could be that chapter's example or exercise.
 - The T-1000 on the checkered floor: a perfect metal shows almost nothing but its surroundings, bent by its shape. A chrome figure on such a
-  floor would be a good example for chapters 17 (metal), 18 (reflections from an environment map) and 25 (ray traced reflections, which also
+  floor would be a good example for chapters 20 (metal), 21 (reflections from an environment map) and 28 (ray traced reflections, which also
   show the floor beside it). Drawn with the engine, not a still from the film, which belongs to its makers.
 
-- Film and game side by side (decided by the author; written on December 25, 2026, in chapter 25): a film may spend minutes or hours on one frame, a game at 120 frames per second has 8.3 ms.
+- Film and game side by side (decided by the author; written on December 25, 2026, in chapter 28): a film may spend minutes or hours on one frame, a game at 120 frames per second has 8.3 ms.
   What the GPUs of today made possible, and which shortcuts a game still takes (few rays per pixel, denoising, light computed in advance).
-- How the film studios' techniques came into games (chapters 17 and 18): Disney's material model of 2012 and what game engines made of it, and
+- How the film studios' techniques came into games (chapters 20 and 21): Disney's material model of 2012 and what game engines made of it, and
   light from photographed surroundings (IBL, Paul Debevec, 1998). Other well-known studios: Weta Digital, Digital Domain,
   Sony Pictures Imageworks.
 
@@ -809,13 +834,13 @@ Asked by Claude. The author will answer when there is time: the answers can't be
 
 ### To check before it is printed
 
-- Terminator 2, checked on December 25, 2026 and used in chapter 25 (sources there): reflections from a cube of photographs in RenderMan, no
+- Terminator 2, checked on December 25, 2026 and used in chapter 28 (sources there): reflections from a cube of photographs in RenderMan, no
   ray tracing, one night for the shot of the floor, about 50 shots in about six months, stickers on the hospital floor. **Not found**: a
   reliable time per frame. From the same sources, not in the book: about a million dollars' worth of computers was bought for the film.
-- Revenue in 2025, checked on December 25, 2026 and used in chapter 44 (sources there): games $201.6 billion, cinema tickets $33.55 billion,
+- Revenue in 2025, checked on December 25, 2026 and used in chapter 47 (sources there): games $201.6 billion, cinema tickets $33.55 billion,
   recorded music $31.7 billion. Conditions: without video streaming, television and concerts; the music figure is wholesale; $113.3 billion of the
   games' money is mobile.
-- The film studios' techniques: Debevec 1998, Disney 2012 and Epic 2013 were checked and are in chapter 25. Which studio did what first was not.
+- The film studios' techniques: Debevec 1998, Disney 2012 and Epic 2013 were checked and are in chapter 28. Which studio did what first was not.
 - From Claude's memory: the program text in the Terminator's view in the first film (1984) is said to be 6502 assembly code from an Apple II
   magazine. If so, it fits the story of the listing typed in from Računari.
 - From Claude's memory: the wireframe Death Star briefing in Star Wars (1977, Larry Cuba) and the wireframe terrain on the landing displays

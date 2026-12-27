@@ -198,7 +198,7 @@ picture. The engine compares the sizes while it compiles (<code>static_assert</c
 not two members that changed places.</p></div>
 <div class="box warn"><b>The CPU overwrites what the GPU is still reading</b>
 <p>While the CPU prepares a frame, the GPU may still draw the last one from the same buffer. Our engine keeps such writes back until
-the GPU is done with that frame. Chapter 10 is about this.</p></div>
+the GPU is done with that frame. Chapter 12 is about this.</p></div>
 <div class="box warn"><b>A UBO larger than the guaranteed size</b>
 <p>Our <code>Lights</code> block has 32,816 bytes: fine where 64 KB are allowed, but twice what Vulkan guarantees.</p></div>
 </section>

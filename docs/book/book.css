@@ -44,6 +44,13 @@ svg .title { font-weight: 600; }
 svg .small { font-size: 11.5px; fill: var(--muted); }
 svg .node { fill: var(--accent-soft); stroke: var(--accent); }
 svg .gpu { fill: var(--ok-soft); stroke: var(--ok); }
+svg .img1 { fill: #cfe0ff; stroke: #2d5fc4; } svg .img2 { fill: #cdeedb; stroke: #24814f; } svg .img3 { fill: #ffe0b8; stroke: #b4581a; } /* the swapchain's three images */
+svg .empty { fill: var(--code-bg); stroke: var(--line); }
+svg .wait { fill: var(--code-bg); stroke: var(--muted); stroke-dasharray: 4 3; }
+svg .screen { fill: var(--author-soft); stroke: var(--author); }
+svg .hot { fill: var(--warn-soft); stroke: var(--warn); }
+svg .small2 { font-size: 11.5px; }
+@media (prefers-color-scheme: dark) { svg .img1 { fill: #223a6e; } svg .img2 { fill: #1d4a33; } svg .img3 { fill: #5a3a17; } }
 svg .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; }
 svg .head { fill: var(--muted); }
 

@@ -18,6 +18,28 @@
 
 static std::unique_ptr<Project> s_OpenProject;
 
+std::string Project::FindProjectOf(const std::string& filepath)
+{
+	std::error_code error;
+	std::filesystem::path folder = std::filesystem::weakly_canonical(std::filesystem::u8path(filepath), error).parent_path();
+	while (!folder.empty())
+	{
+		for (const auto& entry : std::filesystem::directory_iterator(folder, error))
+		{
+			if (entry.path().extension() == FileExtension && entry.is_regular_file(error))
+			{
+				return entry.path().generic_u8string();
+			}
+		}
+		if (folder == folder.parent_path())
+		{
+			break; // the drive
+		}
+		folder = folder.parent_path();
+	}
+	return std::string();
+}
+
 bool Project::Contains(const std::string& filepath) const
 {
 	if (filepath.empty())

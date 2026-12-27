@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11. The graphics pipeline: from vertices to pixels</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 11</div>
+<h1>The graphics pipeline: from vertices to pixels</h1>
+<p class="lede">The stations every triangle passes through, and why all their settings are decided before the first draw.</p>
+<p class="meta" data-checked="7e640405"><span class="status draft">draft</span> · Last checked against commit <code>7e640405</code>
+  (December 27, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A mesh is a list of points and a list of triangles between them. A picture is a grid of colored pixels. A lot has to happen between the two, and a draw command doesn't say what:</p>
+<ul>
+  <li>Which program moves the points to their place on the screen? Which one finds the color of a pixel?</li>
+  <li>Are three numbers in the vertex buffer a position, a direction or a color?</li>
+  <li>Is a triangle visible from behind? Does a nearer surface hide it?</li>
+  <li>Does the new color replace the old one, or is it mixed with it, as with glass?</li>
+</ul>
+<p>The graphics driver turns all of these answers into machine code and settings for one particular GPU. This takes time, from a few milliseconds to much longer. If it does so at the moment
+of the first draw, the game stops for a moment, just when something new appears on the screen.</p>
+<p>So there are two questions in this chapter. What are the steps from a vertex to a pixel? And how can everything be ready before it is needed?</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="stations">An assembly line for triangles</h3>
+<p>Think of a car factory. The car moves from station to station. At one the doors are put in, at the next it is painted, at the last it is inspected. Each station does one job, always the
+same one, and all of them work at the same time, each on another car. That is why a new car leaves the factory every minute, although a single one takes many hours.</p>
+<p>The GPU has such a line for triangles. It is called the <b>graphics pipeline</b>:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 250" role="img" aria-label="Six stations from left to right: vertex input, vertex shader, rasterizer, fragment shader, depth test, blending. The vertex shader and the fragment shader are your programs. The other four are fixed machines with settings.">
+  <rect class="gpu" x="6" y="36" width="112" height="66" rx="6"/><text class="title" x="62" y="60" text-anchor="middle">Vertex input</text><text class="small" x="62" y="80" text-anchor="middle">reads the points</text>
+  <rect class="node" x="137" y="36" width="112" height="66" rx="6"/><text class="title" x="193" y="60" text-anchor="middle">Vertex shader</text><text class="small" x="193" y="80" text-anchor="middle">moves them</text>
+  <rect class="gpu" x="268" y="36" width="112" height="66" rx="6"/><text class="title" x="324" y="60" text-anchor="middle">Rasterizer</text><text class="small" x="324" y="80" text-anchor="middle">finds the pixels</text>
+  <rect class="node" x="399" y="36" width="118" height="66" rx="6"/><text class="title" x="458" y="60" text-anchor="middle">Fragment shader</text><text class="small" x="458" y="80" text-anchor="middle">finds the color</text>
+  <rect class="gpu" x="536" y="36" width="112" height="66" rx="6"/><text class="title" x="592" y="60" text-anchor="middle">Depth test</text><text class="small" x="592" y="80" text-anchor="middle">is it hidden?</text>
+  <rect class="gpu" x="667" y="36" width="107" height="66" rx="6"/><text class="title" x="720" y="60" text-anchor="middle">Blending</text><text class="small" x="720" y="80" text-anchor="middle">replace or mix?</text>
+  <path class="arrow" d="M118 69 H130 M249 69 H261 M380 69 H392 M517 69 H529 M648 69 H660"/>
+  <path class="head" d="M137 69 l-8 -4 v8z M268 69 l-8 -4 v8z M399 69 l-8 -4 v8z M536 69 l-8 -4 v8z M667 69 l-8 -4 v8z"/>
+  <text class="small" x="62" y="24" text-anchor="middle">a setting</text><text class="small" x="193" y="24" text-anchor="middle">your program</text><text class="small" x="324" y="24" text-anchor="middle">a setting</text><text class="small" x="458" y="24" text-anchor="middle">your program</text><text class="small" x="592" y="24" text-anchor="middle">a setting</text><text class="small" x="720" y="24" text-anchor="middle">a setting</text>
+  <g fill="var(--ink)"><circle cx="36" cy="190" r="4"/><circle cx="62" cy="140" r="4"/><circle cx="92" cy="178" r="4"/></g><text class="small" x="62" y="226" text-anchor="middle">3 points</text>
+  <path d="M160 200 L190 134 L230 186 Z" fill="none" stroke="var(--accent)" stroke-width="2"/><text class="small" x="193" y="226" text-anchor="middle">on their place</text>
+  <g fill="var(--accent-soft)" stroke="var(--accent)"><path d="M314 134 h14 v14 h-14z M300 148 h14 v14 h-14z M314 148 h14 v14 h-14z M328 148 h14 v14 h-14z M300 162 h14 v14 h-14z M314 162 h14 v14 h-14z M328 162 h14 v14 h-14z M342 162 h14 v14 h-14z M286 176 h14 v14 h-14z M300 176 h14 v14 h-14z M314 176 h14 v14 h-14z M328 176 h14 v14 h-14z M342 176 h14 v14 h-14z M356 176 h14 v14 h-14z"/></g><text class="small" x="324" y="226" text-anchor="middle">14 pixels</text>
+  <g fill="var(--accent)" stroke="var(--surface)"><path d="M448 134 h14 v14 h-14z M434 148 h14 v14 h-14z M448 148 h14 v14 h-14z M462 148 h14 v14 h-14z M434 162 h14 v14 h-14z M448 162 h14 v14 h-14z M462 162 h14 v14 h-14z M476 162 h14 v14 h-14z M420 176 h14 v14 h-14z M434 176 h14 v14 h-14z M448 176 h14 v14 h-14z M462 176 h14 v14 h-14z M476 176 h14 v14 h-14z M490 176 h14 v14 h-14z"/></g><text class="small" x="458" y="226" text-anchor="middle">14 colors</text>
+  <g fill="var(--accent)" stroke="var(--surface)"><path d="M582 134 h14 v14 h-14z M568 148 h14 v14 h-14z M582 148 h14 v14 h-14z M568 162 h14 v14 h-14z M582 162 h14 v14 h-14z M554 176 h14 v14 h-14z M568 176 h14 v14 h-14z M582 176 h14 v14 h-14z"/></g><rect class="wait" x="597" y="130" width="38" height="62"/><text class="small" x="592" y="226" text-anchor="middle">6 are behind a wall</text>
+  <rect class="gpu" x="680" y="130" width="80" height="62"/><g fill="var(--accent)" stroke="var(--surface)"><path d="M712 134 h14 v14 h-14z M698 148 h14 v14 h-14z M712 148 h14 v14 h-14z M698 162 h14 v14 h-14z M712 162 h14 v14 h-14z M684 176 h14 v14 h-14z M698 176 h14 v14 h-14z M712 176 h14 v14 h-14z"/></g><text class="small" x="720" y="226" text-anchor="middle">8 reach the image</text>
+</svg>
+</div>
+<figcaption>One small triangle on its way. The vertex shader runs 3 times for it, the fragment shader up to 14 times. (Rarely used stations are left out, such as those for tessellation.)</figcaption>
+</figure>
+<p>Two of the stations are <b>programs that you write</b>, the shaders. The other four are <b>machines built into the GPU</b>. You can't write a program for them, but you can set their switches:</p>
+<div class="table"><table>
+  <tr><th>Station</th><th>Its question</th><th>What you decide</th></tr>
+  <tr><td>1. Vertex input</td><td>What do the bytes of a vertex mean?</td><td>where the position is, where the texture coordinate, how long a vertex is (chapter 18)</td></tr>
+  <tr><td>2. Vertex shader</td><td>Where on the screen is this point?</td><td>your program: it runs once per vertex (chapter 16)</td></tr>
+  <tr><td>3. Rasterizer</td><td>Which pixels does the triangle cover?</td><td>are triangles drawn that show us their back? filled, or only their edges?</td></tr>
+  <tr><td>4. Fragment shader</td><td>What color does this pixel get?</td><td>your program: it runs for every covered pixel (chapter 20)</td></tr>
+  <tr><td>5. Depth test</td><td>Is something nearer already there?</td><td>test or not, which comparison, and is the new depth written down?</td></tr>
+  <tr><td>6. Blending</td><td>What becomes of the old color?</td><td>replace it, mix with it, add to it, multiply it</td></tr>
+</table></div>
+<p>A <b>fragment</b> is a pixel's worth of a triangle: a candidate that may still lose. Two triangles that lie behind each other give two fragments for the same pixel, and only one of them is seen.
+DirectX and Metal use other words for some of it: a fragment shader is a <i>pixel shader</i> in DirectX.</p>
+<p>Two of the stations are worth a closer look, because most surprises come from them.</p>
+
+<h3 id="depth">Station 5: the depth test</h3>
+<p>Next to the color, the image has a depth for every pixel: how far away is the nearest surface so far? 0 is right in front of the camera, 1 is as far as it can see. At first there is 1 everywhere. The <b>depth test</b> compares each new fragment with it, and drops the one that is farther away. Now three things are drawn
+that cover the same pixel, in this order:</p>
+<div class="table"><table>
+  <tr><th>Drawn</th><th>Its depth</th><th>In the image before</th><th>Nearer?</th><th>In the image after</th></tr>
+  <tr><td>the hill</td><td>0.9</td><td>1.0, nothing</td><td>yes</td><td>0.9, the hill's color</td></tr>
+  <tr><td>a crate</td><td>0.4</td><td>0.9, hill</td><td>yes</td><td>0.4, the crate's color</td></tr>
+  <tr><td>a tree</td><td>0.7</td><td>0.4, crate</td><td>no</td><td>0.4, the crate's color</td></tr>
+</table></div>
+<p>The crate is in front, whatever the order. That is the beauty of it: nobody has to sort the objects. But look at the hill. Its color was computed, and then painted over. If the crate had come first, this work would not have been needed:
+the GPU does the test <i>before</i> the fragment shader whenever it can, and a fragment that has lost already isn't computed at all. This is why drawing from near to far is faster, although the picture is the same.</p>
+
+<h3 id="blending">Station 6: blending</h3>
+<p>What becomes of the old color? <b>Blending</b> decides it. For a solid object, the new color replaces the old one. For a colored window pane, both have to be seen. The <b>alpha</b> of the new color says how much it covers. With alpha 0.25 the pane covers a quarter:</p>
+<div class="table"><table>
+  <tr><th></th><th>Red</th><th>Green</th><th>Blue</th><th>Share</th></tr>
+  <tr><td>the pane (new)</td><td>0.2</td><td>0.4</td><td>1.0</td><td>0.25</td></tr>
+  <tr><td>the wall behind it (old)</td><td>1.0</td><td>0.8</td><td>0.6</td><td>0.75</td></tr>
+  <tr><td>what we see</td><td>0.80</td><td>0.70</td><td>0.70</td><td></td></tr>
+</table></div>
+<p>For red: 0.2 × 0.25 + 1.0 × 0.75 = 0.80. The wall has turned a little blue. Here the order does matter, because the wall must be there before something can be mixed with it (chapter 2).</p>
+
+<h3 id="object">Decide early what can be decided early</h3>
+<p>Back to the factory. Suppose it builds small red cars and large blue vans. Rebuilding the whole line between two vehicles would be madness. So there are two lines, each set up once, in advance. Changing from cars to vans now means:
+walk over to the other line.</p>
+<p>The modern APIs work in the same way. The shaders and all the switches of the stations are put into one object, the <b>pipeline object</b>, usually just called a <b>pipeline</b>. The driver compiles it once, ahead of time. Later, going from
+opaque walls to transparent glass is a single command: "use that other pipeline now". Nothing has to be compiled in the middle of a frame.</p>
+<p>So the word has two meanings, and the books don't always say which one they mean: the <i>way</i> a triangle goes through the GPU, and the <i>object</i> with the settings for it.</p>
+<div class="table"><table>
+  <tr><th>Fixed in the pipeline</th><th>Given while recording</th></tr>
+  <tr><td>both shaders</td><td>the vertex and index buffers</td></tr>
+  <tr><td>what a vertex looks like</td><td>the textures and other resources (chapter 8)</td></tr>
+  <tr><td>which side of a triangle is drawn</td><td>the draw constants (chapter 6)</td></tr>
+  <tr><td>depth test and blending</td><td>the size of the picture</td></tr>
+  <tr><td>the formats of the images it draws into</td><td>the images themselves (chapter 10)</td></tr>
+</table></div>
+<p>The left side changes the machine code, the right side only the data that it works on. That is the rule behind the table.</p>
+<p>There is a second, much simpler kind. A <b>compute pipeline</b> contains only a compute
+shader, a program that is started in groups and writes into buffers or textures (chapter 25). It has no triangles, so nearly all of
+the settings fall away.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="pipelines">A pipeline is described, then made</h3>
+<p>The G-buffer prepass draws every opaque mesh once to find out what each pixel shows: its direction, roughness, motion and
+distance (chapter 2). This is the part of its pipeline that isn't about shaders and bindings:</p>
+<pre data-source="src/Renderer/GBuffer.cpp">desc.RenderState.RasterState.CullMode = RHI::RasterCullMode::None;
+desc.RenderState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
+
+RHI::FramebufferInfo info;
+info.ColorFormats = { NormalRoughnessFormat, MotionFormat };
+info.DepthFormat = m_DepthFormat;
+RHI::GraphicsPipelineHandle pipeline = RHI::GetDevice()-&gt;CreateGraphicsPipeline(desc, info);</pre>
+<p>Draw both sides of each triangle. Keep a pixel if it is at least as near as what is there. The second part,
+<code>FramebufferInfo</code>, says what kind of images the pipeline will draw into. The images themselves aren't known yet, and they
+change with the window's size. Only their formats matter, because the machine code that writes a pixel is different for 8-bit colors and
+for 16-bit floats.</p>
+<p>Everything that isn't mentioned has a default: test the depth, write the depth, don't blend.</p>
+
+<h3 id="same-crate">One crate, four pipelines</h3>
+<p>The same crate goes through several pipelines in every frame, one for each pass that draws it. The vertices are the same. The settings aren't:</p>
+<div class="table"><table>
+  <tr><th>Pass</th><th>Fragment shader</th><th>Depth test</th><th>Writes the depth?</th><th>Special</th></tr>
+  <tr><td>Shadow map</td><td>empty</td><td>nearer or equal</td><td>yes</td><td>pushed back a little (<i>depth bias</i>, chapter 22)</td></tr>
+  <tr><td>G-buffer prepass</td><td>direction, roughness, motion</td><td>nearer or equal</td><td>yes</td><td>two color targets</td></tr>
+  <tr><td>Scene</td><td>all the light</td><td>exactly equal</td><td>no</td><td></td></tr>
+  <tr><td>Outline, when it is selected in the editor</td><td>one color</td><td colspan="3">belongs to the editor's own pass (chapter 39)</td></tr>
+</table></div>
+<p>Look at the third row. The scene's fragment shader is the most expensive of all, because it computes the light. It should run only once for each pixel, for the surface that is really seen. The prepass has
+already found out which one that is, and left its depth in the image. So the scene pass asks for exactly that depth, and doesn't write it again:</p>
+<pre data-source="src/Renderer/ScenePass.cpp">meshState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::Equal;
+meshState.DepthStencilState.DepthWriteEnable = false;</pre>
+<p>In the example with the hill, the crate and the tree, only the crate would now pay for its light.</p>
+
+<h3 id="marks">Tire marks: multiply instead of cover</h3>
+<p>Blending can do more than mix. A tire mark makes the road darker, but it has no color of its own. So its pipeline multiplies what is already there:</p>
+<pre data-source="src/Renderer/Trails.cpp">state.DepthStencilState.DepthWriteEnable = false;
+state.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
+// Multiplied: the scene's color times the shader's (1 where there's no mark). The scene's alpha stays
+RHI::BlendState::RenderTarget&amp; blend = state.BlendState.Targets[0];
+blend.BlendEnable = true;
+blend.SrcBlend = RHI::BlendFactor::Zero;
+blend.DestBlend = RHI::BlendFactor::SrcColor;</pre>
+<p><code>Src</code> is the source, the new color from the shader. <code>Dest</code> is the destination, the color in the image. In words: take the new color zero times, and the old one as many times as the new color says. Where the shader returns
+0.5, the road becomes half as bright. Where it returns 1, nothing changes. And the mark is still tested against the depth, so it disappears behind a wall, but it doesn't write its own depth, because it is only a layer of dirt.</p>
+
+<h3 id="variants">Every option doubles the number</h3>
+<p>A different setting means a different pipeline. The prepass alone has seven, all made when the renderer starts:</p>
+<pre data-source="src/Renderer/GBuffer.cpp">m_StaticPipeline = CreatePipeline("GBufferPrepass_Static", false);
+m_SkinnedPipeline = CreatePipeline("GBufferPrepass_Anim", true);
+m_StaticCutoutPipeline = CreatePipeline("GBufferPrepass_Cutout_Static", false);
+m_SkinnedCutoutPipeline = CreatePipeline("GBufferPrepass_Cutout_Anim", true);
+m_TerrainPipeline = CreatePipeline("GBufferPrepass_Terrain", false);</pre>
+<p>The other two are for instanced copies. Such combinations multiply fast: two kinds of meshes, with and without holes in the material,
+is already four. Whoever adds another yes-or-no option doubles the number. This is why some choices are left as an <code>if</code> in
+the shader instead.</p>
+
+<h3 id="vulkan">What Vulkan makes of it</h3>
+<p>Vulkan wants to know everything, with nothing left out. The backend fills in one structure for each station, and then hands all of them over together. In this list you can walk along the assembly line once more:</p>
+<pre data-source="src/RHI/Vulkan/VulkanPipeline.cpp">info.pStages = stages.data();
+info.pVertexInputState = &amp;vertexInput;
+info.pInputAssemblyState = &amp;inputAssembly;
+info.pViewportState = &amp;viewport;
+info.pRasterizationState = &amp;rasterization;
+info.pMultisampleState = &amp;multisample;
+info.pDepthStencilState = &amp;depthStencil;
+info.pColorBlendState = &amp;blend;
+info.pDynamicState = &amp;dynamic;
+info.layout = m_Layout.Layout;
+info.renderPass = renderPass;</pre>
+<p><code>pStages</code> are the two shaders, <code>pVertexInputState</code> is the first station, <code>pRasterizationState</code> the third, and so on. The first triangle in the Vulkan Tutorial takes about 900 lines, and many of them only fill in such structures. In an
+engine this has to be written once.</p>
+<p>The last line needs a render pass. But the pipeline is made long before any pass begins. Which one should it be? Vulkan accepts any that is <b>compatible</b>: with the same formats. What the pass loads and stores doesn't matter. So the backend
+makes a render pass from the formats alone, only for this purpose.</p>
+<p>A few things can stay open even in a Vulkan pipeline. They are called <i>dynamic state</i>. In our backend the size of the picture is
+always one of them, otherwise every resize of the window would need all pipelines again:</p>
+<pre data-source="src/RHI/Vulkan/VulkanPipeline.cpp">std::vector&lt;VkDynamicState&gt; dynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };</pre>
+
+<h3 id="late">When a pipeline can't be made in advance</h3>
+<p>Not all pipelines can be made at the start. A full-screen pass such as bloom learns only when it is first drawn which format its target
+has. Then it looks through the pipelines it has made so far, and makes a new one if none fits:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">for (const auto&amp; [formats, pipeline] : m_Pipelines)
+{
+	if (formats.first == colorFormat &amp;&amp; formats.second == depthFormat)
+	{
+		return pipeline.Get();
+	}
+}</pre>
+<p>This is a compromise. The code is simple and nothing unused is compiled, but the first frame with such a pass takes longer.</p>
+<p>The shadows have a similar problem. How far a shadow is pushed back is a setting of the rasterizer, so it is a part of the pipeline. In the editor it is also a slider. Whoever drags it asks for a new value in nearly every
+frame, and each value needs its own pipeline. So the engine keeps only the last four and throws the older ones away:</p>
+<pre data-source="src/Renderer/Shadows.cpp">constexpr size_t Kept = 4;
+if (m_Pipelines.size() &gt;= Kept)
+{
+	m_Pipelines.erase(m_Pipelines.begin());
+}</pre>
+
+<h3 id="cache">The pipeline cache: compile once per computer</h3>
+<p>Compiling is slow, and the result is the same at every start of the program: same shader, same GPU, same driver. So it is worth
+keeping on the disk.</p>
+<p>On Vulkan the engine leaves this to the GPU's driver, which has a cache of its own. On WebGPU it does the work itself. Dawn, the library behind our WebGPU
+backend, asks the engine two questions: "do you have something for this key?" and "please keep this for that key". The key contains
+everything the result depends on: the shader, the pipeline's state, the GPU, its driver and Dawn's version. After a driver update the
+keys are different, so an old result is never used by mistake. It just isn't found.</p>
+<p>The effect, measured with the editor and Outpost's base, from the start of the program until it closes after one second of frames
+(from the RHI plan, WebGPU on Direct3D 12):</p>
+<div class="table"><table>
+  <tr><th>Start</th><th>Time</th></tr>
+  <tr><td>with an empty cache</td><td>12.4 s</td></tr>
+  <tr><td>the second start</td><td>6.1 s</td></tr>
+  <tr><td>the third start</td><td>5.3 s</td></tr>
+</table></div>
+<p>Half of the first start was spent on compiling.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>The object</th><th>What is not in it</th><th>Kept between runs</th></tr>
+  <tr><th>Vulkan</th><td><code>VkPipeline</code></td><td>what is named as dynamic state; newer versions allow more and more</td><td><code>VkPipelineCache</code> (we don't use it), the driver's own cache</td></tr>
+  <tr><th>WebGPU</th><td><code>GPURenderPipeline</code></td><td>viewport, scissor, blend constant, stencil reference</td><td>up to the implementation; in Dawn, by callbacks</td></tr>
+  <tr><th>DirectX 12</th><td>pipeline state object (PSO)</td><td>viewport, scissor, blend factor, stencil reference</td><td>not covered here</td></tr>
+  <tr><th>Metal</th><td><code>MTLRenderPipelineState</code></td><td>the depth test, which is an object of its own, and which side is drawn</td><td><code>MTLBinaryArchive</code></td></tr>
+</table></div>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p>Apple's documentation gives the same advice as this chapter: make pipelines at a time that isn't critical, such as the start of the app,
+because the driver may need time for each. WebGPU can also make a pipeline in the background
+(<code>createRenderPipelineAsync</code>) and tell the program when it is ready. Our engine doesn't use that. It waits.</p>
+<p>OpenGL has no such object. Each setting is a call of its own and stays in force until someone changes it. The driver has to find out at the draw which combination of settings it got, and may have to compile right there. Vulkan has an
+extension that goes back in this direction, for programs that can't know their combinations in advance: with <i>shader objects</i> the shaders and the settings are given one by one again, without a pipeline.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The game stutters when something new appears</b>
+<p>The first explosion, the first enemy with a shield, the first look into the next room, and each time the game stands still for a moment. The second time everything is smooth. That is a pipeline being compiled in the middle of a frame.
+Make the pipelines while the level is loading, and test with an empty cache: on the developer's computer everything was compiled long ago.</p></div>
+<div class="box warn"><b>Equal, but not quite</b>
+<p>The scene pass draws only where its depth is <i>exactly</i> the one of the prepass. Both shaders compute the position with the same formula. But a compiler may calculate a formula in another order when that is faster, and then the last digit is different. The surface
+would get holes that flicker. So both shaders share one source file for this part, and one word forbids the compiler such tricks:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Static.glslh">invariant gl_Position;</pre></div>
+<div class="box warn"><b>The pipeline doesn't fit the pass</b>
+<p>A pipeline for one color format is used in a pass with another. Vulkan's validation layer reports it as an incompatible render pass. Without the layer you get wrong colors, or nothing. This happens easily when somebody changes the format of an image and forgets
+one of the pipelines that draw into it. So it is best to write a format down in one place, and let the image, the pass and the pipeline all take it from there.</p></div>
+<div class="box warn"><b>Half a file in the cache</b>
+<p>The program can be closed while it is saving a compiled pipeline. The file would then have the right name and only half of its contents.
+So the engine writes it under a temporary name first and renames it when it is complete. Each file also has a checksum, a number computed
+from its contents. If that doesn't fit, the file counts as missing, and the pipeline is compiled again.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>The author's comment</b>
+<p>A place kept for the author's comment. One idea: the first triangle in Vulkan, and how many lines it took.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A pixel's depth is 1.0. Three triangles cover it, in this order: a red one at 0.7, a green one at 0.3, a blue one at 0.5. The comparison is "nearer or equal", and the depth is written. Which color is seen? How
+    many fragments pass the test? How many would it be from near to far?</li>
+  <li>A pane with the color (1.0, 0.0, 0.0) and alpha 0.5 is drawn over a white wall (1.0, 1.0, 1.0). What do we see? And what if a second pane of the same kind is drawn over that?</li>
+  <li>Mesh shaders come in a static and a skinned form, with and without holes in the material. Someone wants to add "with and without
+    snow" as separate pipelines. How many are there then? What else could be done?</li>
+  <li>Which of these need another pipeline: (a) another texture, (b) drawing the crate only with its edges, (c) a larger window, (d) an image with another color format, (e) the same crate at another place?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Green. Two pass: red (0.7 against 1.0) and green (0.3 against 0.7). Blue loses with 0.5 against 0.3. From near to far only green passes, so only one color has to be computed.</li>
+  <li>(1.0, 0.5, 0.5), a light red. After the second pane (1.0, 0.25, 0.25): each pane takes away half of the green and the blue that is left.</li>
+  <li>2 × 2 × 2 = 8 instead of 4. The snow could be a number in the draw constants or the material, and an <code>if</code> in the
+    shader.</li>
+  <li>(b) and (d). A texture is a binding, the size of the window is dynamic state, and the place is a matrix in the draw constants.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://learnopengl.com/Getting-started/Hello-Triangle">Hello Triangle</a> (Joey de Vries, LearnOpenGL): the stations of the pipeline, with a first triangle.</li>
+  <li><a href="https://fgiesen.wordpress.com/2011/07/09/a-trip-through-the-graphics-pipeline-2011-index/">A trip through the Graphics Pipeline 2011</a> (Fabian Giesen): thirteen parts on how GPUs really build these stations. Not for beginners, says the author.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/pipelines.html">Vulkan Specification: Pipelines</a> (Khronos): graphics and compute pipelines, dynamic state, the pipeline cache.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/renderpass.html">Vulkan Specification: Render Pass</a> (Khronos): when two render passes are compatible.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/pipeline_cache/README.html">Vulkan Samples: Pipeline cache</a> (Khronos): why pipelines made during the game cause long frames.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/extensions/shader_object/README.html">Vulkan Samples: Shader Object</a> (Khronos): shaders and settings without pipelines.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12">Managing Graphics Pipeline State in Direct3D 12</a> (Microsoft): what is in a pipeline state object and what isn't.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlrenderpipelinedescriptor">MTLRenderPipelineDescriptor</a>, <a href="https://developer.apple.com/documentation/metal/mtldepthstencilstate">MTLDepthStencilState</a> and <a href="https://developer.apple.com/documentation/metal/mtlbinaryarchive">MTLBinaryArchive</a> (Apple): Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C), and <a href="https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/createRenderPipelineAsync">createRenderPipelineAsync()</a> (MDN): pipelines made in the background.</li>
+</ul>
+<p class="meta">Opened and checked on December 27, 2026 (the pages on pipelines, the pipeline cache, Direct3D 12 and MTLBinaryArchive on December 25).</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>
