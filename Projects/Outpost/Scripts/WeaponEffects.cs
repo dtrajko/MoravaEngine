@@ -70,6 +70,11 @@ namespace Outpost
                 main = this;
             Assets.PreloadTexture(ConcreteHole); // (the first shot doesn't wait for its bullet hole)
             Assets.PreloadTexture(MetalHole);
+            Audio.Preload(ConcreteSound, ConcreteVariants); // (nor for a sound)
+            Audio.Preload(MetalSound, MetalVariants);
+            Audio.Preload(DirtSound, DirtVariants);
+            Audio.Preload(FleshSound, FleshVariants);
+            Audio.Preload(GlassSound);
             muzzleFlash = MuzzleFlash?.GetComponent<ParticleEmitter>();
             muzzleFlashView = MuzzleFlashView?.GetComponent<ParticleEmitter>();
             muzzleSmoke = MuzzleSmoke?.GetComponent<ParticleEmitter>();

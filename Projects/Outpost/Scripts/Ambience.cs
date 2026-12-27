@@ -59,6 +59,8 @@ namespace Outpost
             crickets = Crickets?.GetComponent<AudioSource>();
             farHum = FarHum?.GetComponent<AudioSource>();
             birds = (ByNight ? OwlClips : BirdClips).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (string bird in birds)
+                Audio.Preload(bird);
             nextBird = BirdEvery * 0.5f;
         }
 

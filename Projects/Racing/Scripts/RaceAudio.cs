@@ -146,6 +146,13 @@ namespace Racing
         {
             on = EngineBank.Parse(EngineLoopsOn, EngineOnA, EngineOnB, nameof(EngineLoopsOn));
             off = EngineBank.Parse(EngineLoopsOff, EngineOffA, EngineOffB, nameof(EngineLoopsOff));
+            // All of them ahead: each was read from the disk when it was first heard, up to 20 ms in the middle of the race
+            foreach (string loop in on.Files)
+                Audio.Preload(loop);
+            foreach (string loop in off.Files)
+                Audio.Preload(loop);
+            foreach (string clip in new[] { LightRed, LightYellow, LightGreen, ShiftClick, Checkpoint, CheckpointFaster, Finish })
+                Audio.Preload(clip);
             tires = Start(TireSound);
             wall = Start(WallSound);
         }

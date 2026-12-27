@@ -6544,7 +6544,6 @@ Entities:
       Fields:
         Area: {Entity: 60501}
         Width: {Float: 1.2}
-        OpenAngle: {Float: -100}
   - ID: 60501
     Name: Door_Barracks_South Area
     Parent: 60000
@@ -6632,7 +6631,6 @@ Entities:
         Area: {Entity: 60506}
         Width: {Float: 2}
         Partner: {Entity: 60505}
-        OpenAngle: {Float: -100}
   - ID: 60505
     Name: Door_Warehouse_West_B
     Parent: 60000
@@ -6708,7 +6706,6 @@ Entities:
       Fields:
         Area: {Entity: 60508}
         Width: {Float: 1}
-        OpenAngle: {Float: -100}
   - ID: 60508
     Name: Door_Warehouse_South Area
     Parent: 60000

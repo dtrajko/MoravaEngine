@@ -853,6 +853,7 @@ namespace Morava
 
         private protected float InnerAngleValue { get => Settings.InnerAngle; set { var s = Settings; s.InnerAngle = value; Settings = s; } }
         private protected float OuterAngleValue { get => Settings.OuterAngle; set { var s = Settings; s.OuterAngle = value; Settings = s; } }
+        private protected float SoftnessValue { get => Settings.Softness; set { var s = Settings; s.Softness = value; Settings = s; } }
     }
 
     /// <summary>A light shining every way from the entity (the Inspector's Point Light).</summary>
@@ -871,6 +872,12 @@ namespace Morava
 
         /// <summary>The cone's half angle in degrees where it fades to nothing (under 90).</summary>
         public float OuterAngle { get => OuterAngleValue; set => OuterAngleValue = value; }
+
+        /// <summary>
+        /// 0: fully lit within InnerAngle, then a fade to OuterAngle. Above: a flashlight's beam, brightest in the middle and
+        /// thinner all the way to OuterAngle, the faster the higher (1.5 to 3), without a border; InnerAngle isn't used.
+        /// </summary>
+        public float Softness { get => SoftnessValue; set => SoftnessValue = value; }
     }
 
     /// <summary>

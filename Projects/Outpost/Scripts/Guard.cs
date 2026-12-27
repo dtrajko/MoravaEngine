@@ -244,13 +244,6 @@ namespace Outpost
             long mark = System.Diagnostics.Stopwatch.GetTimestamp();
             Sense(dt);
             mark = Lap(0, mark);
-            if (StepBackFromDoor(dt))
-            {
-                if (aroundLeaf != null)
-                    Face(dt);
-                Animate();
-                return;
-            }
             React();
             if (InAlert)
             {
@@ -314,102 +307,17 @@ namespace Outpost
             Animate();
         }
 
-        // The doors its next meters go through open as it comes (a locked one: its path goes round already). One that opens
-        // toward it (the user, 2026-12-26: a door always opens the same way): from a little farther when it runs, and it
-        // slows down so that it gets there when the door is open; standing too close to open it, it steps back first
+        // The doors its next meters go through open as it comes (a locked one: its path goes round already)
         void OpenDoorsOnWay(float dt)
         {
-            if (agent.Speed != doorSpeed)
-                ownSpeed = agent.Speed; // (set by what it does now: a walk, a run)
             doorCheck -= dt;
-            if ((doorCheck > 0.0f && doorSpeed < 0.0f) || agent.IsControlled)
-                return;
-            NavPath? path = agent.HasPath ? agent.Path : null;
-            float ahead = 2.5f + MathF.Max(0.0f, ownSpeed - 1.5f) * 0.35f;
-            if (doorCheck <= 0.0f && path != null)
+            if (doorCheck <= 0.0f && agent.HasPath && !agent.IsControlled)
             {
                 doorCheck = 0.25f;
                 int before = CountOpenDoors();
-                Door.OpenAlong(WorldPosition, path, out Door? tooClose, ahead);
+                Door.OpenAlong(WorldPosition, agent.Path);
                 DoorsOpened += Math.Max(0, CountOpenDoors() - before);
-                if (tooClose != null)
-                {
-                    backFrom = tooClose;
-                    backSeconds = 0.0f;
-                    backGoal = agent.Destination;
-                    agent.IsControlled = true;
-                    return;
-                }
-                // An open leaf across its way: past the leaf's end first
-                if (Door.AroundLeaf(WorldPosition, path, 0.8f + ownSpeed * 0.25f, out Vector3 past))
-                {
-                    aroundLeaf = past;
-                    backSeconds = 0.0f;
-                    backGoal = agent.Destination;
-                    agent.IsControlled = true;
-                    return;
-                }
             }
-            float most = Door.SpeedFor(WorldPosition, path, ahead + 1.0f);
-            if (most < ownSpeed)
-                agent.Speed = doorSpeed = MathF.Max(most, 0.05f);
-            else if (doorSpeed >= 0.0f)
-            {
-                agent.Speed = ownSpeed;
-                doorSpeed = -1.0f;
-            }
-        }
-
-        float ownSpeed, doorSpeed = -1.0f; // its speed without a door to wait for; the slower one now (under 0: none)
-        Door? backFrom;                    // the door it steps back from to open it
-        Vector3? aroundLeaf;               // the end of an open leaf it walks round
-        float backSeconds;                 // seconds it has done so
-        Vector3 backGoal;                  // where it was going
-
-        /// <summary>Times it stepped back from a door to open it, walked round an open one (a test reads them).</summary>
-        public int DoorStepsBack { get; private set; }
-        public int LeavesRounded { get; private set; }
-
-        // Too close to a door that opens toward it: back, out of its swing (no room behind it: not for long, the door then
-        // pushes it aside); then the door opens and it goes on to where it was going. True while it does
-        bool StepBackFromDoor(float dt)
-        {
-            if (aroundLeaf is Vector3 past)
-            {
-                backSeconds += dt;
-                bool going = agent.IsControlled;
-                if (going && backSeconds < 2.0f && !WalkTo(past, 0.15f, dt, MathF.Max(ownSpeed, WalkSpeed)))
-                    return true;
-                aroundLeaf = null;
-                if (going)
-                {
-                    LeavesRounded++;
-                    agent.IsControlled = false;
-                    agent.SetDestination(backGoal);
-                }
-                return false;
-            }
-            if (backFrom == null)
-                return false;
-            backSeconds += dt;
-            bool here = backFrom.IsAlive && !backFrom.IsOpen && agent.IsControlled;
-            if (here && backSeconds < 1.5f && backFrom.InWay(WorldPosition))
-            {
-                Vector3 back = backFrom.OpenSide * WalkSpeed;
-                character.Move(new Vector3(back.X, Fall(dt), back.Z));
-                return true;
-            }
-            if (here)
-            {
-                Halt();
-                backFrom.SetOpen(true);
-                DoorsOpened++;
-                DoorStepsBack++;
-                agent.IsControlled = false;
-                agent.SetDestination(backGoal);
-            }
-            backFrom = null;
-            return false;
         }
 
         static int CountOpenDoors()
@@ -712,7 +620,7 @@ namespace Outpost
         }
 
         /// <summary>The character walked by the script (the agent handed it over): toward target, true once within reach.</summary>
-        bool WalkTo(Vector3 target, float reach, float dt, float most = 0.0f)
+        bool WalkTo(Vector3 target, float reach, float dt)
         {
             Vector2 offset = Flat(target - FeetPosition);
             float distance = offset.Length();
@@ -721,7 +629,7 @@ namespace Outpost
                 Halt();
                 return true;
             }
-            float speed = MathF.Min(most > 0.0f ? most : WalkSpeed, 0.5f + distance * (most > 0.0f ? 6.0f : 2.0f)); // slower as it gets there
+            float speed = MathF.Min(WalkSpeed, 0.5f + distance * 2.0f); // slower as it gets there
             Vector2 across = offset / distance * speed;
             character.Move(new Vector3(across.X, Fall(dt), across.Y));
             return false;

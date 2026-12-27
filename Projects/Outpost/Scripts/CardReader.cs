@@ -47,6 +47,8 @@ namespace Outpost
 
         protected override void OnCreate()
         {
+            Audio.Preload(AcceptSound);
+            Audio.Preload(DeniedSound);
             key = Key as Pickup;
             if (key == null)
                 Log.Warn($"{Name}: its Key is no Pickup: the door can't be unlocked");

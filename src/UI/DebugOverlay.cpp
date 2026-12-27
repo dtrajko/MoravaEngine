@@ -236,7 +236,7 @@ namespace
 			AddHeader(rows, "Lights");
 			AddRow(rows, "Direct light", !l.Sun ? "none" : !l.SunOn ? "off" :
 				Format("on, %.2f, %s", l.SunIntensity, l.SunShadows ? "shadows" : "no shadows"), l.Sun ? TextColor : DimColor);
-			auto count = [](uint32_t all, uint32_t on, uint32_t shadowed, uint32_t maxShadowed)
+			auto count = [](uint32_t all, uint32_t on, uint32_t shadowed, uint32_t seen, uint32_t drawn)
 			{
 				std::string text = Format("%u", all);
 				if (on != all)
@@ -245,11 +245,11 @@ namespace
 				}
 				if (shadowed > 0)
 				{
-					text += shadowed > maxShadowed ? Format(", %u with shadows (the nearest %u drawn)", shadowed, maxShadowed) : Format(", %u with shadows", shadowed);
+					text += Format(", %u with shadows (%u seen, %u drawn)", shadowed, seen, drawn);
 				}
 				return text;
 			};
-			std::string point = count(l.Point, l.PointOn, l.PointShadowed, l.MaxPointShadowed);
+			std::string point = count(l.Point, l.PointOn, l.PointShadowed, l.PointShadowsSeen, l.PointShadowsDrawn);
 			if (l.Flashes > 0)
 			{
 				point += Format(" + %u %s", l.Flashes, l.Flashes == 1 ? "flash" : "flashes");
@@ -260,7 +260,7 @@ namespace
 				point += Format(" (only %u drawn)", l.MaxPoint);
 			}
 			AddRow(rows, "Point lights", point, pointOver ? WarningColor : TextColor);
-			std::string spot = count(l.Spot, l.SpotOn, l.SpotShadowed, l.MaxSpotShadowed);
+			std::string spot = count(l.Spot, l.SpotOn, l.SpotShadowed, l.SpotShadowsSeen, l.SpotShadowsDrawn);
 			const bool spotOver = l.SpotOn > l.MaxSpot;
 			if (spotOver)
 			{

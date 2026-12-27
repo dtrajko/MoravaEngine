@@ -33,6 +33,7 @@ namespace Sample
         {
             start = Translation;
             motor = GetComponent<AudioSource>();
+            Audio.Preload(StopSound);
         }
 
         protected override void OnFixedUpdate(float dt)

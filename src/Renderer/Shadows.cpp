@@ -101,6 +101,23 @@ void ComputeShadowCascades(const glm::vec3& cameraPosition, const glm::vec3& cam
 	}
 }
 
+void GetSpotLightBounds(const glm::vec3& position, const glm::vec3& direction, float outerAngle, float range, glm::vec3& boundsMin, glm::vec3& boundsMax)
+{
+	const glm::vec3 forward = glm::normalize(direction);
+	const float half = glm::radians(glm::clamp(outerAngle, 0.0f, 180.0f));
+	// The farthest the cone reaches along an axis: its direction nearest to the axis (the axis itself when it is inside)
+	const auto reach = [&](float cosine)
+	{
+		const float angle = std::acos(glm::clamp(cosine, -1.0f, 1.0f));
+		return angle <= half ? 1.0f : std::max(0.0f, std::cos(angle - half));
+	};
+	for (int axis = 0; axis < 3; axis++)
+	{
+		boundsMin[axis] = position[axis] - range * reach(-forward[axis]);
+		boundsMax[axis] = position[axis] + range * reach(forward[axis]);
+	}
+}
+
 float GetLocalShadowNearPlane(float range)
 {
 	return std::max(range * 0.005f, 0.01f);

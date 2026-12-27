@@ -467,6 +467,7 @@ struct LocalShadowSlots
 	std::array<int, MaxShadowedPointLights> PointLight = {};
 	std::array<glm::mat4, MaxShadowedSpotLights> SpotViewProjection = {};
 	std::array<std::array<glm::mat4, 6>, MaxShadowedPointLights> PointFaceViewProjection = {};
+	uint32_t SpotsSeen = 0, PointsSeen = 0; // of the lights that cast shadows, those whose light can be seen this frame
 	uint32_t ModelsDrawn = 0; // over all local light passes, this frame
 };
 static LocalShadowSlots s_LocalShadowSlots;
@@ -474,16 +475,33 @@ static LocalShadowSlots s_LocalShadowSlots;
 static void GetFrustumPlanes(const glm::mat4& viewProjection, glm::vec4 planes[6]); // (below)
 static bool IsBoxOutsideFrustum(const glm::vec4 planes[6], const glm::vec3& center, const glm::vec3& half);
 
-// Which of the lights get the most shadow slots: those whose light reaches into the view first, the nearest of them
-// first (how far the camera is from the light's sphere: 0 inside it), then the others, nearest first. A light that had a
-// slot last frame counts as a third nearer, so two lights about as near don't take it in turns (a shadow that comes and
-// goes each frame). Returns the lights' indices, at most maxSlots.
+// The box around what a light can reach
+static void GetLightBounds(const SpotLight& light, glm::vec3& boundsMin, glm::vec3& boundsMax)
+{
+	GetSpotLightBounds(light.Position, light.GetDirection(), light.OuterAngle, light.Range, boundsMin, boundsMax);
+}
+
+static void GetLightBounds(const PointLight& light, glm::vec3& boundsMin, glm::vec3& boundsMax)
+{
+	boundsMin = light.Position + (light.Bounded ? glm::max(light.BoundsMin, glm::vec3(-light.Range)) : glm::vec3(-light.Range));
+	boundsMax = light.Position + (light.Bounded ? glm::min(light.BoundsMax, glm::vec3(light.Range)) : glm::vec3(light.Range));
+}
+
+// Which of the lights get the most shadow slots. First those whose light can be seen: the box around what it reaches is in
+// view and, as far as the occlusion culling knows (last frame's), not hidden behind walls. The nearest of them first: how
+// far the camera is from that box (0 inside it), and a little by how far the light itself is, so of several that reach the
+// camera the nearest light wins. Then the others, for what sees them besides the camera (the water's reflection, the
+// probes), while fewer than maxUnseen slots are taken. A light that had a slot last frame counts as a third nearer, so two
+// lights about as near don't take it in turns (a shadow that comes and goes each frame). Returns the lights' indices, at
+// most maxSlots; seen: how many of the lights that cast shadows can be seen.
 template<typename Light>
 static std::vector<int> PickShadowedLights(const std::vector<Light>& lights, const glm::vec3& camera, const glm::vec4 planes[6],
-	const int* previous, uint32_t previousCount, uint32_t maxSlots)
+	const int* previous, uint32_t previousCount, uint32_t maxSlots, uint32_t maxUnseen, uint32_t& seen)
 {
 	struct Candidate { float Score; int Index; };
+	constexpr float unseen = 1.0e6f; // added to the score: after every light seen
 	std::vector<Candidate> candidates;
+	seen = 0;
 	for (int i = 0; i < (int)lights.size(); i++)
 	{
 		const Light& light = lights[i];
@@ -491,17 +509,25 @@ static std::vector<int> PickShadowedLights(const std::vector<Light>& lights, con
 		{
 			continue;
 		}
-		float score = std::max(0.0f, glm::length(light.Position - camera) - light.Range);
+		glm::vec3 boundsMin, boundsMax;
+		GetLightBounds(light, boundsMin, boundsMax);
+		float score = glm::length(glm::clamp(camera, boundsMin, boundsMax) - camera) + 0.1f * glm::length(light.Position - camera);
 		if (std::find(previous, previous + previousCount, i) != previous + previousCount)
 		{
 			score *= 0.67f;
 		}
-		if (IsBoxOutsideFrustum(planes, light.Position, glm::vec3(light.Range)))
+		if (IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f) ||
+			s_OcclusionCulling.IsHidden(glm::mat4(1.0f), AABB(boundsMin, boundsMax)))
 		{
-			score += 1.0e6f; // after every light in view
+			score += unseen;
+		}
+		else
+		{
+			seen++;
 		}
 		candidates.push_back({ score, i });
 	}
+	maxSlots = std::min(maxSlots, std::max(seen, maxUnseen));
 	const size_t count = std::min<size_t>(candidates.size(), maxSlots);
 	std::partial_sort(candidates.begin(), candidates.begin() + count, candidates.end(),
 		[](const Candidate& a, const Candidate& b) { return a.Score < b.Score || (a.Score == b.Score && a.Index < b.Index); });
@@ -518,12 +544,14 @@ static void AssignLocalShadowSlots(const glm::vec3& camera, const glm::mat4& vie
 	LocalShadowSlots& slots = s_LocalShadowSlots;
 	glm::vec4 planes[6];
 	GetFrustumPlanes(viewProjection, planes);
-	// (the quality tier's number of them: Medium 2, Low 1)
-	const uint32_t wanted = s_RenderSettings.ShadowedLocalLights;
+	// (the quality tier's number of them; of the spot lights' slots half at most for the ones that aren't seen: each costs a pass)
+	const uint32_t maxSpots = std::min(s_RenderSettings.ShadowedSpotLights, s_SpotShadowMaps.GetLayerCount());
+	const uint32_t maxPoints = std::min(s_RenderSettings.ShadowedPointLights, MaxShadowedPointLights);
+	slots.SpotsSeen = slots.PointsSeen = 0;
 	const std::vector<int> spots = s_SpotShadowMaps.IsValid() ? PickShadowedLights(s_Lights.SpotLights, camera, planes,
-		slots.SpotLight.data(), slots.SpotCount, std::min(wanted, MaxShadowedSpotLights)) : std::vector<int>();
+		slots.SpotLight.data(), slots.SpotCount, maxSpots, maxSpots / 2, slots.SpotsSeen) : std::vector<int>();
 	const std::vector<int> points = s_PointShadowMaps.IsValid() ? PickShadowedLights(s_Lights.PointLights, camera, planes,
-		slots.PointLight.data(), slots.PointCount, std::min(wanted, MaxShadowedPointLights)) : std::vector<int>();
+		slots.PointLight.data(), slots.PointCount, maxPoints, maxPoints, slots.PointsSeen) : std::vector<int>();
 	slots.SpotCount = 0;
 	for (int i : spots)
 	{
@@ -822,8 +850,7 @@ static uint64_t s_LightsVersion = 0;
 
 // The per-frame set's constant buffers (set 0, Include/FrameSet.glslh), the renderer's own: written once a frame through the
 // frame's command list (buffers the CPU writes: their new contents land when no frame in flight reads them any more, before
-// this frame is submitted)
-static constexpr size_t ShadowsUBSize = 704; // binding 7: Shadows (WriteShadowUniforms)
+// this frame is submitted). Shadows: ShadowsUBSize bytes (WriteShadowUniforms)
 struct FrameConstantBuffers
 {
 	RHI::BufferHandle Camera, SceneData, Lights, Shadows, ProbeVolume;
@@ -1627,11 +1654,18 @@ static void CreateGlassShadowMaps()
 	}
 }
 
+// The spot lights' shadow maps the quality tier has (memory for those only)
+static uint32_t GetSpotShadowLayers()
+{
+	return std::clamp(s_RenderSettings.ShadowedSpotLights, 1u, MaxShadowedSpotLights);
+}
+
 // The spot and point light shadow maps. Point lights need cube map arrays (the imageCubeArray device feature): without
 // them only spot lights cast shadows. Nothing in flight may still use the old maps.
 static void CreateLocalShadowMaps()
 {
-	s_SpotShadowMaps.Create(s_RenderSettings.LocalShadows.SpotResolution, MaxShadowedSpotLights);
+	const uint32_t spotLights = GetSpotShadowLayers();
+	s_SpotShadowMaps.Create(s_RenderSettings.LocalShadows.SpotResolution, spotLights);
 	if (RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::TextureCubeArray))
 	{
 		s_PointShadowMaps.Create(s_RenderSettings.LocalShadows.PointResolution, 6 * MaxShadowedPointLights, true);
@@ -1642,7 +1676,7 @@ static void CreateLocalShadowMaps()
 		Log::GetLogger()->warn("Point light shadows are not available: the GPU doesn't support cube map arrays (imageCubeArray)");
 	}
 	Log::GetLogger()->info("Local light shadow maps: {0} spot lights at {1} x {1}, {2} point lights at {3} x {3} per cube face",
-		MaxShadowedSpotLights, s_RenderSettings.LocalShadows.SpotResolution, s_PointShadowMaps.IsValid() ? MaxShadowedPointLights : 0,
+		spotLights, s_RenderSettings.LocalShadows.SpotResolution, s_PointShadowMaps.IsValid() ? MaxShadowedPointLights : 0,
 		s_RenderSettings.LocalShadows.PointResolution);
 }
 
@@ -2187,14 +2221,14 @@ static void WriteShadowUniforms()
 		float ShadowMapTexelSize;
 		glm::mat4 SpotShadowViewProjection[MaxShadowedSpotLights];
 		glm::vec4 PointShadowDepthParams[MaxShadowedPointLights]; // xy used
-		glm::vec4 SpotShadowTanHalfFov;
+		glm::vec4 SpotShadowTanHalfFov[MaxShadowedSpotLights / 4]; // four slots each
 		glm::vec4 LocalShadowParams; // normal bias, softness, 1 / spot resolution, 1 / point resolution
 		glm::vec4 ShadowDebug;       // Shadows Only: x = 1 sun, 2 point, 3 spot, 4 light off (0: normal view); y = index in the packed lights;
 		                             // z = debug view: 1 the direct light only, 2 the indirect light only, 3 diffuse surface shading
 		glm::vec4 GlassShadowParams; // x = 1: tinted glass is drawn this frame; y = how far frost spreads a shadow's edge
 	};
 	static_assert(sizeof(ShadowsUB) == ShadowsUBSize, "std140 layout mismatch with the Shadows block of the PBR shaders");
-	static_assert(MaxShadowedSpotLights == 4 && MaxShadowedPointLights == 4, "the Shadows block of the PBR shaders has 4 slots of each");
+	static_assert(MaxShadowedSpotLights == 8 && MaxShadowedPointLights == 4, "the Shadows block of the PBR shaders has 8 and 4 slots");
 
 	ShadowsUB ub = {};
 	glm::mat4 cameraTransform = glm::inverse(s_Data.SceneData.SceneCamera.Camera.GetViewMatrix());
@@ -2215,7 +2249,7 @@ static void WriteShadowUniforms()
 	{
 		const SpotLight& light = s_Lights.SpotLights[s_LocalShadowSlots.SpotLight[slot]];
 		ub.SpotShadowViewProjection[slot] = s_LocalShadowSlots.SpotViewProjection[slot];
-		ub.SpotShadowTanHalfFov[slot] = std::tan(glm::radians(GetSpotShadowFieldOfView(light.OuterAngle) * 0.5f));
+		ub.SpotShadowTanHalfFov[slot / 4][slot % 4] = std::tan(glm::radians(GetSpotShadowFieldOfView(light.OuterAngle) * 0.5f));
 	}
 	for (uint32_t slot = 0; slot < s_LocalShadowSlots.PointCount; slot++)
 	{
@@ -4239,8 +4273,10 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 		}
 		l.MaxPoint = LightsGPU::MaxPointLights;
 		l.MaxSpot = LightsGPU::MaxSpotLights;
-		l.MaxPointShadowed = std::min(MaxShadowedPointLights, s_RenderSettings.ShadowedLocalLights); // (the quality tier's)
-		l.MaxSpotShadowed = std::min(MaxShadowedSpotLights, s_RenderSettings.ShadowedLocalLights);
+		l.PointShadowsSeen = s_LocalShadowSlots.PointsSeen;
+		l.SpotShadowsSeen = s_LocalShadowSlots.SpotsSeen;
+		l.PointShadowsDrawn = s_LocalShadowSlots.PointCount;
+		l.SpotShadowsDrawn = s_LocalShadowSlots.SpotCount;
 	}
 	const Profiler::FrameResults& results = Profiler::GetResults();
 	frame.Fps = Profiler::GetFps();
@@ -4816,7 +4852,7 @@ void Renderer::Draw(::Camera* camera)
 		CreateShadowMap(s_RenderSettings.Shadows.Resolution, true);
 	}
 	const LocalShadowSettings& localShadows = s_RenderSettings.LocalShadows;
-	if (localShadows.SpotResolution != s_SpotShadowMaps.GetResolution() ||
+	if (localShadows.SpotResolution != s_SpotShadowMaps.GetResolution() || GetSpotShadowLayers() != s_SpotShadowMaps.GetLayerCount() ||
 		(s_PointShadowMaps.IsValid() && localShadows.PointResolution != s_PointShadowMaps.GetResolution()))
 	{
 		RHI::GetDevice()->WaitForIdle();

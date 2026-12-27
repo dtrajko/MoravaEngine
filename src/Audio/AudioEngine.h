@@ -46,4 +46,10 @@ namespace AudioEngine
 	// A sound of a file (a UTF-8 path) on a bus: ma_sound_init_from_file with miniaudio's MA_SOUND_FLAG_* flags. False
 	// (error says why: the file's name and miniaudio's reason) when it can't be opened; the sound is then not initialized
 	bool InitSound(const std::string& file, uint32_t flags, AudioBus bus, ma_sound* sound, std::string& error);
+
+	// Reads and decodes a sound file (a UTF-8 path) ahead, on a thread of its own: InitSound with MA_SOUND_FLAG_DECODE then
+	// finds it in memory. Without it a sound's first play holds up its frame: about 20 ms from a hard disk (Racing's
+	// checkpoints). A file that can't be read is left for InitSound to report. ReleasePreloaded: a game ends
+	void Preload(const std::string& file);
+	void ReleasePreloaded();
 }

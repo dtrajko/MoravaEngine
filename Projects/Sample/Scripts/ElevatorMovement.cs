@@ -45,6 +45,7 @@ namespace Sample
         protected override void OnCreate()
         {
             motor = GetComponent<AudioSource>();
+            Audio.Preload(StopSound);
             Vector3 position = Translation;
             Translation = new Vector3(position.X, Bottom, position.Z);
         }

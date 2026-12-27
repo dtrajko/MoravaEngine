@@ -8,8 +8,8 @@ namespace Outpost
     public partial class Guard
     {
         /// <summary>
-        /// Phase 10.2, by night (BaseNight's variant sets it): the flashlight (Flashlight.mprefab: a spot light without
-        /// shadows), made at the start and kept at its gun's muzzle, along the barrel. On once the base's power is cut
+        /// Phase 10.2, by night (BaseNight's variant sets it): the flashlight (Flashlight.mprefab: a spot light that
+        /// casts shadows, so it doesn't shine through walls), made at the start and kept at its gun's muzzle, along the barrel. On once the base's power is cut
         /// (Power.IsOn false), and always while the guard investigates, searches or fights; off when it dies. None by day.
         /// </summary>
         public Prefab? Flashlight;

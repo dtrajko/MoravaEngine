@@ -64,17 +64,17 @@ layout (std140, set = 0, binding = 7) uniform Shadows
 	float u_ShowCascades;            // offset 312: 1 = tint the scene by cascade
 	float u_ShadowMapTexelSize;      // offset 316: 1 / resolution (texture coordinate units)
 	// Spot and point light shadows (a slot per shadowed light, see the lights' ShadowIndex)
-	mat4 u_SpotShadowViewProjection[4]; // offset 320: world -> spot shadow map clip space
-	vec4 u_PointShadowDepthParams[4];   // offset 576: depth = x - y / z (z: largest coordinate of the offset from the light)
-	vec4 u_SpotShadowTanHalfFov;        // offset 640: tan(field of view / 2) of each spot slot
-	vec4 u_LocalShadowParams;           // offset 656: normal bias (texels), softness (texels), 1 / spot resolution, 1 / point resolution
-	vec4 u_ShadowDebug;                 // offset 672: xy = Shadows Only view, see ShadowDebugValue; z = the lighting shown:
+	mat4 u_SpotShadowViewProjection[8]; // offset 320: world -> spot shadow map clip space
+	vec4 u_PointShadowDepthParams[4];   // offset 832: depth = x - y / z (z: largest coordinate of the offset from the light)
+	vec4 u_SpotShadowTanHalfFov[2];     // offset 896: tan(field of view / 2) of each spot slot, four slots each
+	vec4 u_LocalShadowParams;           // offset 928: normal bias (texels), softness (texels), 1 / spot resolution, 1 / point resolution
+	vec4 u_ShadowDebug;                 // offset 944: xy = Shadows Only view, see ShadowDebugValue; z = the lighting shown:
 	                                    // 1 the direct light only, 2 the indirect light only, 3 diffuse surface shading
 	                                    // (ShadeSurfaceDiffuse from the material buffer), 4 the probes' irradiance only,
 	                                    // 5 how much of the environment's reflection the probes let through, 6 the ambient
 	                                    // occlusion image, 8 the color the sun's light
 	                                    // has at the surface, through glass; 0: all of it
-	vec4 u_GlassShadowParams;           // offset 688: x = 1 when the maps of tinted glass are drawn this frame (and the shadow
+	vec4 u_GlassShadowParams;           // offset 960: x = 1 when the maps of tinted glass are drawn this frame (and the shadow
 	                                    // rays pass through tinted glass); y = how far frost spreads a shadow's edge
 };
 layout (set = 0, binding = 8) uniform texture2DArray u_SpotShadowMaps;  // a layer per shadowed spot light

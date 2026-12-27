@@ -65,6 +65,9 @@ namespace Sample
         {
             GameOptions.ApplyAtStart(); // a level played directly (the editor): the saved settings too
             Current = this;
+            Audio.Preload(CoinSound);
+            Audio.Preload(CompleteSound);
+            Audio.Preload(FallSound);
             total = Scene.FindEntitiesWithTag("Coin").Length;
             startTime = Time.GameTime; // the clock goes on from level to level
             Entity[] players = Scene.FindEntitiesWithTag("Player");

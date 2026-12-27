@@ -6,6 +6,7 @@
 #include "Profiler.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneData.h"
+#include "Shadows.h"
 #include "Upload.h"
 #include "Water.h"
 
@@ -64,11 +65,10 @@ void TextureViews::CreateView(View& view)
 {
 	// Set 0: the frame set (Bindings). Camera and SceneData are the view's own; no ambient occlusion and no
 	// ray-traced reflections (those images belong to the main view's pixels); the rest as in the main set (Update)
-	// The Shadows block (binding 7, 704 bytes) of a camera without shadows: zeros (u_ShadowsEnabled 0, no local shadow maps)
-	static constexpr uint32_t ShadowsBlockSize = 704;
-	CreateUniformBuffer(view.NoShadowsBuffer, ShadowsBlockSize);
-	const std::array<uint8_t, ShadowsBlockSize> zeros = {};
-	WriteUniformBuffer(view.NoShadowsBuffer, zeros.data(), ShadowsBlockSize);
+	// The Shadows block (binding 7) of a camera without shadows: zeros (u_ShadowsEnabled 0, no local shadow maps)
+	CreateUniformBuffer(view.NoShadowsBuffer, ShadowsUBSize);
+	const std::array<uint8_t, ShadowsUBSize> zeros = {};
+	WriteUniformBuffer(view.NoShadowsBuffer, zeros.data(), ShadowsUBSize);
 	for (View::Slot& slot : view.Slots)
 	{
 		CreateUniformBuffer(slot.CameraBuffer, sizeof(Bindings::CameraBlock));

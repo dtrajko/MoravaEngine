@@ -266,6 +266,7 @@ void SceneAudio::Stop()
 		}
 	}
 	m_Clips.clear();
+	AudioEngine::ReleasePreloaded();
 	m_ReportedClips.clear();
 	m_Scene = nullptr;
 	m_Listener = NoEntity;

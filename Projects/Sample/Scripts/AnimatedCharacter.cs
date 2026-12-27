@@ -96,6 +96,9 @@ namespace Sample
 
         protected override void OnCreate()
         {
+            Audio.Preload(FootstepSound, FootstepVariants);
+            Audio.Preload(JumpSound);
+            Audio.Preload(LandSound);
             character = GetComponent<CharacterController>() ??
                 throw new InvalidOperationException($"{Name} needs a Character (Inspector: Physics) for AnimatedCharacter");
             animator = GetComponent<Animator>() ??

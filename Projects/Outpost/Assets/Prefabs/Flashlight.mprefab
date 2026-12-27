@@ -16,4 +16,4 @@ Entities:
       Range: 22
       InnerAngle: 9
       OuterAngle: 20
-      CastShadows: false
+      CastShadows: true

@@ -206,10 +206,14 @@ projection[3][1] += offset.y;</pre>
 </ul>
 
 <h3 id="slots">Which lamps get a shadow map</h3>
-<p>The engine keeps maps for 4 spot lights and 4 point lights at a time. Any number of lamps may have <i>Cast Shadows</i> on; each frame the
-nearest ones in view get the places, and the others shine without a shadow. The score is the camera's distance from the lamp's sphere
-of light:</p>
-<pre data-source="src/Renderer/Renderer.cpp">float score = std::max(0.0f, glm::length(light.Position - camera) - light.Range);
+<p>The engine keeps maps for 8 spot lights and 4 point lights at a time, fewer on the lower quality tiers. Any number of lamps may have
+<i>Cast Shadows</i> on, but a lamp without a map shines through walls: nothing tells the pixel behind the wall that the light never got
+there. Think of a guard with a flashlight in the next room, whose beam would sweep over the floor on your side.</p>
+<p>So the places go to the lamps whose light you can see. Around everything a lamp can reach the engine puts a box, for a spot light the box
+around its cone. A box outside the view, or hidden behind a wall (<a href="23-culling-instancing-lods.html">chapter 23</a>'s occlusion culling knows), is left out. Of the others the
+nearest win. The score is the camera's distance from the box, and a tenth of the distance from the lamp itself, which decides between
+several lamps that all reach the camera:</p>
+<pre data-source="src/Renderer/Renderer.cpp">float score = glm::length(glm::clamp(camera, boundsMin, boundsMax) - camera) + 0.1f * glm::length(light.Position - camera);
 if (std::find(previous, previous + previousCount, i) != previous + previousCount)
 {
 	score *= 0.67f;
@@ -317,7 +321,7 @@ such cells in red.</p></div>
 <h2 id="exercise">Exercise</h2>
 <ol>
   <li>A lamp has an intensity of 3 and a range of 10 m. How much light arrives at 1.5 m, and how much at 5 m?</li>
-  <li>The sun, 4 spot lights and 4 point lights all cast shadows, and the scene has no tinted glass. How many times does the engine start a
+  <li>The sun, 8 spot lights and 4 point lights all cast shadows, and the scene has no tinted glass. How many times does the engine start a
     render pass into a shadow map, when the far cascade is drawn too?</li>
   <li>In which slice of the light grid is a point 2 m from the camera, and what depths does that slice span?</li>
   <li>In the editor, set the sun's three bias values to 0 and turn <i>Shadows Only</i> on. Then raise them one at a time.</li>
@@ -325,7 +329,7 @@ such cells in red.</p></div>
 <details><summary>Answers</summary>
 <ol>
   <li>At 1.5 m the window is still almost 1: 3 / 2.25 = 1.33. At 5 m: 3 × 0.88 / 25 = 0.11, a twelfth of it.</li>
-  <li>4 + 4 + 4 × 6 = 32. Tinted glass would add two passes to each.</li>
+  <li>4 + 8 + 4 × 6 = 36. Tinted glass would add two passes to each.</li>
   <li>ln(2) × 5.43 = 3.77, so slice 1 + 3 = 4. Each slice is 1.202 times deeper than the last: from 1.202<sup>3</sup> = 1.74 m to
     1.202<sup>4</sup> = 2.09 m.</li>
   <li>Stripes appear on lit surfaces and disappear again. The slope bias helps most where the light grazes a surface.</li>

@@ -69,6 +69,7 @@ namespace Outpost
         {
             all.RemoveAll(c => !c.IsAlive);
             all.Add(this);
+            Audio.Preload(Sound);
             model = GetComponent<Model>();
             blink = Blink?.GetComponent<PointLight>();
             flash = Flash?.GetComponent<PointLight>();

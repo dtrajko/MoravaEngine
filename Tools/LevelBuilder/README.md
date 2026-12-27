@@ -38,7 +38,7 @@ nothing in the data changes nothing in the scene. The file keeps its line ends.
 **Doors** (Phase 4.1 of the shooter's plan): an outer wall's opening of Kind Door with a `Leaf` gets a door. Each leaf is
 an entity from 60500 up, at its hinge (the leaf along its +X): its model, a Box collider, a Kinematic body (the navmesh's
 bake leaves it out, it pushes what it swings into) and the `DoorScript` setting's script with its fields `Area`,
-`Width`, `Partner` (a double door's other leaf), `Locked` and `OpenAngle` (negative: it turns the other way). After its leaves, the doorway's Nav Area (Type Door, open
+`Width`, `Partner` (a double door's other leaf) and `Locked`. After its leaves, the doorway's Nav Area (Type Door, open
 unless the door is locked: a closed door is on the paths, whoever walks one opens it). Bake the navmesh again after
 adding or moving doors.
 
@@ -98,13 +98,11 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   `Offset` from the building's west edge (North and South walls) or north edge (East and West) to the opening's middle;
   optional `Width`, `Height`, and a window's `Sill` (its bottom above the floor). A door's `Leaf`: `Hinged` (one leaf,
   its hinge at the opening's west or north end) or `Double` (two, hinged at both ends; a wide doorway); none: an open
-  doorway. `Locked`: true for a door locked at the start. `Swing`: the side the door opens to, always the same one:
-  `Out` (if left out), `In`, or North, South, East, West.
+  doorway. `Locked`: true for a door locked at the start.
 - **Walls**: the rooms' walls, straight along X or Z from `From` to `To` (their middle line), on a `Floor`, from the
   floor up to the slab above; optional `Thickness`. Their `Openings` have an `Offset` from the wall's west or north end.
   A door's `Leaf` (Hinged or Double, Shooter Phase 6.1) gives it leaves, a script and a Nav Area as an outer wall's door
-  (`Door_<Building>_F<floor>_<n>`). Such a door has to name its `Swing`, the side it opens to (North, South, East or
-  West): into the room, not into the corridor.
+  (`Door_<Building>_F<floor>_<n>`).
 - **Stairs**: straight, from floor `From` to the one above (from the top floor: onto the roof, through a hole in it). `At` is the middle of the first step's front edge,
   `Direction` the way they climb (North, South, East, West), `Width` optional. The steps divide the story's height
   evenly, each at most `StairRiser` high, `StairTread` deep (a 3.5 m story: 20 steps of 17.5 cm, 5.6 m long). The floor
@@ -213,7 +211,7 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   window, on a lift's platform or frame over a door or a window of its wall on a floor it passes, on a lift's call
   panel that sticks into a wall, and (Shooter Phase 7.2.3, the user: "I can't enter the commander room through the door
   on the west side") on a cover box at a door's heights in its leaf's swing or less than 0.85 m past its open leaf, on
-  the side it opens to; and on two doors whose leaves meet as they swing.
+  either side (a door opens away from whoever opens it).
 - A catwalk's `"RailingStyle": "Open"` (Shooter Phase 6.5, flat catwalks): posts at the ends and the middle, a top and a
   mid rail, instead of the solid panels (the warehouse's bridges between its racks).
 - **Settings** (the level's, and a building's own to override them): `StoryHeight` (3.5), `FloorThickness` (0.3),
