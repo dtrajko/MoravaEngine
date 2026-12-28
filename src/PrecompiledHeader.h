@@ -33,6 +33,11 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
+// Faster matrix multiplications for the fast Debug build: here, so that every source file has them (one meaning of
+// mat4 * mat4 in the whole program)
+#if defined(MORAVA_FAST_DEBUG)
+#include "Core/FastDebugMath.h"
+#endif
 
 // Logging (included by Core/Log.h). Not in GCC builds: fmt switches on #pragma GCC optimize("Og") for its own
 // code, and a GCC precompiled header holding it leaves __OPTIMIZE__ defined in every source file of a debug build

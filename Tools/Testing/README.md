@@ -12,8 +12,8 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 | `gcc-check.sh` | Compiles source files with GCC for errors only | WSL (Ubuntu with `g++`) |
 | `gcc-check-changed.sh` | `gcc-check.sh` and `vulkan-free-check.sh` on every source changed since master, in parallel | WSL (Ubuntu with `g++`, `rsync`) |
 | `vulkan-free-check.sh` | The renderer (`src/Renderer`) has no Vulkan: no Vulkan header in its sources' includes, no Vulkan call or type in its code (in CI too) | WSL (Ubuntu with `g++`) |
-| `Sync-RacingTest.ps1` | Brings the Racing test copy (`D:\Workspace\Temp\RacingTest`) up to date with `Projects/Racing`, with the test driver on | PowerShell |
-| `Sync-OutpostTest.ps1` | Brings the Outpost test copy (`D:\Workspace\Temp\OutpostPlayerTest`) up to date with `Projects/Outpost`, its Greybox with the test driver | PowerShell |
+| `Sync-RacingTest.ps1` | Brings the Racing test copy (`C:\Workspace\Temp\RacingTest`) up to date with `Projects/Racing`, with the test driver on | PowerShell |
+| `Sync-OutpostTest.ps1` | Brings the Outpost test copy (`C:\Workspace\Temp\OutpostPlayerTest`) up to date with `Projects/Outpost`, its Greybox with the test driver | PowerShell |
 | `Compare-APIs.ps1` | Compares scenes and debug views on WebGPU with Vulkan (without ray tracing): the difference of the viewports in numbers, and the pictures side by side. `-Baseline` adds a second Vulkan run, for scenes where things move; `-Play` compares the games running; `-Seconds 28` for scenes with light probes, which need time to settle; the windows stay in the background (`-Foreground`: on top); `-MaxSeconds` limits how long the windows keep opening | PowerShell |
 | `Capture-OnLog.ps1` | Captures a window each time a line matching a pattern appears in the log (a test driver's photo moments) | PowerShell |
 | `Make-ContactSheet.ps1` | Puts images side by side in one PNG (a clip's preview frames, a series of captures), cropped and scaled | PowerShell |
@@ -23,11 +23,15 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 - **Build first.** The scripts run what is in `build/Debug` (`-Config Release` or `-Config RelWithDebInfo` for the others):
 
   ```powershell
-  cmake --build D:\Workspace\MoravaEngine\build --config Debug --parallel -- /nologo /v:minimal
+  cmake --build build --config Debug --parallel -- /nologo /v:minimal
   ```
 
-  Debug is slow on big scenes: unoptimized C++ spends most of a frame in the editor's UI and in recording the frame
-  (measured 2026-11-10 on the racing circuit: 22 fps in Debug, over 200 in Release). **RelWithDebInfo** is optimized and
+  Debug is several times slower than the others, but fast enough to play in (measured 2026-12-28 in the maximized editor
+  with validation: the shooter's night base 18 fps, 1-3 before `MORAVA_FAST_DEBUG`; the racing circuit 111 fps). That CMake
+  option (on by default, Visual Studio only) optimizes the libraries in `vendor/`, inlines small header functions, uses
+  faster matrix multiplications and leaves out the lists of iterators; the engine's own code stays unoptimized, for
+  breakpoints and stepping. Configure with `-DMORAVA_FAST_DEBUG=OFF` to step through a library, or to find an iterator
+  used after its container changed. **RelWithDebInfo** is optimized and
   keeps the debug symbols, with breakpoints and the call stack in Visual Studio (stepping jumps where the optimizer moved
   code, and some variables show as optimized away). Asserts are off in it, as in Release (`HZ_RELEASE`). Build it with
   `--config RelWithDebInfo`; it goes to `build/RelWithDebInfo`.
@@ -185,8 +189,8 @@ its Circuit scene (`-NoTestDriver` leaves it off). Then build its game and run i
 
 ```powershell
 .\Tools\Testing\Sync-RacingTest.ps1
-build\RelWithDebInfo\MoravaEngine.exe --build-game D:\Workspace\Temp\RacingTest\RacingTest.mproject
-D:\Workspace\Temp\RacingTest\Build\win-x64\RacingTest.exe --exit-after 20 --debug-overlay --frame-stats 8 --fps-limit 120
+build\RelWithDebInfo\MoravaEngine.exe --build-game C:\Workspace\Temp\RacingTest\RacingTest.mproject
+C:\Workspace\Temp\RacingTest\Build\win-x64\RacingTest.exe --exit-after 20 --debug-overlay --frame-stats 8 --fps-limit 120
 ```
 
 A shipped game logs to `%LOCALAPPDATA%\Morava Games\RacingTest\Player.log`, not to the console.
@@ -202,8 +206,8 @@ scripts and run it in the editor's Play:
 
 ```powershell
 .\Tools\Testing\Sync-OutpostTest.ps1
-dotnet build D:\Workspace\Temp\OutpostPlayerTest\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\Debug\
-.\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 300 -DebugOverlay
+dotnet build C:\Workspace\Temp\OutpostPlayerTest\Scripts\Outpost.csproj "-p:MoravaScriptCoreDir=$PWD\build\Debug/"
+.\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project C:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 300 -DebugOverlay
 ```
 
 Without `-p:MoravaScriptCoreDir` the scripts build against the last ScriptCore copied into the project, and the editor
@@ -256,7 +260,7 @@ dummies standing, every weapon full, the rifle out). The sections then run to th
 
 ```powershell
 $env:OUTPOST_TEST_START = "Sniper"   # about 45 s: the sniper and the sights
-.\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 45 -DebugOverlay
+.\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project C:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 45 -DebugOverlay
 Remove-Item Env:OUTPOST_TEST_START
 ```
 
@@ -267,8 +271,8 @@ rate, 1% low and slow frames are logged (`FIGHT: ...`). About 60 s:
 
 ```powershell
 .\Tools\Testing\Sync-OutpostTest.ps1 -Fight
-build\Release\MoravaEngine.exe --build-game D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject
-.\Tools\Testing\Run-Engine.ps1 -Exe D:\Workspace\Temp\OutpostPlayerTest\Build\win-x64\OutpostPlayerTestPlayerTest.exe -Scene Scenes/Base.mscene -Maximize -Seconds 56 -Extra "--frame-stats 36 --quality Medium"
+build\Release\MoravaEngine.exe --build-game C:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject
+.\Tools\Testing\Run-Engine.ps1 -Exe C:\Workspace\Temp\OutpostPlayerTest\Build\win-x64\OutpostPlayerTestPlayerTest.exe -Scene Scenes/Base.mscene -Maximize -Seconds 56 -Extra "--frame-stats 36 --quality Medium"
 ```
 
 `--frame-stats 36` measures the last part (every guard); `--frame-stats 9 -Seconds 34` the guards that come.
@@ -281,8 +285,8 @@ stays in (`PASS west no way back out`). About 40 s, in the editor:
 
 ```powershell
 .\Tools\Testing\Sync-OutpostTest.ps1 -BaseTest RocksTest
-dotnet build D:\Workspace\Temp\OutpostPlayerTest\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\RelWithDebInfo\
-.\Tools\Testing\Run-Engine.ps1 -Editor -Config RelWithDebInfo -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Scene Base -Play -Seconds 40 -Maximize
+dotnet build C:\Workspace\Temp\OutpostPlayerTest\Scripts\Outpost.csproj "-p:MoravaScriptCoreDir=$PWD\build\RelWithDebInfo/"
+.\Tools\Testing\Run-Engine.ps1 -Editor -Config RelWithDebInfo -Project C:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Scene Base -Play -Seconds 40 -Maximize
 ```
 
 **The base by night** (Phase 10.1, added 2026-12-15): the sync copies `BaseNight.mscene` (made from the base by
@@ -297,7 +301,7 @@ after a short delay: a test driver logs `PlayerTest: photo ...` and holds the ga
 the background just before the run:
 
 ```powershell
-$job = Start-Job { & D:\Workspace\MoravaEngine\Tools\Testing\Capture-OnLog.ps1 -Name MoravaEngine -Pattern "PlayerTest: photo" -Prefix shot }
+$job = Start-Job { & "$using:PWD\Tools\Testing\Capture-OnLog.ps1" -Name MoravaEngine -Pattern "PlayerTest: photo" -Prefix shot }
 .\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project ... -Seconds 116
 Receive-Job $job -Wait    # Output\shot_1.png, shot_2.png, ... with the lines they were taken for
 ```

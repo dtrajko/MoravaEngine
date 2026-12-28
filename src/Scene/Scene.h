@@ -90,6 +90,28 @@ public:
 		const entt::entity entity = Handle(id);
 		return entity != entt::null ? m_Registry.try_get<T...>(entity) : std::tuple<const T*...>();
 	}
+	// The same for many entities in a row (a walk through the scene): each component's table is looked up once, here, not for
+	// every entity. For one walk, not to be kept: a component's table may not exist yet when nothing has the component
+	template<typename... T>
+	class Reader
+	{
+	public:
+		explicit Reader(const Scene& scene) : m_Scene(scene), m_Tables(scene.m_Registry.storage<T>()...) {}
+		std::tuple<const T*...> operator()(EntityID id) const
+		{
+			const entt::entity entity = m_Scene.Handle(id);
+			return entity != entt::null ? std::tuple<const T*...>(Find<T>(entity)...) : std::tuple<const T*...>();
+		}
+	private:
+		template<typename C>
+		const C* Find(entt::entity entity) const
+		{
+			const auto* table = std::get<const entt::storage_for_t<C>*>(m_Tables);
+			return table && table->contains(entity) ? &table->get(entity) : nullptr;
+		}
+		const Scene& m_Scene;
+		std::tuple<const entt::storage_for_t<T>*...> m_Tables;
+	};
 	template<typename T>
 	bool Has(EntityID id) const { const entt::entity entity = Handle(id); return entity != entt::null && m_Registry.all_of<T>(entity); }
 	template<typename T>

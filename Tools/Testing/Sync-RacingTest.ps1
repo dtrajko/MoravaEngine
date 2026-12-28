@@ -2,11 +2,11 @@
 # its own project file (name RacingTest: its own settings and save data, a window, not fullscreen), and its Circuit scene
 # gets the test driver (CarController.TestDriver), which drives laps on its own.
 #
-#   .\Tools\Testing\Sync-RacingTest.ps1 [-Copy D:\Workspace\Temp\RacingTest] [-NoTestDriver]
+#   .\Tools\Testing\Sync-RacingTest.ps1 [-Copy C:\Workspace\Temp\RacingTest] [-NoTestDriver]
 #
 # Then build its pack (MoravaEngine --build-pack <copy>\RacingTest.mproject) or its game (--build-game), and run it.
 param(
-    [string]$Copy = "D:\Workspace\Temp\RacingTest",
+    [string]$Copy = "C:\Workspace\Temp\RacingTest",
     [switch]$NoTestDriver
 )
 $ErrorActionPreference = "Stop"

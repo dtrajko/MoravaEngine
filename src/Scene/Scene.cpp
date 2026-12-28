@@ -666,16 +666,30 @@ bool Scene::SetParent(EntityID id, EntityID parent, bool keepWorldTransform, int
 
 glm::mat4 Scene::GetWorldTransform(EntityID id) const
 {
-	glm::mat4 world(1.0f);
-	for (entt::entity current = Handle(id); current != entt::null; current = Handle(m_Registry.get<HierarchyComponent>(current).Parent))
+	entt::entity current = Handle(id);
+	if (current == entt::null)
 	{
-		world = m_Registry.get<TransformComponent>(current).GetMatrix() * world;
-		if (const BoneAttachmentComponent* attachment = m_Registry.try_get<BoneAttachmentComponent>(current))
-		{
-			world = attachment->BoneTransform * world; // in its bone's space, the bone in the parent's
-		}
+		return glm::mat4(1.0f);
 	}
-	return world;
+	// Asked for thousands of times a frame (every body in every physics step, every model): the components' tables are
+	// looked up once, not for each parent, and the entity's own matrix is where it starts (not multiplied with nothing)
+	const auto* hierarchies = m_Registry.storage<HierarchyComponent>();
+	const auto* transforms = m_Registry.storage<TransformComponent>();
+	const auto* attachments = m_Registry.storage<BoneAttachmentComponent>(); // nullptr: no entity has had one
+	glm::mat4 world = transforms->get(current).GetMatrix();
+	while (true)
+	{
+		if (attachments && attachments->contains(current))
+		{
+			world = attachments->get(current).BoneTransform * world; // in its bone's space, the bone in the parent's
+		}
+		current = Handle(hierarchies->get(current).Parent);
+		if (current == entt::null)
+		{
+			return world;
+		}
+		world = transforms->get(current).GetMatrix() * world;
+	}
 }
 
 void Scene::SetWorldTransform(EntityID id, const glm::mat4& world)

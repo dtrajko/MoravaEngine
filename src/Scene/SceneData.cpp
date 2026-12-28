@@ -36,10 +36,11 @@ namespace SceneData
 		return models;
 	}
 
-	static void CollectFrameEntities(const Scene& scene, EntityID entity, FrameEntities& entities)
+	using FrameEntityReader = Scene::Reader<HierarchyComponent, ModelComponent, TerrainComponent, PointLightComponent, SpotLightComponent>;
+
+	static void CollectFrameEntities(const FrameEntityReader& read, EntityID entity, FrameEntities& entities)
 	{
-		const auto [hierarchy, model, terrain, pointLight, spotLight] =
-			scene.TryGetAll<HierarchyComponent, ModelComponent, TerrainComponent, PointLightComponent, SpotLightComponent>(entity);
+		const auto [hierarchy, model, terrain, pointLight, spotLight] = read(entity);
 		if (model || terrain)
 		{
 			entities.Models.push_back(entity);
@@ -56,7 +57,7 @@ namespace SceneData
 		{
 			for (EntityID child : hierarchy->Children)
 			{
-				CollectFrameEntities(scene, child, entities);
+				CollectFrameEntities(read, child, entities);
 			}
 		}
 	}
@@ -66,9 +67,10 @@ namespace SceneData
 		entities.Models.clear();
 		entities.PointLights.clear();
 		entities.SpotLights.clear();
+		const FrameEntityReader read(scene);
 		for (EntityID root : scene.GetRoots())
 		{
-			CollectFrameEntities(scene, root, entities);
+			CollectFrameEntities(read, root, entities);
 		}
 	}
 
