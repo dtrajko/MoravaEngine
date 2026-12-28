@@ -11,6 +11,7 @@
 #include "Assets/ShaderCompile.h"
 #include "Assets/TextureCook.h"
 #include "Editor/Editor.h"
+#include "Editor/D3D12Tests.h"
 #include "Editor/WebGPUTests.h"
 #include "Platform/RHI/RHIContext.h"
 #include "Platform/Vulkan/VulkanDevice.h"
@@ -56,6 +57,10 @@ int main(int argc, char** argv)
 	if (WebGPUTests::IsAsked(options))
 	{
 		return WebGPUTests::Run(options);
+	}
+	if (D3D12Tests::IsAsked(options))
+	{
+		return D3D12Tests::Run(options);
 	}
 	if (!options.BuildPackProject.empty())
 	{

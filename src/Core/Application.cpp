@@ -100,6 +100,8 @@ Application* Application::Get()
 //                           exits without a window: 0 passed, 1 failed (a build with MORAVA_WEBGPU)
 //   --webgpu-shaders vulkan|d3d12   the same for the shaders: each made into WGSL and given to WebGPU
 //   --webgpu-resources vulkan|d3d12   the same for the renderer's resources (textures, buffers, framebuffers, materials)
+//   --d3d12-shaders         the editor makes every shader's DXIL, for DirectX 12, and exits without a window: 0 passed,
+//                           1 failed (a build with MORAVA_D3D12)
 //   --webgpu-window vulkan|d3d12   the engine's sky drawn into a window by WebGPU, until Escape or --exit-after
 //   --frames-in-flight 1|2  Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU
 //                           after each frame, as before 2026-11-14 (to compare, or if a frame shows another's data)
@@ -285,6 +287,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--webgpu-resources" && hasValue)
 		{
 			commandLine.WebGPUResources = argv[++i];
+		}
+		else if (option == "--d3d12-shaders")
+		{
+			commandLine.D3D12Shaders = true;
 		}
 		else if (option == "--webgpu-window" && hasValue)
 		{

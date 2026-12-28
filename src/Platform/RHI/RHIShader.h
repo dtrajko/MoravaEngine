@@ -40,10 +40,10 @@ public:
 	static void ClearDeclaredLayouts();
 
 	// The compilers, which the editor gives (Assets/ShaderCompile); a player has none: it reads what a pack or the cache holds.
-	// One stage's GLSL to SPIR-V, and to WGSL
+	// One stage's GLSL to SPIR-V, to WGSL and to DXIL (null: a build without WebGPU or DirectX 12)
 	using SPIRVCompiler = bool (*)(const std::string& source, RHI::ShaderType stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error);
-	using WGSLCompiler = bool (*)(const std::string& source, RHI::ShaderType stage, const std::string& path, std::string& wgsl, std::string& error);
-	static void SetCompilers(SPIRVCompiler spirv, WGSLCompiler wgsl);
+	using TextCompiler = bool (*)(const std::string& source, RHI::ShaderType stage, const std::string& path, std::string& compiled, std::string& error);
+	static void SetCompilers(SPIRVCompiler spirv, TextCompiler wgsl, TextCompiler dxil);
 	// A shader file's SPIR-V per stage, as a pack holds it: from the cache or compiled. Needs no device. False: error says why
 	static bool Cook(const std::string& path, std::vector<uint8_t>& bytes, std::string& error);
 	// Puts the stages' WGSL (GetWGSL) behind what Cook made: the pack of a game on WebGPU, which needs both (the bindings are
@@ -51,6 +51,8 @@ public:
 	static void CookWGSL(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes);
 	// A shader file's WGSL per stage, for WebGPU: from the mounted pack, else from the cache or compiled. Can run on several threads. False: error says why
 	static bool GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error);
+	// The same with DXIL (its bytes), for DirectX 12: from the cache or compiled (packs don't hold it yet: RHI_Plan.html, D3.2)
+	static bool GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error);
 
 	// The old graphics APIs' (the RHI's passes bind their own binding sets)
 	void Bind() override {}
@@ -98,6 +100,9 @@ private:
 	};
 	using BindingSetBindings = std::map<uint32_t, Binding>; // by slot
 
+	// A stage each from the cache ("<shader>.<cachedAs>.frag.<extension>", which begins with the version's line), or compiled and put there
+	static bool GetCompiled(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, TextCompiler compiler, const std::string& cachedAs,
+		const std::string& extension, const std::string& version, const std::string& rhi, std::string& error);
 	static bool GetSPIRV(const std::string& path, StageWords& stages, bool forceCompile, std::string& error);
 	static bool ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages, std::map<RHI::ShaderType, std::string>* wgsl = nullptr);
 	static std::string Describe(const BindingSetBindings& bindings);

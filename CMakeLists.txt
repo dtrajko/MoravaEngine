@@ -65,6 +65,12 @@ if(MORAVA_WEBGPU AND NOT (WIN32 AND MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8))
     message(FATAL_ERROR "MORAVA_WEBGPU: 64-bit Windows with Visual Studio only so far")
 endif()
 
+# DirectX 12, the RHI's third backend (docs/rendering/RHI_Plan.html, phase D): so far its shaders. Its DXC is the Vulkan SDK's
+option(MORAVA_D3D12 "Compile the RHI's DirectX 12 backend (in work)" OFF)
+if(MORAVA_D3D12 AND NOT (WIN32 AND MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8))
+    message(FATAL_ERROR "MORAVA_D3D12: 64-bit Windows with Visual Studio only")
+endif()
+
 # C# scripting of games on .NET 10 (src/Scripting, ScriptCore/): needs the .NET 10 SDK
 option(MORAVA_SCRIPTING "C# scripting on .NET (needs the .NET 10 SDK)" ON)
 
@@ -344,8 +350,8 @@ endforeach()
 # The editor (src/Editor) edits the scene of EditorAppScene (src/Scene/Scene.h), and the player (src/Player) runs it:
 # so far only in Vulkan builds
 if(NOT "VULKAN" IN_LIST MORAVA_GRAPHICS_APIS)
-    list(FILTER SRC EXCLUDE REGEX "^(Editor|Player)/|^Assets/(ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\.")
-    list(FILTER HEADERS EXCLUDE REGEX "^(Editor|Player)/|^Assets/(ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\.")
+    list(FILTER SRC EXCLUDE REGEX "^(Editor|Player)/|^Assets/(ShaderCompile|ShaderCompileDXIL|PackBuilder|GameBuilder|GameArchive)\\.")
+    list(FILTER HEADERS EXCLUDE REGEX "^(Editor|Player)/|^Assets/(ShaderCompile|ShaderCompileDXIL|PackBuilder|GameBuilder|GameArchive)\\.")
 endif()
 
 # The WebGPU backend: a library of its own (cmake/WebGPU.cmake)
@@ -386,7 +392,7 @@ set(MORAVA_EDITOR_SOURCES
     "^EditorApplication\\."
     "^Editor/"
     "^Legacy/Editor/"
-    "^Assets/(ModelImport|ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\."  # what makes cooked files and games: a player only reads them
+    "^Assets/(ModelImport|ShaderCompile|ShaderCompileDXIL|PackBuilder|GameBuilder|GameArchive)\\."  # what makes cooked files and games: a player only reads them
     "^Navigation/NavMeshBuilder\\."                # the navmesh's bake (Recast): a player loads what was baked
     "^EnvMap/(SceneRendererOpenGLLegacy|EditorSharedDataLegacy)\\." # the OpenGL editor of SCENE_HAZEL_ENV_MAP (its materials are the core's)
     "^HazelVulkan/"
@@ -454,6 +460,9 @@ foreach(tgt ${MORAVA_ENGINE_TARGETS})
     endforeach()
     if(MORAVA_WEBGPU)
         target_compile_definitions(${tgt} PRIVATE GRAPHICS_API_WEBGPU)
+    endif()
+    if(MORAVA_D3D12)
+        target_compile_definitions(${tgt} PRIVATE GRAPHICS_API_D3D12)
     endif()
     if(MORAVA_SCRIPTING)
         target_compile_definitions(${tgt} PRIVATE MORAVA_SCRIPTING)
@@ -723,6 +732,9 @@ if(TARGET shaderc)
     target_include_directories(MoravaCore SYSTEM PRIVATE $<TARGET_PROPERTY:shaderc,INTERFACE_INCLUDE_DIRECTORIES>)
     list(APPEND MORAVA_EDITOR_ONLY_LIBRARIES shaderc shaderc_util)
 endif()
+if(MORAVA_D3D12)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/D3D12.cmake)
+endif()
 
 if("DIRECTX11" IN_LIST MORAVA_GRAPHICS_APIS)
     target_link_libraries(MoravaCore PUBLIC d3d11 d3dcompiler)
@@ -762,6 +774,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     imgui
     ImGuizmo
 )
+if(MORAVA_D3D12)
+    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MORAVA_DXC_DLL}" $<TARGET_FILE_DIR:${PROJECT_NAME}>)
+endif()
 
 # zlib: Build Game's .tar.gz of a Linux game (Assets/GameArchive). assimp's own copy on Windows (zconf.h is made in its build
 # folder), the system's elsewhere (Linux packages, the macOS SDK)

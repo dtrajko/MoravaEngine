@@ -17,7 +17,8 @@
 
 
 static RHIShader::SPIRVCompiler s_SPIRVCompiler = nullptr;
-static RHIShader::WGSLCompiler s_WGSLCompiler = nullptr;
+static RHIShader::TextCompiler s_WGSLCompiler = nullptr;
+static RHIShader::TextCompiler s_DXILCompiler = nullptr;
 static std::map<uint32_t, std::vector<RHI::BindingLayoutHandle>> s_DeclaredLayouts; // by set number
 
 static const char* GetStageName(RHI::ShaderType stage)
@@ -118,10 +119,11 @@ ShaderBinary RHIShader::GetBinary(RHI::ShaderType stage) const
 	return text != m_WGSL.end() ? ShaderBinary{ text->second.data(), text->second.size() } : ShaderBinary();
 }
 
-void RHIShader::SetCompilers(SPIRVCompiler spirv, WGSLCompiler wgsl)
+void RHIShader::SetCompilers(SPIRVCompiler spirv, TextCompiler wgsl, TextCompiler dxil)
 {
 	s_SPIRVCompiler = spirv;
 	s_WGSLCompiler = wgsl;
+	s_DXILCompiler = dxil;
 }
 
 // Each stage from the cache beside the shader, or compiled and put there
@@ -174,6 +176,7 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 
 // In a cached WGSL file's first line: another number when what the compiler makes of a shader changes, so older files are made again
 static const std::string s_WGSLVersion = "// WGSL 1\n";
+static const std::string s_DXILVersion = "// DXIL 1\n"; // (the DXIL follows it)
 
 bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error)
 {
@@ -189,6 +192,31 @@ bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::
 		}
 		return true;
 	}
+	return GetCompiled(path, stages, s_WGSLCompiler, "cached_webgpu", "wgsl", s_WGSLVersion, "webgpu", error);
+}
+
+bool RHIShader::GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error)
+{
+	stages.clear();
+	if (AssetFiles::IsPackMounted())
+	{
+		error = "the pack has no DXIL of it";
+		return false;
+	}
+	if (!GetCompiled(path, stages, s_DXILCompiler, "cached_d3d12", "dxil", s_DXILVersion, "d3d12", error))
+	{
+		return false;
+	}
+	for (auto& [stage, dxil] : stages)
+	{
+		dxil.erase(0, s_DXILVersion.size());
+	}
+	return true;
+}
+
+bool RHIShader::GetCompiled(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, TextCompiler compiler, const std::string& cachedAs,
+	const std::string& extension, const std::string& version, const std::string& rhi, std::string& error)
+{
 	std::string source;
 	if (!ShaderSource::ReadTextFile(path, source))
 	{
@@ -198,26 +226,26 @@ bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::
 	const std::filesystem::path file = path;
 	for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 	{
-		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + ".cached_webgpu" + GetCacheExtension(stage) + ".wgsl");
-		std::string& wgsl = stages[stage];
-		if (!ShaderSource::IsOlderThanSource(cached, file) && ShaderSource::ReadTextFile(cached, wgsl) && wgsl.compare(0, s_WGSLVersion.size(), s_WGSLVersion) == 0)
+		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + "." + cachedAs + GetCacheExtension(stage) + "." + extension);
+		std::string& result = stages[stage];
+		if (!ShaderSource::IsOlderThanSource(cached, file) && ShaderSource::ReadTextFile(cached, result) && result.compare(0, version.size(), version) == 0)
 		{
 			continue;
 		}
-		if (!s_WGSLCompiler)
+		if (!compiler)
 		{
-			error = "the shader cache has no current '" + cached.string() + "', and a player doesn't compile shaders (run the editor once with --rhi webgpu)";
+			error = "the shader cache has no current '" + cached.string() + "', and a player doesn't compile shaders (run the editor once with --rhi " + rhi + ")";
 			return false;
 		}
 		std::string compiled;
-		if (!s_WGSLCompiler(text, stage, path, compiled, error))
+		if (!compiler(text, stage, path, compiled, error))
 		{
 			return false;
 		}
-		wgsl = s_WGSLVersion + compiled;
+		result = version + compiled;
 		std::error_code folderError; // (the cache isn't in the repository: a fresh clone has none)
 		std::filesystem::create_directories(cached.parent_path(), folderError);
-		std::ofstream(cached, std::ios::binary) << wgsl; // (not written: made again next time)
+		std::ofstream(cached, std::ios::binary) << result; // (not written: made again next time)
 	}
 	if (stages.empty())
 	{
