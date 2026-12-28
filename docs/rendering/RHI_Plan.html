@@ -183,8 +183,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>), merged.
   W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
-  reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1.1 and D1.2 merged, D1.3, the window,
-  built 2026-12-28 on branch <code>d3d12-d1.3-window</code> (<a href="#d13-built">as built</a>). Then <a href="#phase-g2">G2</a>.
+  reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
+  (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, built 2026-12-29 on branch <code>d3d12-d2.1-compare</code> (<a href="#d21-built">as built</a>). Then <a href="#phase-g2">G2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -249,6 +249,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#d12-built">D1.2 the device, as built</a></li>
     <li class="sub2"><a href="#d13-built">D1.3 the window, as built</a></li>
     <li class="sub2"><a href="#phase-d2">D2 everything Vulkan draws</a></li>
+    <li class="sub2"><a href="#d21-built">D2.1 every scene compared, as built</a></li>
     <li class="sub2"><a href="#phase-d3">D3 speed and games</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1721,7 +1722,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
   <div class="box" id="d-differences"><b>DirectX 12 and Vulkan: the differences <a class="permalink" href="#d-differences" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li>What was expected before the work, corrected and completed as the backend is built (last: D1.3).</li>
+      <li>What was expected before the work, corrected and completed as the backend is built (last: D2.1).</li>
       <li><b>Bindings</b>: Vulkan has one number for each binding of a set; DirectX 12 four kinds of registers (t read, u read-write, b constants, s samplers) in spaces. A set becomes a space, its number stays.</li>
       <li><b>Descriptors</b>: Vulkan allocates sets from pools; DirectX 12 has one large heap for resources and a small one for samplers (2,048), and a set is a range of each.</li>
       <li><b>Layouts</b>: a pipeline layout is a root signature of at most 64 values of 4 bytes. The 128 bytes of draw constants take 32, a table 1.</li>
@@ -1823,6 +1824,22 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <ul>
       <li><b>D2.1</b>: every scene and debug view compared with Vulkan without ray tracing (<code>Tools/Testing/Compare-APIs.ps1</code>).</li>
       <li><b>D2.2</b>: bindless textures, acceleration structures and ray queries (DXR 1.1); compared with Vulkan with ray tracing.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="d21-built"><b>As built: D2.1 every scene compared (branch d3d12-d2.1-compare, 2026-12-29) <a class="permalink" href="#d21-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>All 31 scenes</b> of the engine, Sample, Racing and Outpost, DirectX 12 beside Vulkan without ray tracing. Where a scene moves by itself, two runs of
+        Vulkan show how much of the difference is only the time of the picture. The mean differences (of 255) are about those of two Vulkan runs: BaseNight 0.08,
+        Base 0.06, Vehicle 0.17 (two Vulkan runs: 0.11), Racing's Circuit 0.46 (0.41), Cerberus, which moves, 7.37 (7.03).</li>
+      <li><b>All 21 debug views that need no ray tracing</b>, in the GI cube and in BaseNight, and some with water, glass and moving
+        things: the same on both, but for the noise two Vulkan runs have too.</li>
+      <li><b>The one real difference</b> was in the editor only, and older than DirectX 12: its ground grid lies in the plane of a floor at height 0, so rounding decided
+        which of the two is in front, and Vulkan's lines had gaps. The grid now has a small depth bias, on every API: 0.00.</li>
+      <li><b>Left as it is</b>: in Racing's Circuit the borders of the rock areas differ faintly (0.4 % of the pixels by more than 8), as much on WebGPU over Direct3D 12.
+        Very likely the terrain's border noise, a sine times a large number, which each shader compiler rounds its own way. Another noise would move the borders in every scene.</li>
+      <li><b>Only in the first comparison</b>: Vehicle's hills and the pool's water. Compared again with more time before the picture, they are the same.</li>
+      <li><b>Not checked yet</b>: AMD's and Intel's GPUs; ray tracing (D2.2).</li>
     </ul>
   </div>
 
