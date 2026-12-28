@@ -10,6 +10,9 @@
 #if defined(GRAPHICS_API_WEBGPU)
 #include "RHI/WebGPU/WebGPURHI.h"
 #endif
+#if defined(GRAPHICS_API_D3D12)
+#include "RHI/D3D12/D3D12RHI.h"
+#endif
 
 #include <array>
 
@@ -88,6 +91,11 @@ namespace RHI
 			s_Device = WebGPU::CreateDevice(desc);
 			break;
 #endif
+#if defined(GRAPHICS_API_D3D12)
+		case GraphicsAPI::D3D12:
+			s_Device = D3D12::CreateDevice(desc);
+			break;
+#endif
 		default:
 			Log::GetLogger()->error("RHI: the graphics API asked for isn't built in");
 			return nullptr;
@@ -107,6 +115,11 @@ namespace RHI
 		case GraphicsAPI::WEBGPU:
 			reason = "This computer has no graphics card that WebGPU can use.";
 			return WebGPU::ListGpus();
+#endif
+#if defined(GRAPHICS_API_D3D12)
+		case GraphicsAPI::D3D12:
+			reason = "This computer has no graphics card that DirectX 12 can use.";
+			return D3D12::ListGpus();
 #endif
 		default:
 			reason = "This program was built without that graphics API.";

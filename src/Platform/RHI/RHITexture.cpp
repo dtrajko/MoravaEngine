@@ -167,7 +167,7 @@ bool RHITexture2D::IsSupported(const TextureCook::CookedTexture& cooked)
 {
 	const RHI::Device* device = RHI::GetDevice();
 	return device->QueryFeatureSupport(RHI::Feature::TextureCompressionBC) &&
-		(device->GetGraphicsAPI() != RHI::GraphicsAPI::WEBGPU || (cooked.Width % 4 == 0 && cooked.Height % 4 == 0));
+		(device->GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN || (cooked.Width % 4 == 0 && cooked.Height % 4 == 0));
 }
 
 bool RHITexture2D::LoadFile(const std::string& path, bool srgb)

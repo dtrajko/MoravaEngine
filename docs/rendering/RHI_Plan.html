@@ -245,6 +245,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
     <li class="sub2"><a href="#d11-built">D1.1 the shaders, as built</a></li>
+    <li class="sub2"><a href="#d12-built">D1.2 the device, as built</a></li>
     <li class="sub2"><a href="#phase-d2">D2 everything Vulkan draws</a></li>
     <li class="sub2"><a href="#phase-d3">D3 speed and games</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
@@ -1718,25 +1719,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
   <div class="box" id="d-differences"><b>DirectX 12 and Vulkan: the differences <a class="permalink" href="#d-differences" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li>What is expected before the work; each is checked, and new ones added, as the backend is built.</li>
+      <li>What was expected before the work, corrected and completed as the backend is built (last: D1.2).</li>
       <li><b>Bindings</b>: Vulkan has one number for each binding of a set; DirectX 12 four kinds of registers (t read, u read-write, b constants, s samplers) in spaces. A set becomes a space, its number stays.</li>
       <li><b>Descriptors</b>: Vulkan allocates sets from pools; DirectX 12 has one large heap for resources and a small one for samplers (2,048), and a set is a range of each.</li>
       <li><b>Layouts</b>: a pipeline layout is a root signature of at most 64 values of 4 bytes. The 128 bytes of draw constants take 32, a table 1.</li>
-      <li><b>Render passes</b>: render targets are set in the command list; there is no render pass object to be compatible with.</li>
+      <li><b>Render passes</b>: DirectX 12 has them too, with what happens to each target at the begin and the end (keep, clear, discard),
+        but no object for it: a pipeline only names the formats it draws into. A multisampled target is resolved by a command after the pass.</li>
+      <li><b>States of textures</b>: a Vulkan barrier may say "whatever it was, I don't need its contents". DirectX 12's classic barriers need the
+        exact state before, so each texture remembers it, and the device puts the missing barriers before a command list when it is executed.
+        Buffers are simpler: after every execution they are in the common state again.</li>
+      <li><b>A buffer shaders only read</b> has another kind of register (t) than one they write (u). The RHI's layout doesn't say which, so
+        a storage buffer gets both descriptors.</li>
+      <li><b>Clears</b>: only of render targets, depth and storage textures. Any other texture is filled by a copy.</li>
+      <li><b>The vertex buffer's stride</b> comes with the buffer, not with the pipeline (Vulkan has both ways), and a pipeline knows only the kind of
+        primitive (triangles), the command list which one (list or strip).</li>
+      <li><b>New memory</b>: a render target in shared memory has to be cleared, discarded or copied over first. Ours have their own memory.</li>
       <li><b>Instance and vertex numbers</b>: <code>gl_InstanceIndex</code> counts from the draw's first instance, <code>SV_InstanceID</code> from 0 (the same for the vertex number). Decals, particles, trails and others start above 0, so the backend has to give the shader the first one.</li>
       <li><b>Up and down</b>: clip space points up, not down as Vulkan's.</li>
       <li><b>The size of a dispatch</b>: HLSL has no <code>gl_NumWorkGroups</code>; the backend gives it to the shader that asks
         (<code>LightCulling</code>, found by D1.1's check).</li>
       <li><b>Memory rules</b>: constant buffers at multiples of 256 bytes, rows of a texture's upload too.</li>
       <li><b>Waiting</b>: one fence with a rising number, where Vulkan has fences and semaphores.</li>
-      <li><b>Missing</b>: blits (mip maps by a compute pass) and lines wider than a pixel.</li>
+      <li><b>Missing</b>: blits (each mip level is drawn from the one before it) and lines wider than a pixel.</li>
     </ul>
   </div>
 
   <div class="box" id="phase-d1"><b>D1 the backend <a class="permalink" href="#phase-d1" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>D1.1 the shaders</b>: every shader of the renderer to DXIL, kept in the shaders' cache; <code>--d3d12-shaders</code> checks all of them. The build option <code>MORAVA_D3D12</code>.</li>
-      <li><b>D1.2 the device</b>: the GPU chosen by G1's function, buffers, textures, samplers, binding sets, pipelines, command lists, barriers, queries; the RHI's self-test passes with <code>--rhi d3d12</code>.</li>
+      <li><b>D1.2 the device</b>: the GPU chosen by G1's function, buffers, textures, samplers, binding sets, pipelines, command lists, barriers, queries; the RHI's self-test passes with <code>--d3d12-test</code>. A CI job of its own (the user, 2026-12-28; before: D3.2).</li>
       <li><b>D1.3 the window</b>: the swapchain, ImGui, the renderer's resources; the editor and the player show a scene, without ray tracing.</li>
     </ul>
   </div>
@@ -1757,6 +1768,29 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
   </div>
 
+  <div class="box" id="d12-built"><b>As built: D1.2 the device (branch d3d12-d1.2-device, 2026-12-28) <a class="permalink" href="#d12-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b><code>src/RHI/D3D12</code></b>: the whole RHI on DirectX 12 but the window (D1.3), bindless tables and ray tracing (D2.2). Those log "not yet"
+        with their phase. It needs feature level 12_0 and shader model 6.5; <code>--list-gpus</code> lists DirectX 12's GPUs too.</li>
+      <li><b>Memory</b>: AMD's D3D12 Memory Allocator 3.3.1 (<code>vendor/D3D12MemoryAllocator</code>), the sister of the one the Vulkan backend uses.</li>
+      <li><b>Descriptors</b>: one heap of 262,144 that shaders see, a binding set is a range of it, written once. Equal sets of samplers share a range:
+        that heap holds only 2,048. Pipelines with the same binding layouts share a root signature, so their sets stay bound.</li>
+      <li><b>Classic barriers</b>, not the newer "enhanced" ones, which are closer to Vulkan's: those need a newer Windows and driver, and many devices is the goal.</li>
+      <li><b>Submissions</b>: one fence with a rising number. Command memory, uploads, descriptors and resources are used again or freed once it has passed theirs.</li>
+      <li><b>Checks</b>, without a window: <code>--d3d12-test</code> (the RHI's self-test), <code>--d3d12-shaders</code> (all 104 shaders, now with a pipeline of
+        each one's stages), <code>--d3d12-resources</code> (the 24 checks WebGPU has, moved to <code>RHIResourceTests</code>). All pass on an RTX 3070 Ti and on Windows'
+        software renderer with DirectX 12's debug layer, whose errors fail a test. The environment variable <code>MORAVA_D3D12_GPU_VALIDATION</code> adds its slow checks on the GPU.</li>
+      <li><b>The self-test got more</b>, for every backend: a draw and a dispatch with their arguments in a buffer, a draw from a later vertex, a multisampled picture resolved.</li>
+      <li><b>The CI job "Windows MSVC DirectX 12"</b> builds it and runs the three checks on the software renderer.</li>
+      <li><b>Found by the pipelines</b>: ten shaders with a matrix for each instance had good DXIL, but DirectX 12 didn't find their attributes: SPIRV-Cross named
+        them <code>TEXCOORD7_0</code> to <code>_3</code>. One of its options gives them a number each. The feared trouble, a fragment shader that reads only some of its
+        vertex shader's outputs, didn't come up.</li>
+      <li><b>Found on the way</b>: <code>--gpu</code> came too late for the tests without a window. Dawn on Direct3D 12 resolves into a texture nothing was written to yet, which
+        the debug layer calls an error; the engine draws nothing multisampled, and the self-test clears the texture first.</li>
+      <li><b>Not checked yet</b>: a real scene, AMD's and Intel's GPUs. A shader drawn with arguments in a buffer sees 0 as its first vertex and instance; nothing in the engine draws so yet.</li>
+    </ul>
+  </div>
+
   <div class="box" id="phase-d2"><b>D2 everything Vulkan draws <a class="permalink" href="#phase-d2" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>D2.1</b>: every scene and debug view compared with Vulkan without ray tracing (<code>Tools/Testing/Compare-APIs.ps1</code>).</li>
@@ -1767,7 +1801,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <div class="box" id="phase-d3"><b>D3 speed and games <a class="permalink" href="#phase-d3" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>D3.1</b>: frame times beside Vulkan's and Dawn's Direct3D 12, pipelines kept between runs, PIX markers.</li>
-      <li><b>D3.2</b>: Build Game makes games for DirectX 12, a CI job, and the differences as a chapter of the book.</li>
+      <li><b>D3.2</b>: Build Game makes games for DirectX 12, and the differences as a chapter of the book.</li>
     </ul>
   </div>
 

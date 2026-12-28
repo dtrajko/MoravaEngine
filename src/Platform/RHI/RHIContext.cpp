@@ -41,6 +41,11 @@ bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 #else
 	const char* available = "vulkan (webgpu: a build with MORAVA_WEBGPU)";
 #endif
+	if (commandLine.GraphicsAPI == "d3d12")
+	{
+		Log::GetLogger()->error("Command line: --rhi d3d12: DirectX 12 can't draw into a window yet (docs/rendering/RHI_Plan.html, D1.3)");
+		return false;
+	}
 	Log::GetLogger()->error("Command line: --rhi '{0}': this build has {1}", commandLine.GraphicsAPI, available);
 	return false;
 }
@@ -108,6 +113,11 @@ void RHIContext::ListGpus()
 		Log::GetLogger()->info("GPUs for WebGPU on {0}:", api);
 		RHI::LogGpus(webgpu, RHI::ChooseGpu(webgpu, RHI::GetAskedGpu()));
 	}
+#endif
+#if defined(GRAPHICS_API_D3D12)
+	const std::vector<RHI::GpuDescription> d3d12 = RHI::FindGpus(RHI::GraphicsAPI::D3D12, reason);
+	Log::GetLogger()->info("GPUs for DirectX 12:{0}", d3d12.empty() ? " " + reason : std::string());
+	RHI::LogGpus(d3d12, RHI::ChooseGpu(d3d12, RHI::GetAskedGpu()));
 #endif
 }
 

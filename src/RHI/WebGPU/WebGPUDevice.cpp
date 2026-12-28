@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstdio>
 #include <cstring>
 #include <thread>
 
@@ -148,16 +147,7 @@ namespace RHI::WebGPU
 			const size_t last = version.rfind(' ');
 			return last == std::string::npos ? version : version.substr(0, last);
 		}
-		// Windows' number: NVIDIA's own version is its last five digits (32.0.16.1088: 610.88)
-		unsigned int part[4] = {};
-		if (vendor == "NVIDIA" && std::sscanf(version.c_str(), "%u.%u.%u.%u", &part[0], &part[1], &part[2], &part[3]) == 4)
-		{
-			const unsigned int number = (part[2] % 10) * 10000 + part[3];
-			char text[32];
-			std::snprintf(text, sizeof(text), "%u.%02u", number / 100, number % 100);
-			return std::string(text) + " (" + version + ")";
-		}
-		return version;
+		return RHI::GetDriverVersion(version, vendor);
 	}
 
 	bool WebGPUDevice::Init(const DeviceDesc& desc)
@@ -304,16 +294,7 @@ namespace RHI::WebGPU
 		wgpu::AdapterInfo info = {};
 		m_Adapter.GetInfo(&info);
 		m_Info.Name = ToString(info.device);
-		switch (info.vendorID)
-		{
-		case 0x10DE: m_Info.Vendor = "NVIDIA"; break;
-		case 0x1002: case 0x1022: m_Info.Vendor = "AMD"; break;
-		case 0x8086: m_Info.Vendor = "Intel"; break;
-		case 0x106B: m_Info.Vendor = "Apple"; break;
-		case 0x13B5: m_Info.Vendor = "ARM"; break;
-		case 0x5143: m_Info.Vendor = "Qualcomm"; break;
-		default: break;
-		}
+		m_Info.Vendor = GetGpuVendor(info.vendorID);
 		m_Info.Driver = GetDriverVersion(ToString(info.description), info.backendType == wgpu::BackendType::D3D12, m_Info.Vendor);
 		m_Info.GraphicsAPI = GraphicsAPI::WEBGPU;
 		m_Info.APIName = "WebGPU";

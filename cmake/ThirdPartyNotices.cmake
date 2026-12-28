@@ -1,10 +1,10 @@
 # The license notices a shipped game carries (docs/engine/Game_Engine_Runtime_Guide.html, 11.5): one entry for each library
 # in the player. The editor's own libraries (ImGui, assimp, shaderc) don't count. Run after the player links, so its template
 # has the file:
-#   cmake -DSOURCE_DIR=<repository> -DDOTNET_DIR=<.NET install> -DOUTPUT=<file> [-DEXTRA_NOTICES=<name|file^^...>] -P cmake/ThirdPartyNotices.cmake
+#   cmake -DSOURCE_DIR=<repository> -DDOTNET_DIR=<.NET install> -DOUTPUT=<file> [-DEXTRA_NOTICES=<name|file^^...>] [-DWITH_D3D12=ON] -P cmake/ThirdPartyNotices.cmake
 #
 # EXTRA_NOTICES: libraries found on the build machine, each with its license file's absolute path (macOS: the Vulkan loader
-# and MoltenVK the app carries)
+# and MoltenVK the app carries). Not on Windows: cmd, which runs the command in a Ninja build, takes the | for a pipe
 #
 # An entry: name; the file with its license, relative to the repository; optionally, for a library that has it in a comment of
 # its header, the text the license begins with and the text after it (default: the comment's end). A missing file fails the
@@ -34,6 +34,10 @@ set(MORAVA_NOTICES
     "LZ4|vendor/lz4/LICENSE"
     "SMAA|vendor/smaa/LICENSE.txt"
 )
+
+if(WITH_D3D12)
+    list(APPEND MORAVA_NOTICES "D3D12 Memory Allocator|vendor/D3D12MemoryAllocator/LICENSE.txt")
+endif()
 
 if(EXTRA_NOTICES)
     string(REPLACE "^^" ";" extra "${EXTRA_NOTICES}")

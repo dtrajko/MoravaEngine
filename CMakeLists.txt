@@ -357,6 +357,10 @@ endif()
 # The WebGPU backend: a library of its own (cmake/WebGPU.cmake)
 list(FILTER SRC EXCLUDE REGEX "^RHI/WebGPU/")
 list(FILTER HEADERS EXCLUDE REGEX "^RHI/WebGPU/")
+if(NOT MORAVA_D3D12)
+    list(FILTER SRC EXCLUDE REGEX "^RHI/D3D12/")
+    list(FILTER HEADERS EXCLUDE REGEX "^RHI/D3D12/")
+endif()
 
 # And the shared classes only the OpenGL scenes use (the older Morava scenes and what they are made of)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenGLSceneSources.cmake)
@@ -918,7 +922,7 @@ string(REPLACE ";" "^^" MORAVA_EXTRA_NOTICES_TEXT "${MORAVA_EXTRA_NOTICES}")
 if(TARGET MoravaPlayer AND MORAVA_SCRIPTING)
     add_custom_command(TARGET MoravaPlayer POST_BUILD
         COMMAND ${CMAKE_COMMAND} "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}" "-DDOTNET_DIR=${MORAVA_DOTNET_INSTALL}"
-            "-DEXTRA_NOTICES=${MORAVA_EXTRA_NOTICES_TEXT}"
+            "-DEXTRA_NOTICES=${MORAVA_EXTRA_NOTICES_TEXT}" "-DWITH_D3D12=${MORAVA_D3D12}"
             "-DOUTPUT=$<TARGET_FILE_DIR:MoravaPlayer>/THIRD_PARTY_NOTICES.txt" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ThirdPartyNotices.cmake"
         VERBATIM
     )

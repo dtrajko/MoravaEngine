@@ -2,6 +2,10 @@
 
 #include "Core/Log.h"
 
+#if defined(GRAPHICS_API_D3D12)
+#include "RHI/D3D12/D3D12BuiltinShaders.h"
+#endif
+
 #include <cstring>
 #include <string>
 
@@ -178,23 +182,35 @@ fn main() -> @location(0u) vec4<f32> {
 }
 )";
 
+	// (DirectX 12's DXIL: RHI/D3D12/Shaders)
 	static ShaderHandle MakeShader(Device* device, ShaderType type, const uint32_t* spirv, size_t spirvSize, const char* wgsl)
 	{
 		ShaderDesc desc;
 		desc.ShaderType = type;
 		desc.DebugName = "RHI self-test";
+#if defined(GRAPHICS_API_D3D12)
+		if (device->GetGraphicsAPI() == GraphicsAPI::D3D12)
+		{
+			return type == ShaderType::Vertex ? device->CreateShader(desc, D3D12::s_SelfTest_VS, sizeof(D3D12::s_SelfTest_VS)) :
+				type == ShaderType::Fragment ? device->CreateShader(desc, D3D12::s_SelfTest_PS, sizeof(D3D12::s_SelfTest_PS)) :
+				device->CreateShader(desc, D3D12::s_SelfTest_CS, sizeof(D3D12::s_SelfTest_CS));
+		}
+#endif
 		const bool webgpu = device->GetGraphicsAPI() == GraphicsAPI::WEBGPU;
 		return device->CreateShader(desc, webgpu ? (const void*)wgsl : (const void*)spirv, webgpu ? std::strlen(wgsl) : spirvSize);
 	}
 
-	// The clip space's upper half on Vulkan (y from -1 to 0) drawn into two 8 x 8 textures, with a plain and with a flipped
-	// viewport, and both read back: red has to be the top half of the first and the bottom half of the second on every
-	// backend. Checks render passes, vertex buffers, binding sets with textures and samplers, draw constants, the viewports'
-	// direction and staging textures. Returns what is wrong (empty: nothing)
+	// The clip space's upper half on Vulkan (y from -1 to 0) drawn into 8 x 8 textures, with a plain and with a flipped viewport,
+	// and read back: red has to be the top half of the first and the bottom half of the second on every backend. The third is the
+	// second drawn into a multisampled texture, resolved by the pass, by an indirect draw. Checks render passes, vertex buffers,
+	// draws from a first vertex, binding sets with textures and samplers, draw constants, the viewports' direction, resolves and
+	// staging textures. Returns what is wrong (empty: nothing)
 	static std::string TestDraw(Device* device)
 	{
-		constexpr uint32_t Size = 8;
-		const float positions[] = { -1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 0.0f, -1.0f, 0.0f, 1.0f, -1.0f, 1.0f, 0.0f };
+		constexpr uint32_t Size = 8, Pictures = 3, FirstVertex = 3;
+		static const char* const names[Pictures] = { "a plain viewport", "a flipped viewport", "an indirect draw's resolved picture" };
+		// (Before FirstVertex a triangle that would color the wrong half)
+		const float positions[] = { -1.0f, 1.0f, 1.0f, 1.0f, -1.0f, 0.0f, -1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 0.0f, -1.0f, 0.0f, 1.0f, -1.0f, 1.0f, 0.0f };
 		BufferDesc bufferDesc;
 		bufferDesc.ByteSize = sizeof(positions);
 		bufferDesc.IsVertexBuffer = true;
@@ -208,8 +224,24 @@ fn main() -> @location(0u) vec4<f32> {
 		TextureHandle white = device->CreateTexture(textureDesc);
 		textureDesc.DebugName = "RHI self-test target";
 		textureDesc.IsRenderTarget = true;
-		TextureHandle targets[2] = { device->CreateTexture(textureDesc), device->CreateTexture(textureDesc) };
-		StagingTextureHandle readbacks[2] = { device->CreateStagingTexture(textureDesc, CpuAccess::Read), device->CreateStagingTexture(textureDesc, CpuAccess::Read) };
+		TextureHandle targets[Pictures];
+		StagingTextureHandle readbacks[Pictures];
+		bool isMade = true;
+		for (uint32_t i = 0; i < Pictures; i++)
+		{
+			targets[i] = device->CreateTexture(textureDesc);
+			readbacks[i] = device->CreateStagingTexture(textureDesc, CpuAccess::Read);
+			isMade = isMade && targets[i] && readbacks[i];
+		}
+		textureDesc.DebugName = "RHI self-test multisampled";
+		textureDesc.SampleCount = 4;
+		textureDesc.Dimension = TextureDimension::Texture2DMS;
+		TextureHandle multisampled = device->CreateTexture(textureDesc);
+		bufferDesc = BufferDesc();
+		bufferDesc.ByteSize = sizeof(DrawIndirectArguments);
+		bufferDesc.IsDrawIndirectArgs = true;
+		bufferDesc.DebugName = "RHI self-test draw arguments";
+		BufferHandle arguments = device->CreateBuffer(bufferDesc);
 		SamplerHandle sampler = device->CreateSampler(SamplerDesc());
 
 		BindingLayoutDesc layoutDesc;
@@ -236,7 +268,9 @@ fn main() -> @location(0u) vec4<f32> {
 		FramebufferInfo framebuffer;
 		framebuffer.ColorFormats = { Format::RGBA8_UNORM };
 		GraphicsPipelineHandle pipeline = pipelineDesc.VS && pipelineDesc.FS && layout ? device->CreateGraphicsPipeline(pipelineDesc, framebuffer) : nullptr;
-		if (!vertices || !set || !pipeline || !targets[0] || !targets[1] || !readbacks[0] || !readbacks[1])
+		framebuffer.SampleCount = 4;
+		GraphicsPipelineHandle multisampledPipeline = pipeline ? device->CreateGraphicsPipeline(pipelineDesc, framebuffer) : nullptr;
+		if (!vertices || !arguments || !set || !pipeline || !multisampledPipeline || !multisampled || !isMade)
 		{
 			return "the draw's resources or pipeline not made";
 		}
@@ -245,22 +279,37 @@ fn main() -> @location(0u) vec4<f32> {
 		commandList->Open();
 		commandList->WriteBuffer(vertices.Get(), positions, sizeof(positions));
 		commandList->SetBufferState(vertices.Get(), ResourceStates::VertexBuffer);
+		DrawIndirectArguments indirect;
+		indirect.VertexCount = 6;
+		indirect.StartVertexLocation = FirstVertex;
+		commandList->WriteBuffer(arguments.Get(), &indirect, sizeof(indirect));
+		commandList->SetBufferState(arguments.Get(), ResourceStates::IndirectArgument);
+		commandList->BeginTrackingTextureState(multisampled.Get(), AllSubresources, ResourceStates::Unknown);
+		commandList->SetTextureState(multisampled.Get(), AllSubresources, ResourceStates::RenderTarget);
 		commandList->BeginTrackingTextureState(white.Get(), AllSubresources, ResourceStates::Unknown);
 		commandList->ClearTextureFloat(white.Get(), AllSubresources, Color(1.0f, 1.0f, 1.0f, 1.0f));
 		commandList->SetTextureState(white.Get(), AllSubresources, ResourceStates::ShaderResource);
-		for (int i = 0; i < 2; i++)
+		for (uint32_t i = 0; i < Pictures; i++)
 		{
+			const bool isIndirect = i == 2;
 			commandList->BeginTrackingTextureState(targets[i].Get(), AllSubresources, ResourceStates::Unknown);
+			if (isIndirect)
+			{
+				// (What isn't resolved stays green. And Dawn on Direct3D 12 resolves into a texture nothing was written to yet, which Direct3D's debug layer takes for an error)
+				commandList->ClearTextureFloat(targets[i].Get(), AllSubresources, Color(0.0f, 1.0f, 0.0f, 1.0f));
+			}
 			commandList->SetTextureState(targets[i].Get(), AllSubresources, ResourceStates::RenderTarget);
 			commandList->CommitBarriers();
 			RenderPassDesc pass;
 			pass.DebugName = "RHI self-test";
 			pass.ColorTargets.resize(1);
-			pass.ColorTargets[0].Attachment.Texture = targets[i].Get();
+			pass.ColorTargets[0].Attachment.Texture = isIndirect ? multisampled.Get() : targets[i].Get();
+			pass.ColorTargets[0].Resolve.Texture = isIndirect ? targets[i].Get() : nullptr;
 			pass.ColorTargets[0].ClearColor = Color(0.0f, 0.0f, 1.0f, 1.0f);
 			commandList->BeginRenderPass(pass);
 			GraphicsState state;
-			state.Pipeline = pipeline.Get();
+			state.Pipeline = isIndirect ? multisampledPipeline.Get() : pipeline.Get();
+			state.IndirectParams = isIndirect ? arguments.Get() : nullptr;
 			state.Bindings = { set.Get() };
 			state.VertexBuffers = { { vertices.Get(), 0, 0 } };
 			Viewport viewport;
@@ -274,7 +323,8 @@ fn main() -> @location(0u) vec4<f32> {
 			commandList->SetDrawConstants(Color(1.0f, 0.0f, 0.0f, 1.0f));
 			DrawArguments draw;
 			draw.VertexCount = 6;
-			commandList->Draw(draw);
+			draw.StartVertexLocation = FirstVertex;
+			isIndirect ? commandList->DrawIndirect(0) : commandList->Draw(draw);
 			commandList->EndRenderPass();
 			commandList->SetTextureState(targets[i].Get(), AllSubresources, ResourceStates::CopySource);
 			commandList->CommitBarriers();
@@ -284,7 +334,7 @@ fn main() -> @location(0u) vec4<f32> {
 		device->ExecuteCommandList(commandList.Get());
 		device->WaitForIdle();
 
-		for (int i = 0; i < 2; i++)
+		for (uint32_t i = 0; i < Pictures; i++)
 		{
 			size_t rowPitch = 0;
 			const uint8_t* mapped = (const uint8_t*)device->MapStagingTexture(readbacks[i].Get(), TextureRegion(), CpuAccess::Read, &rowPitch);
@@ -301,7 +351,7 @@ fn main() -> @location(0u) vec4<f32> {
 					if (texel[0] != (red ? 255 : 0) || texel[1] != 0 || texel[2] != (red ? 0 : 255) || texel[3] != 255)
 					{
 						device->UnmapStagingTexture(readbacks[i].Get());
-						return std::string(i == 0 ? "a plain" : "a flipped") + " viewport's texel (" + std::to_string(x) + ", " + std::to_string(y) + ") should be " + (red ? "red" : "blue");
+						return std::string(names[i]) + ": texel (" + std::to_string(x) + ", " + std::to_string(y) + ") should be " + (red ? "red" : "blue");
 					}
 				}
 			}
@@ -325,6 +375,7 @@ fn main() -> @location(0u) vec4<f32> {
 		constexpr uint32_t Count = 256;           // values: the first half computed, the second cleared and partly written
 		constexpr uint32_t Half = Count / 2;
 		constexpr uint32_t Scale = 3;
+		constexpr uint32_t IndirectScale = 5;     // (a second dispatch, by arguments in a buffer: its half is read back after the rest)
 		constexpr uint32_t Cleared = 0x12345678u;
 		constexpr uint32_t WrittenAt = 200;       // (in the second half)
 		const uint32_t written[4] = { 11, 22, 33, 44 };
@@ -336,8 +387,14 @@ fn main() -> @location(0u) vec4<f32> {
 		BufferHandle values = device->CreateBuffer(bufferDesc);
 		bufferDesc.IsStorageBuffer = false;
 		bufferDesc.CpuAccess = CpuAccess::Read;
+		bufferDesc.ByteSize = (Count + Half) * sizeof(uint32_t);
 		bufferDesc.DebugName = "RHI self-test readback";
 		BufferHandle readback = device->CreateBuffer(bufferDesc);
+		bufferDesc = BufferDesc();
+		bufferDesc.ByteSize = sizeof(DispatchIndirectArguments);
+		bufferDesc.IsDrawIndirectArgs = true;
+		bufferDesc.DebugName = "RHI self-test dispatch arguments";
+		BufferHandle arguments = device->CreateBuffer(bufferDesc);
 
 		ShaderHandle shader = MakeShader(device, ShaderType::Compute, s_ComputeSPIRV, sizeof(s_ComputeSPIRV), s_ComputeWGSL);
 		BindingLayoutDesc layoutDesc;
@@ -351,7 +408,7 @@ fn main() -> @location(0u) vec4<f32> {
 		pipelineDesc.CS = shader;
 		pipelineDesc.BindingLayouts = { layout };
 		ComputePipelineHandle pipeline = shader && layout ? device->CreateComputePipeline(pipelineDesc) : nullptr;
-		if (!values || !readback || !set || !pipeline)
+		if (!values || !readback || !arguments || !set || !pipeline)
 		{
 			return fail("its buffers, shader, binding layout and set, or compute pipeline not made");
 		}
@@ -391,6 +448,17 @@ fn main() -> @location(0u) vec4<f32> {
 		commandList->ClearBufferUInt(values.Get(), Cleared);
 		commandList->WriteBuffer(values.Get(), written, sizeof(written), WrittenAt * sizeof(uint32_t));
 		commandList->CopyBuffer(readback.Get(), Half * sizeof(uint32_t), values.Get(), Half * sizeof(uint32_t), Half * sizeof(uint32_t));
+		DispatchIndirectArguments groups;
+		groups.GroupsX = Half / 64;
+		commandList->WriteBuffer(arguments.Get(), &groups, sizeof(groups));
+		commandList->SetBufferState(arguments.Get(), ResourceStates::IndirectArgument);
+		commandList->SetBufferState(values.Get(), ResourceStates::Storage);
+		commandList->CommitBarriers();
+		computeState.IndirectParams = arguments.Get();
+		commandList->SetComputeState(computeState);
+		commandList->SetDrawConstants(IndirectScale);
+		commandList->DispatchIndirect(0);
+		commandList->CopyBuffer(readback.Get(), Count * sizeof(uint32_t), values.Get(), 0, Half * sizeof(uint32_t));
 
 		if (source && copy)
 		{
@@ -420,9 +488,9 @@ fn main() -> @location(0u) vec4<f32> {
 		{
 			return fail("the readback buffer can't be mapped");
 		}
-		for (uint32_t i = 0; i < Count; i++)
+		for (uint32_t i = 0; i < Count + Half; i++)
 		{
-			const uint32_t expected = i < Half ? i * Scale : (i >= WrittenAt && i < WrittenAt + 4) ? written[i - WrittenAt] : Cleared;
+			const uint32_t expected = i >= Count ? (i - Count) * IndirectScale : i < Half ? i * Scale : (i >= WrittenAt && i < WrittenAt + 4) ? written[i - WrittenAt] : Cleared;
 			if (result[i] != expected)
 			{
 				device->UnmapBuffer(readback.Get());
@@ -446,8 +514,8 @@ fn main() -> @location(0u) vec4<f32> {
 		{
 			return fail(drawError);
 		}
-		Log::GetLogger()->info("RHI self-test passed: a compute dispatch, buffer clears, writes and copies read back, texture clears and copies, "
-			"draws with a plain and a flipped viewport read back, an event query{0}", timer ? ", a timer query (" + std::to_string(gpuMs) + " ms on the GPU)" : std::string());
+		Log::GetLogger()->info("RHI self-test passed: compute dispatches, buffer clears, writes and copies read back, texture clears and copies, "
+			"draws with a plain and a flipped viewport, multisampled and indirect, read back, an event query{0}", timer ? ", a timer query (" + std::to_string(gpuMs) + " ms on the GPU)" : std::string());
 		return true;
 	}
 }

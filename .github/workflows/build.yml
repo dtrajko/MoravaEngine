@@ -327,14 +327,16 @@ jobs:
         include:
           - name: MSVC Vulkan
             cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_SCENE=ENV_MAP_VULKAN
-          # The WebGPU backend too, as the editor and the games are built for WebGPU on Vulkan and Direct3D 12, and what there is
-          # of the DirectX 12 backend (its shaders)
+          # The WebGPU backend too, as the editor and the games are built for WebGPU on Vulkan and Direct3D 12
           - name: MSVC WebGPU
-            cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_WEBGPU=ON -DMORAVA_D3D12=ON -DMORAVA_SCENE=ENV_MAP_VULKAN
+            cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_WEBGPU=ON -DMORAVA_SCENE=ENV_MAP_VULKAN
           - name: MSVC OpenGL
             cmake-options: -DMORAVA_OPENGL=ON -DMORAVA_SCENE=HAZEL_ENV_MAP
           - name: MSVC DirectX 11
             cmake-options: -DMORAVA_DIRECTX11=ON -DMORAVA_SCENE=DX11
+          # The RHI's DirectX 12 backend, beside Vulkan (docs/rendering/RHI_Plan.html, phase D)
+          - name: MSVC DirectX 12
+            cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_D3D12=ON -DMORAVA_SCENE=ENV_MAP_VULKAN
 
     steps:
       - uses: actions/checkout@v7
@@ -403,13 +405,18 @@ jobs:
           }
           if ($failed) { Write-Error "Failed: $($failed -join ', ')"; exit 1 }
 
-      # Every shader made for DirectX 12 (needs no GPU)
-      - name: DirectX 12 shaders
-        if: matrix.name == 'MSVC WebGPU'
+      # The same for our own DirectX 12 backend, on the same software renderer. --validation: with DirectX 12's debug layer, where
+      # Windows has it (its optional feature "Graphics Tools"); without it the log says so and the tests run all the same
+      - name: DirectX 12 tests on its software renderer
+        if: matrix.name == 'MSVC DirectX 12'
         shell: pwsh
         run: |
-          build\MoravaEngine.exe --d3d12-shaders
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $failed = @()
+          foreach ($test in 'test', 'shaders', 'resources') {
+            build\MoravaEngine.exe "--d3d12-$test" --validation --gpu 'Microsoft Basic Render Driver'
+            if ($LASTEXITCODE -ne 0) { $failed += "--d3d12-$test" }
+          }
+          if ($failed) { Write-Error "Failed: $($failed -join ', ')"; exit 1 }
 
       # Build Game (Phase 11) on Windows: no GPU to run it on here, but the folder is made, with the icon and the version in the
       # executable (the Linux and macOS jobs run theirs)

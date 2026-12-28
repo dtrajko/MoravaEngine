@@ -270,6 +270,7 @@ namespace ShaderCompile
 			spirv_cross::CompilerHLSL::Options hlslOptions;
 			hlslOptions.shader_model = 65;
 			hlslOptions.support_nonzero_base_vertex_base_instance = true;
+			hlslOptions.flatten_matrix_vertex_input_semantics = true; // (a matrix per instance: TEXCOORD7 to 10, a location each)
 			compiler.set_hlsl_options(hlslOptions);
 			compiler.set_hlsl_aux_buffer_binding(spirv_cross::HLSL_AUX_BINDING_BASE_VERTEX_INSTANCE, 0, DrawSpace);
 			spirv_cross::HLSLResourceBinding drawConstants;
