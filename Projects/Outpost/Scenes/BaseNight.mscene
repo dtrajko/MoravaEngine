@@ -7,9 +7,9 @@ EditorCamera:
   FieldOfView: 60
 RenderSettings:
   Shadows:
-    Distance: 40
+    Distance: 100
     Resolution: 2048
-    SplitLambda: 0.75
+    SplitLambda: 0.9
     Softness: 1
     DepthBias: 1.25
     SlopeBias: 1.75
@@ -1625,6 +1625,15 @@ Entities:
         MaxDarker: 1.2
         ToDarkSeconds: 3
         ToBrightSeconds: 0.8
+      VolumetricLight:
+        Enabled: true
+        Density: 0.02
+        HeightFalloff: 0.05
+        BaseHeight: 0
+        Anisotropy: 0.4
+        SunIntensity: 0.3
+        LampIntensity: 1.2
+        MaxDistance: 60
       Haze: {Enabled: true, Density: 0.0016, StartDistance: 120, HeightFalloff: 0.012, BaseHeight: 0}
   - ID: 1003
     Name: Sun
@@ -34683,115 +34692,21 @@ Entities:
       OuterAngle: 38
       CastShadows: true
   - ID: 62621
-    Name: RockStep_A 122
+    Name: RockPile_West 122
     Parent: 60000
     Transform:
-      Translation: [-80.1, -0.5, -5]
-      Rotation: [0, 90, 0]
-      Scale: [2.6, 1.15, 1.4]
+      Translation: [-78, -0.5, -5.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Nature/RockStep_A.glb
+      File: Assets/Models/Nature/RockPile_West.gltf
     Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
+      Shape: TriangleMesh
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62622
-    Name: RockStep_B 123
-    Parent: 60000
-    Transform:
-      Translation: [-78.7, -0.5, -5]
-      Rotation: [0, 90, 0]
-      Scale: [3, 1.8, 1.4]
-    Model:
-      File: Assets/Models/Nature/RockStep_B.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62623
-    Name: RockStep_A 124
-    Parent: 60000
-    Transform:
-      Translation: [-77.3, -0.5, -5.1]
-      Rotation: [0, 90, 0]
-      Scale: [3.4, 2.45, 1.4]
-    Model:
-      File: Assets/Models/Nature/RockStep_A.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62624
-    Name: RockStep_A 125
-    Parent: 60000
-    Transform:
-      Translation: [-75.9, -0.5, -5.1]
-      Rotation: [0, 90, 0]
-      Scale: [3.4, 3.1, 1.4]
-    Model:
-      File: Assets/Models/Nature/RockStep_A.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62625
-    Name: RockStep_B 126
-    Parent: 60000
-    Transform:
-      Translation: [-76.6, -0.5, -7.7]
-      Rotation: [0, 0, 0]
-      Scale: [2.8, 2.1, 1.8]
-    Model:
-      File: Assets/Models/Nature/RockStep_B.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62626
-    Name: RockStep_A 127
-    Parent: 60000
-    Transform:
-      Translation: [-76.4, -0.5, -2.6]
-      Rotation: [0, 0, 0]
-      Scale: [2.4, 1.7, 1.6]
-    Model:
-      File: Assets/Models/Nature/RockStep_A.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62627
-    Name: RadioSet_2.4x0.45x0.5 128
+    Name: RadioSet_2.4x0.45x0.5 123
     Parent: 60000
     Transform:
       Translation: [-61.9, 0.8, 28.45]
@@ -34808,8 +34723,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62628
-    Name: FuelTank_3.8x1.5x1.9 129
+  - ID: 62623
+    Name: FuelTank_3.8x1.5x1.9 124
     Parent: 60000
     Transform:
       Translation: [65.9, 0, 22.95]
@@ -34826,111 +34741,17 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62629
-    Name: RockStep_B 130
+  - ID: 62624
+    Name: RockPile_East 125
     Parent: 60000
     Transform:
-      Translation: [80.1, -0.5, 18]
-      Rotation: [0, 90, 0]
-      Scale: [2.6, 1.15, 1.4]
-    Model:
-      File: Assets/Models/Nature/RockStep_B.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62630
-    Name: RockStep_A 131
-    Parent: 60000
-    Transform:
-      Translation: [78.7, -0.5, 18]
-      Rotation: [0, 90, 0]
-      Scale: [3, 1.8, 1.4]
-    Model:
-      File: Assets/Models/Nature/RockStep_A.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62631
-    Name: RockStep_B 132
-    Parent: 60000
-    Transform:
-      Translation: [77.3, -0.5, 17.9]
-      Rotation: [0, 90, 0]
-      Scale: [3.4, 2.45, 1.4]
-    Model:
-      File: Assets/Models/Nature/RockStep_B.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62632
-    Name: RockStep_B 133
-    Parent: 60000
-    Transform:
-      Translation: [75.9, -0.5, 17.9]
-      Rotation: [0, 90, 0]
-      Scale: [3.4, 3.1, 1.4]
-    Model:
-      File: Assets/Models/Nature/RockStep_B.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62633
-    Name: RockStep_A 134
-    Parent: 60000
-    Transform:
-      Translation: [76.6, -0.5, 15.3]
+      Translation: [78, -0.5, 17.8]
       Rotation: [0, 0, 0]
-      Scale: [2.8, 2.1, 1.8]
+      Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Nature/RockStep_A.glb
+      File: Assets/Models/Nature/RockPile_East.gltf
     Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 62634
-    Name: RockStep_B 135
-    Parent: 60000
-    Transform:
-      Translation: [76.4, -0.5, 20.4]
-      Rotation: [0, 0, 0]
-      Scale: [2.4, 1.7, 1.6]
-    Model:
-      File: Assets/Models/Nature/RockStep_B.glb
-    Collider:
-      Shape: Box
-      Offset: [0, 0.5, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
+      Shape: TriangleMesh
       Friction: 0.6
       Restitution: 0
       IsTrigger: false

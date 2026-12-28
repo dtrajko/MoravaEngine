@@ -179,6 +179,9 @@ void RenderServices::Init()
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBorders.glsl");          // EditorAppScene: the probe update: the border texels of the updated tiles
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeRelocate.glsl");         // EditorAppScene: the probe update: probes moved out of the meshes
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EyeHistogram.glsl");          // EditorAppScene: the eye adaptation's measurement
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/VolumetricLight.glsl");       // EditorAppScene: volumetric light: the rays through the air
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/VolumetricLightBlur.glsl");   // EditorAppScene: volumetric light: the noise blurred away
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/VolumetricLightBlend.glsl");  // EditorAppScene: volumetric light: added to the scene
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/OcclusionDepth.glsl");        // EditorAppScene: occlusion culling: each block's farthest depth and edges
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/LightGrid.glsl");             // EditorAppScene: the light grid (clustered lighting)
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODepth.glsl");             // EditorAppScene: ambient occlusion: the depth buffer to linear depth

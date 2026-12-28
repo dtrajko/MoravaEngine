@@ -1,0 +1,34 @@
+// What the volumetric light's compute passes and its last, full-size pass share (see VolumetricLight): the draw constants.
+// Their image holds, per pixel of half the viewport's size, rgb = the light the air sends to the camera, a = the depth the ray
+// went to (meters along the view direction, at most the Max Distance; 0: a view model, no air in front of it).
+#ifndef VOLUMETRIC_LIGHT_GLSLH
+#define VOLUMETRIC_LIGHT_GLSLH
+
+// Must match VolumetricLight::Push (112 bytes)
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS VolumetricLightPush
+{
+	mat4 InverseViewProjection; // offset 0
+	vec4 Depth;                 // offset 64: x = P[2][2], y = P[3][2], z = P[2][3] (-1 or 1), w = the Max Distance (meters)
+	vec4 Air;                   // offset 80: x = density per meter at the base height, y = anisotropy, z = height falloff (per
+	                            //            meter), w = the base height
+	vec4 Params;                // offset 96: x = the sun's intensity in the air, y = the point and spot lights', z = steps,
+	                            //            w = the blur's direction (0 along x, 1 along y)
+} u_Volumetric;
+
+// The view models (the first-person arms and gun) are drawn with their depth pressed under this (as in Include/SSAO.glslh)
+const float ViewModelDepthMax = 0.1;
+
+// The depth buffer's value as the distance along the camera's view direction
+float LinearDepth(float depth)
+{
+	return u_Volumetric.Depth.y / (depth * u_Volumetric.Depth.z - u_Volumetric.Depth.x) * u_Volumetric.Depth.z;
+}
+
+// How far the ray of a pixel goes: to its surface, at most to the Max Distance; 0 for a view model
+float RayDepth(float depth)
+{
+	return depth < ViewModelDepthMax ? 0.0 : min(depth >= 1.0 ? u_Volumetric.Depth.w : LinearDepth(depth), u_Volumetric.Depth.w);
+}
+
+#endif

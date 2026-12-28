@@ -262,8 +262,24 @@ grid takes 2.6 MB. In the fragment shader the loop over all lamps becomes a loop
 one, or a square hole appears in the light.</p>
 <p>The grid belongs to the main camera. Passes with another camera, such as the water's reflection or a minimap, loop over all lamps.</p>
 
+<h3 id="air">Light in the air</h3>
+<p>Drive through fog at night and you see the headlights themselves: two bright cones in front of the car. On a clear night the same lamps light only the road. The light is the same; the difference is what hangs in the air. Each drop of
+water sends a little of the light that hits it to the side, and some of that reaches your eye.</p>
+<p>So far our lights have arrived only on surfaces. For a beam the shader has to ask the same question in the middle of the air, at many points along the line from the camera to the surface: does the lamp reach this point, or is something in the way?
+That is the shadow map's question again, so everything of this chapter is used a second time: the falloff, the cone, the maps and the light grid.</p>
+<p>How much of the light the air turns away depends on its density. In the shooter's night it is 0.02 per meter. A step 5 m long then lets e<sup>-0.02 &middot; 5</sup> = 0.905 of the light through, and 9.5 percent is sent somewhere else. The air near the
+camera also dims what comes from behind it, so the shader keeps a second number, how clear the way back still is:</p>
+<pre data-source="Resources/Shaders/VolumetricLight.glsl">float through = exp(-density * stepLength);
+light += AirLight(P, direction) * (clearness * (1.0 - through));
+clearness *= through;</pre>
+<p>This is a lot of work. At 1600 by 900 pixels, 20 steps each would be 28.8 million points in every frame. Two tricks make it affordable. The pass works at half the width and half the height, which leaves 7.2 million. And 20 steps are few: they would show as
+bands, like the steps of a staircase. So each pixel starts its steps a little nearer or further than its neighbor. The bands turn into fine noise, and a blur removes it. The blur mixes only pixels whose lines are about equally long,
+otherwise the light in front of a near wall would leak into the yard behind it.</p>
+<p>In the shooter's night this takes 0.34 ms of the GPU's time on an RTX 3070 Ti. It is off at the lowest quality.</p>
+
 <h3 id="see">See it yourself</h3>
 <ul>
+  <li>Environment panel: switch <b>Volumetric Light</b> on, and choose the <i>View</i> <b>Volumetric Light</b> to see only what the air adds. A higher <i>Density</i> is thicker fog.</li>
   <li>Environment panel, <i>View</i>: <b>Light Grid</b> colors each pixel by the length of its list: blue 1, green 4, orange 16 and more, red a full cell.</li>
   <li>Lights panel: <b>Show Cascades</b> tints the four slices of the sun's shadow. <b>Shadows Only</b> shows the selected light's
     shadow alone, white lit, black in shadow, dark gray where the light doesn't reach.</li>

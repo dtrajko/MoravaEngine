@@ -207,6 +207,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#gameplay-fixes-1">Gameplay fixes, 1: the body in a lift, the Settings menu, the doors</a></li>
       <li class="sub"><a href="#gameplay-fixes-2">Gameplay fixes, 2: flashlights and walls, the doors as they were, sounds ahead</a></li>
       <li class="sub"><a href="#flashlight-near">The flashlight close to a wall</a></li>
+      <li class="sub"><a href="#volumetric-light">Beams in the night, rocks, and shadows that reach the wall</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -3541,7 +3542,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         level builder's new cover option <code>"Fit"</code> scales to each box. The navmesh baked again (54 tiles, 2135 polygons),
         the night's copied by <code>make_variant.py</code>. Checked in Play (the test copy's <code>RocksTest</code>,
         <code>Sync-OutpostTest.ps1 -BaseTest</code>): over the wall in 4.4 s, health 100; from inside, 8 s of walking and
-        jumping at the wall, still inside.</li>
+        jumping at the wall, still inside. (The blocks were replaced by real-looking boulders on 2026-12-28:
+        <a href="#volumetric-light">below</a>.)</li>
       <li><b>The mission</b> ("MISSION: LIGHTS OUT", in <code>BaseNight</code>'s own entities; the day's objectives left out by the
         variant): start on the rocks; cut the power (the generator's breaker, now required and first); plant a charge in the
         <b>Radio Room</b> (the radio sets) and one in the <b>Motor Pool</b> (the fuel tanks), each a <code>Station</code> (hold Use, a charge
@@ -4004,6 +4006,24 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <code>FlashlightNear</code> in the Player's Inspector). From 4.5 m on nothing changed. 3 m still left a pale wall white; 6 m took light
       from the floor ahead. The guards' flashlights stay as they were.</p>
     <p><img src="../../Screenshots/2026-12-27_08-05-00.png" alt="A wall lit from 0.5, 1, 3 and 6 m, before and now: up close the white spot is much smaller, at 6 m nothing changed" style="max-width:100%"></p>
+  </div>
+  <h3 id="volumetric-light">Beams in the night, rocks, and shadows that reach the wall</h3>
+  <div class="box ok"><b>As built (2026-12-28, branch <code>volumetric-light</code>)</b>
+    <ul>
+      <li><b>Beams</b>: the engine's <a href="../engine/Game_Engine_Runtime_Guide.html#volumetric-light">volumetric light</a> is on in
+        BaseNight: the floodlights', the searchlights' and the flashlights' cones show in the air, and crates and poles cut dark shafts
+        into them. Density 0.02, Lamps 1.2, the moon only 0.3 (more laid a gray veil over the yard). By day it is off. 0.34 ms of the
+        GPU's time at Medium; Low is without it.</li>
+      <li><b>The light meter and the guards' sight don't change</b>: they count the light that arrives, not the picture.</li>
+      <li><b>The rocks at the walls</b> (the user: "They definitely look fake and unconvincing"): the six blocks on each side were
+        boxes with their corners cut off. Now each side is one pile of boulders (<code>RockPile_West</code>, <code>RockPile_East</code>,
+        <code>Tools/Models/make_stones.py</code>, about 5500 triangles), in the cliffs' rock, with its own shape as the collider. The
+        way up is as before: <code>RocksTest</code> climbs both sides in 4.4 s unhurt, and nobody gets back out.</li>
+      <li><b>The sun's shadows</b> reach 100 m, not 40: from the yard, the south wall's shadow ended in a straight edge with a lit strip
+        behind it. The nearest shadows are as sharp as before (<i>Split Lambda</i> 0.9). Cost: 0.06 ms of the GPU's time.</li>
+    </ul>
+    <p><img src="../../Screenshots/2026-12-28_08-00-00.png" alt="The night's yard: a floodlight's cone shows in the air, and crates stand dark in it" style="max-width:100%">
+      <img src="../../Screenshots/2026-12-28_08-00-05.png" alt="The pile of boulders against the base's west wall" style="max-width:100%"></p>
   </div>
 </section>
 

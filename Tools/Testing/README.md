@@ -274,10 +274,10 @@ build\Release\MoravaEngine.exe --build-game D:\Workspace\Temp\OutpostPlayerTest\
 `--frame-stats 36` measures the last part (every guard); `--frame-stats 9 -Seconds 34` the guards that come.
 
 **Any test in the base** (Phase 10.2, added 2026-12-15): `-BaseTest <Class>` puts the copy's `Scripts\<Class>.cs` in the copy's
-Base and BaseNight as `-Fight` puts FightTest (`-Fight` is `-BaseTest FightTest`). `RocksTest` checks the west rocks: from
-their foot the player walks east and jumps until it is over the west wall, on the yard's ground and unhurt (`RocksTest PASS
-over the wall in 4.4 s`), then from inside walks and jumps at the wall for 8 s and stays in (`PASS no way back out`).
-About 40 s, in the editor:
+Base and BaseNight as `-Fight` puts FightTest (`-Fight` is `-BaseTest FightTest`). `RocksTest` checks the rocks at the west
+wall, then those at the east wall: from their foot the player walks at the wall and jumps until it is over it, on the yard's
+ground and unhurt (`RocksTest PASS west over the wall in 4.4 s`), then from inside walks and jumps at the wall for 4 s and
+stays in (`PASS west no way back out`). About 40 s, in the editor:
 
 ```powershell
 .\Tools\Testing\Sync-OutpostTest.ps1 -BaseTest RocksTest

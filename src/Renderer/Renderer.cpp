@@ -42,6 +42,7 @@
 #include "TerrainRenderer.h"
 #include "TextureViews.h"
 #include "UIRenderer.h"
+#include "VolumetricLight.h"
 #include "Water.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneData.h"
@@ -350,6 +351,9 @@ static float s_EnvMapAutoExposure = 1.0f;
 // The change of the exposure that follows the picture (the environment's Eye Adaptation)
 static EyeAdaptation s_EyeAdaptation;
 static EyeAdaptation::Settings s_EyeAdaptationSettings;
+// The lamps' beams in the air (the environment's Volumetric Light)
+static VolumetricLight s_VolumetricLight;
+static VolumetricLight::Settings s_VolumetricLightSettings;
 // What is hidden behind others in the main view (CullHiddenMeshes)
 static OcclusionCulling s_OcclusionCulling;
 
@@ -620,6 +624,7 @@ static void ExtractEnvironment()
 	const EnvironmentComponent* environment = s_Scene->TryGet<EnvironmentComponent>(s_EnvironmentEntity);
 	s_HazeParams = glm::vec4(0.0f);
 	s_EyeAdaptationSettings = environment ? environment->EyeAdaptation : EyeAdaptation::Settings();
+	s_VolumetricLightSettings = environment ? environment->VolumetricLight : VolumetricLight::Settings();
 	if (!environment)
 	{
 		return;
@@ -1874,6 +1879,7 @@ void Renderer::Init()
 		CreateFrameConstantBuffers();
 		s_LightGrid.Create(s_FrameConstants.Lights.Get());
 		s_EyeAdaptation.Create();
+		s_VolumetricLight.Create();
 		s_OcclusionCulling.Create();
 
 		// binding 17: the material buffer (the ray tracing set has the same buffer)
@@ -1936,6 +1942,7 @@ void Renderer::Shutdown()
 	s_PathTracer.Destroy();
 	s_LightGrid.Destroy();
 	s_EyeAdaptation.Destroy();
+	s_VolumetricLight.Destroy();
 	s_OcclusionCulling.Destroy();
 	s_FrameConstants = FrameConstantBuffers(); // (freed after the frames in flight)
 	s_GBuffer.Destroy();
@@ -3502,7 +3509,7 @@ static bool IsSceneColorLit()
 {
 	const int view = s_ViewOptions.DebugView;
 	return !s_ViewOptions.ShadowsOnly && !(view >= DebugViewDirectLight && view <= DebugViewAORaw) && view != DebugViewShadowTransmittance &&
-		view != DebugViewHaze && view != DebugViewLightGrid;
+		view != DebugViewHaze && view != DebugViewLightGrid && view != DebugViewVolumetricLight;
 }
 
 void Renderer::GeometryPass()
@@ -3902,6 +3909,26 @@ void Renderer::GeometryPass()
 
 		s_ScenePass.End(scene);
 		Profiler::EndScope(drawList); // Scene
+
+		// The light in the air, over the opaque meshes, the water and the glass; the particles then lie over it
+		if (VolumetricLight::IsActive(s_VolumetricLightSettings, s_RenderSettings.VolumetricLightSteps))
+		{
+			const bool lightOnly = s_ViewOptions.DebugView == DebugViewVolumetricLight;
+			if (IsSceneColorLit() || lightOnly)
+			{
+				Profiler::Scope volumetricScope(drawList, "Volumetric Light", "The lamps' and the sun's beams in the air: per pixel of half the "
+					"viewport's size a ray to the surface, in steps, each lit by the sun and by its light grid cell's lights through their "
+					"shadow maps (a compute pass); two passes that blur the noise away; then a full-screen quad adds it to the scene.");
+				const ::Camera& airCamera = s_Data.SceneData.SceneCamera.Camera;
+				s_VolumetricLight.Record(s_FrameList.Get(), s_VolumetricLightSettings, s_RenderSettings.VolumetricLightSteps, frameSet, sceneColor,
+					s_GBuffer, airCamera.GetViewMatrix(), airCamera.GetProjectionMatrix(), lightOnly);
+			}
+		}
+		else
+		{
+			s_VolumetricLight.Release();
+		}
+
 		// Read from here on: the particles test against it read-only and sample it, the viewport composite samples it (the
 		// Linear Depth debug view), the debug drawings test against it in their shader
 		makeDepthReadable();

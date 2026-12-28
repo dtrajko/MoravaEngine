@@ -38,6 +38,7 @@ LAMP_IDS = LEVEL_IDS + 2100     # the rooms' lamps: a point light each (the base
 LAMP_IDS_END = LEVEL_IDS + 2499
 COVER_MODEL_IDS = LEVEL_IDS + 2500  # the cover's models: a model on a box, the box its collider (the dressing, props)
 COVER_MODEL_IDS_END = LEVEL_IDS + 2699
+MESH_OVER = 0.6  # meters a cover model with its own shape as collider ("Mesh") may come out of its box
 FLOOD_IDS = LEVEL_IDS + 2700  # the yard's floodlights and searchlights: heads, their spot lights (Shooter Phase 10.1)
 FLOOD_IDS_END = LEVEL_IDS + 2799
 POWER_IDS = LEVEL_IDS + 2800  # the breaker's (Shooter Phase 10.2): the lamps' panels lit and unlit, the heads unlit, the
@@ -157,7 +158,7 @@ HEADROOM_PROBLEMS = []  # a stairwell's steps or landings with too little over t
 LAMPS = []  # the rooms' lamps: (name, position (x, y, z), the box its light stays in (lo, hi), intensity, range)
 LAMP_PANELS = []  # their panels (lo, hi): a model of their own, lit and unlit (Shooter Phase 10.2: the breaker turns them)
 FLOODLIGHTS = []  # the yard's lights (Shooter Phase 10.1): (name, head position, aim direction, searchlight sweep or None)
-COVER_MODELS = []  # the cover's boxes shown by a model: (kind, the model's file, the box (lo, hi), yaw, the cover's number, tilt, fit)
+COVER_MODELS = []  # the cover's boxes shown by a model: (kind, the model's file, the box (lo, hi), yaw, the cover's number, tilt, fit, its own shape as collider)
 GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
               "Door", "Ladder", "Fixture", "Railing", "Lamp"}
 # (Fixture: a toilet stall's partitions, a toilet: their small gaps are a stall's; Railing: a stairwell's balusters,
@@ -1551,7 +1552,7 @@ def build_level(data):
             # (a piece of furniture or a fixture: its front, its model's +z, away from the wall behind it: facing())
             if kind in ("Furniture", "Fixture"):
                 yaw = ("Face", yaw)
-            COVER_MODELS.append((kind, choices[used % len(choices)], lo, hi, yaw, i + 1, c.get("Tilt", [0.0, 0.0]), c.get("Fit", False)))
+            COVER_MODELS.append((kind, choices[used % len(choices)], lo, hi, yaw, i + 1, c.get("Tilt", [0.0, 0.0]), c.get("Fit", False), c.get("Mesh", False)))
             if kind not in GAP_EXEMPT:
                 SOLIDS.append((lo, hi, kind))
             continue
@@ -2516,12 +2517,11 @@ def power_entities(project_dir, model_files):
 
 
 def model_bounds(path):
-    """A glTF binary's bounds (its meshes' POSITION accessors' min and max; the nodes without transforms, as Blender's
+    """A glTF model's bounds, .glb or .gltf (its meshes' POSITION accessors' min and max; the nodes without transforms, as Blender's
     export of one object at the origin writes them)"""
     with open(path, "rb") as f:
         raw = f.read()
-    length = int.from_bytes(raw[12:16], "little")
-    g = json.loads(raw[20:20 + length])
+    g = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")] if raw[:4] == b"glTF" else raw)
     lo, hi = [math.inf] * 3, [-math.inf] * 3
     for mesh in g.get("meshes", []):
         for primitive in mesh["primitives"]:
@@ -2607,13 +2607,14 @@ def cover_model_entities(project_dir):
     makes them to the level's sizes). A Cover's "Tilt" [pitch, roll] (degrees: its front, its model's +x, up; its right,
     its +z, up) leans it as the ground under it (the escape truck on the road's slope, its wheels in the terrain: the
     user, 2026-12-09), its collider with it; its Bottom: the ground's height under its middle. A Cover's "Fit" (Shooter
-    Phase 10.2, the west rocks' steps): the model scaled to fill its box (a model made 1 m on a side, its bottom at 0:
-    make_stones.py's RockStep_A, _B), so one rock makes steps of any size"""
+    Phase 10.2, the west rocks' steps): the model scaled to fill its box (a model made 1 m on a side, its bottom at 0),
+    so one model fills boxes of any size. A Cover's "Mesh" (2026-12-28, the rocks to climb over the walls: make_stones.py's
+    RockPile): the model's own shape is its collider (TriangleMesh), and it may come up to MESH_OVER out of its box"""
     if COVER_MODEL_IDS + len(COVER_MODELS) > COVER_MODEL_IDS_END:
         raise SystemExit("build_level: too many cover models for the level's IDs")
     entities = []
     bounds = {}
-    for i, (kind, model, lo, hi, yaw, number, tilt, fit) in enumerate(COVER_MODELS):
+    for i, (kind, model, lo, hi, yaw, number, tilt, fit, mesh) in enumerate(COVER_MODELS):
         if isinstance(yaw, tuple):
             yaw = facing(lo, hi, yaw[1])
         path = os.path.join(project_dir, model)
@@ -2632,10 +2633,18 @@ def cover_model_entities(project_dir):
             scale = [local[a] / max(mhi[a] - mlo[a], 1e-6) for a in range(3)]
             mlo = [mlo[a] * scale[a] for a in range(3)]
             mhi = [mhi[a] * scale[a] for a in range(3)]
-        if any(mlo[a] < -local[a] / 2 - 0.02 or mhi[a] > local[a] / 2 + 0.02 for a in (0, 2)) or mlo[1] < -0.02 or mhi[1] > local[1] + 0.02:
+        over = MESH_OVER if mesh else 0.02
+        if any(mlo[a] < -local[a] / 2 - over or mhi[a] > local[a] / 2 + over for a in (0, 2)) or mlo[1] < -0.02 or mhi[1] > local[1] + 0.1 * over + 0.02:
             raise SystemExit(f"build_level: cover {number}: {model} ({mhi[0] - mlo[0]:.2f} x {mhi[1] - mlo[1]:.2f} x "
                              f"{mhi[2] - mlo[2]:.2f} m) doesn't fit its box ({local[0]:g} x {local[1]:g} x {local[2]:g} m, yaw {yaw:g})")
         name = os.path.splitext(os.path.basename(model))[0]
+        shape = f"""      Shape: Box
+      Offset: [0, {round(local[1] / 2 / scale[1], 5):g}, 0]
+      HalfExtents: [{", ".join(f"{round(local[a] / 2 / scale[a], 5):g}" for a in range(3))}]
+      Radius: 0.5
+      HalfHeight: 0.5"""
+        if mesh:
+            shape = "      Shape: TriangleMesh"
         entities.append(f"""  - ID: {COVER_MODEL_IDS + i}
     Name: {name} {i + 1}
     Parent: {LEVEL_IDS}
@@ -2646,11 +2655,7 @@ def cover_model_entities(project_dir):
     Model:
       File: {model}
     Collider:
-      Shape: Box
-      Offset: [0, {round(local[1] / 2 / scale[1], 5):g}, 0]
-      HalfExtents: [{", ".join(f"{round(local[a] / 2 / scale[a], 5):g}" for a in range(3))}]
-      Radius: 0.5
-      HalfHeight: 0.5
+{shape}
       Friction: 0.6
       Restitution: 0
       IsTrigger: false

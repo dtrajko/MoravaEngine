@@ -327,6 +327,9 @@ jobs:
         include:
           - name: MSVC Vulkan
             cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_SCENE=ENV_MAP_VULKAN
+          # The WebGPU backend too, as the editor and the games are built for WebGPU on Vulkan and Direct3D 12
+          - name: MSVC WebGPU
+            cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_WEBGPU=ON -DMORAVA_SCENE=ENV_MAP_VULKAN
           - name: MSVC OpenGL
             cmake-options: -DMORAVA_OPENGL=ON -DMORAVA_SCENE=HAZEL_ENV_MAP
           - name: MSVC DirectX 11
@@ -360,6 +363,14 @@ jobs:
         if: steps.shaderc-deps.outputs.cache-hit != 'true'
         run: python vendor/cross-platform/shaderc/utils/git-sync-deps
 
+      # Dawn's prebuilt library, 105 MB (its version is in cmake/WebGPU.cmake, which downloads it when it isn't there)
+      - name: Cache Dawn
+        if: matrix.name == 'MSVC WebGPU'
+        uses: actions/cache@v6
+        with:
+          path: build/dawn/Dawn-*
+          key: dawn-${{ runner.os }}-${{ hashFiles('cmake/WebGPU.cmake') }}
+
       - name: ccache
         uses: hendrikmuhs/ccache-action@v1.2.24
         with:
@@ -377,6 +388,19 @@ jobs:
           call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMORAVA_WARNINGS_AS_ERRORS=ON -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache ${{ matrix.cmake-options }} || exit /b 1
           cmake --build build --parallel -- -k 0 || exit /b 1
+
+      # WebGPU runs here without a GPU: Direct3D 12 has a software renderer in Windows. Without a window: the RHI's self-test,
+      # every shader made for WebGPU, and the renderer's resources
+      - name: WebGPU tests on Direct3D 12's software renderer
+        if: matrix.name == 'MSVC WebGPU'
+        shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($test in 'test', 'shaders', 'resources') {
+            build\MoravaEngine.exe "--webgpu-$test" d3d12 --gpu 'Microsoft Basic Render Driver'
+            if ($LASTEXITCODE -ne 0) { $failed += "--webgpu-$test" }
+          }
+          if ($failed) { Write-Error "Failed: $($failed -join ', ')"; exit 1 }
 
       # Build Game (Phase 11) on Windows: no GPU to run it on here, but the folder is made, with the icon and the version in the
       # executable (the Linux and macOS jobs run theirs)

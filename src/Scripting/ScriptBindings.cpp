@@ -2585,6 +2585,20 @@ static float EyeAdaptationGetStops()
 	return Renderer::GetEyeAdaptation().GetStops();
 }
 
+static int32_t VolumetricLightGetEnabled()
+{
+	const EnvironmentComponent* environment = GetEnvironment();
+	return environment && environment->VolumetricLight.Enabled ? 1 : 0;
+}
+
+static void VolumetricLightSetEnabled(int32_t enabled)
+{
+	if (EnvironmentComponent* environment = GetEnvironment())
+	{
+		environment->VolumetricLight.Enabled = enabled != 0;
+	}
+}
+
 static int32_t QualityGetLevel()
 {
 	return (int32_t)(s_Context ? s_Context->Quality : QualityTier::High);
@@ -2898,6 +2912,8 @@ namespace ScriptBindings
 		api.EyeAdaptation_GetEnabled = EyeAdaptationGetEnabled;
 		api.EyeAdaptation_SetEnabled = EyeAdaptationSetEnabled;
 		api.EyeAdaptation_GetStops = EyeAdaptationGetStops;
+		api.VolumetricLight_GetEnabled = VolumetricLightGetEnabled;
+		api.VolumetricLight_SetEnabled = VolumetricLightSetEnabled;
 		api.Quality_GetLevel = QualityGetLevel;
 		api.Quality_SetLevel = QualitySetLevel;
 		api.Quality_IsAutomatic = QualityIsAutomatic;

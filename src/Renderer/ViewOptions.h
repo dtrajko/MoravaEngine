@@ -22,6 +22,7 @@ enum DebugView
 	DebugViewShadowTransmittance, // the color the sun's light has at each surface, through tinted glass (u_ShadowDebug.z)
 	DebugViewHaze, // the distance haze's amount at each surface (u_ShadowDebug.z)
 	DebugViewLightGrid, // how many lights each pixel's light grid cell lists (u_ShadowDebug.z, LightGrid)
+	DebugViewVolumetricLight, // the light in the air alone (VolumetricLight::Record's lightOnly)
 	DebugViewCount
 };
 

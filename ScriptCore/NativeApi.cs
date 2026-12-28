@@ -143,6 +143,8 @@ namespace Morava
         public delegate* unmanaged<int> EyeAdaptation_GetEnabled;
         public delegate* unmanaged<int, void> EyeAdaptation_SetEnabled;
         public delegate* unmanaged<float> EyeAdaptation_GetStops;
+        public delegate* unmanaged<int> VolumetricLight_GetEnabled;
+        public delegate* unmanaged<int, void> VolumetricLight_SetEnabled;
         public delegate* unmanaged<int> Quality_GetLevel;
         public delegate* unmanaged<int, void> Quality_SetLevel;
         public delegate* unmanaged<int> Quality_IsAutomatic;

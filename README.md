@@ -19,6 +19,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 * Physically based materials, image based lighting, glass, water and cutout materials
 * Sun, point and spot lights with shadows
 * Terrain, foliage with impostors, particles, decals and levels of detail
+* Volumetric light: the beams of lamps and of the sun in the air
 * SMAA and TAA antialiasing, bloom, auto exposure, eye adaptation and tonemapping
 
 **Gameplay**
@@ -50,6 +51,10 @@ The shooter Outpost in the editor with the debug overlay (F3), on WebGPU (runnin
 The racing game in the editor, on WebGPU (running on Vulkan):
 
 ![Racing in the editor, on WebGPU over Vulkan](Screenshots/2026-12-24_00-35-09.png)
+
+Outpost by night: the floodlights' beams show in the air:
+
+![A floodlight's beam in the night's yard, with crates and the moon](Screenshots/2026-12-28_08-00-00.png)
 
 The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
 

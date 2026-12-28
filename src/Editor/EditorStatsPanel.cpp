@@ -71,6 +71,153 @@ std::string FormatCount(uint64_t value)
 	return text;
 }
 
+// What the panel shows: the averages of the last half second, renewed twice a second, so that the numbers stand still long
+// enough to be read. A pass that doesn't run in every frame (the sun's farthest cascade is drawn every other frame) keeps
+// its row for KeptSeconds, with its cost averaged over all the frames: rows that come and go move everything below them
+struct ShownPass
+{
+	std::string Key;            // the names from the top level down (a repeated one numbered)
+	Profiler::ScopeResult Pass; // as it last ran, with the averages in SmoothedGpuMs, Draws and Triangles
+	double GpuMs = 0.0;         // summed over the half second so far
+	uint64_t Draws = 0;
+	uint64_t Triangles = 0;
+	uint32_t Frames = 0;        // that it ran in
+	uint32_t ShownFrames = 0;   // the same, of the half second shown
+	double LastRan = 0.0;
+};
+
+struct ShownStats
+{
+	static constexpr double RenewSeconds = 0.5;
+	static constexpr double KeptSeconds = 2.0;
+
+	std::vector<ShownPass> Collected; // in recording order (a parent before its children)
+	uint64_t LastFrame = 0;
+	uint32_t Frames = 0;
+	uint32_t TimedFrames = 0;
+	double FrameGpuMs = 0.0;
+	double NextRenewal = 0.0;
+
+	std::vector<ShownPass> Passes;
+	std::vector<CpuStats::Stage> Stages;
+	std::set<std::string> ListedClasses; // the script classes with a row
+	uint32_t PassFrames = 0;             // the half second's frames
+	bool Timed = false;                  // the GPU's times are known
+	double Fps = 0.0;
+	double CpuMs = 0.0;
+	double GpuMs = 0.0;
+	uint32_t Draws = 0;
+	uint64_t Triangles = 0;
+	uint32_t RenderPasses = 0;
+
+	void Collect(const Profiler::FrameResults& results, double now);
+	void Renew(double now);
+};
+
+void ShownStats::Collect(const Profiler::FrameResults& results, double now)
+{
+	if (results.FrameNumber == LastFrame)
+	{
+		return;
+	}
+	LastFrame = results.FrameNumber;
+	Frames++;
+	if (results.Valid)
+	{
+		TimedFrames++;
+		FrameGpuMs += results.GpuMs;
+	}
+	std::vector<std::string> parents; // the keys of the open scopes, by depth
+	std::set<std::string> seen;
+	size_t next = 0; // where a pass that has no row yet goes: after the one before it
+	for (const Profiler::ScopeResult& scope : results.Scopes)
+	{
+		parents.resize((size_t)scope.Depth);
+		const std::string path = (parents.empty() ? std::string() : parents.back() + "/") + scope.Name;
+		std::string key = path;
+		for (int repeat = 2; !seen.insert(key).second; repeat++)
+		{
+			key = path + "#" + std::to_string(repeat);
+		}
+		parents.push_back(key);
+
+		auto found = std::find_if(Collected.begin(), Collected.end(), [&](const ShownPass& pass) { return pass.Key == key; });
+		if (found == Collected.end())
+		{
+			// Not between a pass and its children that didn't run in this frame
+			while (next < Collected.size() && Collected[next].Pass.Depth > scope.Depth)
+			{
+				next++;
+			}
+			found = Collected.insert(Collected.begin() + next, ShownPass());
+			found->Key = key;
+		}
+		next = (size_t)(found - Collected.begin()) + 1;
+		found->Pass = scope;
+		found->GpuMs += results.Valid ? scope.GpuMs : 0.0;
+		found->Draws += scope.Draws;
+		found->Triangles += scope.Triangles;
+		found->Frames++;
+		found->LastRan = now;
+	}
+}
+
+void ShownStats::Renew(double now)
+{
+	if (now < NextRenewal || Frames == 0)
+	{
+		return;
+	}
+	NextRenewal = now + RenewSeconds;
+	Collected.erase(std::remove_if(Collected.begin(), Collected.end(), [&](const ShownPass& pass) { return now - pass.LastRan > KeptSeconds; }), Collected.end());
+	Draws = 0;
+	Triangles = 0;
+	RenderPasses = 0;
+	for (ShownPass& pass : Collected)
+	{
+		pass.Pass.SmoothedGpuMs = TimedFrames > 0 ? pass.GpuMs / TimedFrames : 0.0;
+		pass.Pass.Draws = (uint32_t)((pass.Draws + Frames / 2) / Frames);
+		pass.Pass.Triangles = (pass.Triangles + Frames / 2) / Frames;
+		pass.ShownFrames = pass.Frames;
+		if (pass.Pass.Depth == 0)
+		{
+			Draws += pass.Pass.Draws;
+			Triangles += pass.Pass.Triangles;
+			RenderPasses += pass.Pass.RenderPasses;
+		}
+		pass.GpuMs = 0.0;
+		pass.Draws = 0;
+		pass.Triangles = 0;
+		pass.Frames = 0;
+	}
+	Passes = Collected;
+	PassFrames = Frames;
+	Timed = TimedFrames > 0;
+	GpuMs = Timed ? FrameGpuMs / TimedFrames : 0.0;
+	Fps = Profiler::GetFps();
+	CpuMs = Profiler::GetSmoothedCpuFrameMs();
+	Frames = 0;
+	TimedFrames = 0;
+	FrameGpuMs = 0.0;
+
+	Stages = CpuStats::GetStages();
+	for (const CpuStats::Stage& stage : Stages)
+	{
+		// A class near the limit doesn't come and go: it leaves well below it
+		const std::string key = stage.Parent + "/" + stage.Name;
+		if (stage.SmoothedMs >= CpuStats::LeastListedMs)
+		{
+			ListedClasses.insert(key);
+		}
+		else if (stage.SmoothedMs < CpuStats::LeastListedMs * 0.25)
+		{
+			ListedClasses.erase(key);
+		}
+	}
+}
+
+static ShownStats s_Shown;
+
 // The CPU and GPU frame times of the last frames as two lines, with the 60 and 30 FPS marks
 static void DrawFrameTimeGraph(float height)
 {
@@ -140,11 +287,12 @@ static void DrawFrameTimeGraph(float height)
 }
 
 // The GPU frame as a bar: each top-level pass as wide as its share of the GPU time
-static void DrawGpuTimeline(const Profiler::FrameResults& results)
+static void DrawGpuTimeline(const std::vector<ShownPass>& passes)
 {
 	double total = 0.0;
-	for (const auto& scope : results.Scopes)
+	for (const ShownPass& shown : passes)
 	{
+		const Profiler::ScopeResult& scope = shown.Pass;
 		if (scope.Depth == 0)
 		{
 			total += scope.SmoothedGpuMs;
@@ -163,8 +311,9 @@ static void DrawGpuTimeline(const Profiler::FrameResults& results)
 	const bool hovered = ImGui::IsItemHovered();
 	float x = min.x;
 	int top = 0;
-	for (const auto& scope : results.Scopes)
+	for (const ShownPass& shown : passes)
 	{
+		const Profiler::ScopeResult& scope = shown.Pass;
 		if (scope.Depth != 0)
 		{
 			continue;
@@ -188,7 +337,7 @@ static void DrawGpuTimeline(const Profiler::FrameResults& results)
 }
 
 // The tooltip of a pass: what it does, and the GPU's statistics for a top-level one
-static void PassTooltip(const Profiler::ScopeResult& scope)
+static void PassTooltip(const Profiler::ScopeResult& scope, uint32_t ranFrames, uint32_t frames)
 {
 	ImGui::BeginTooltip();
 	ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
@@ -197,6 +346,11 @@ static void PassTooltip(const Profiler::ScopeResult& scope)
 	{
 		ImGui::Separator();
 		ImGui::TextUnformatted(scope.Description);
+	}
+	if (ranFrames < frames)
+	{
+		ImGui::Separator();
+		ImGui::Text("Ran in %u of the last %u frames: its numbers are averages over all of them", ranFrames, frames);
 	}
 	if (scope.HasStatistics)
 	{
@@ -225,7 +379,7 @@ static void PassTooltip(const Profiler::ScopeResult& scope)
 // every stage
 static void DrawCpuStages(double frameMs)
 {
-	const std::vector<CpuStats::Stage>& stages = CpuStats::GetStages();
+	const std::vector<CpuStats::Stage>& stages = s_Shown.Stages;
 	if (stages.empty())
 	{
 		ImGui::TextDisabled("Not measured yet");
@@ -237,8 +391,8 @@ static void DrawCpuStages(double frameMs)
 		return;
 	}
 	ImGui::TableSetupColumn("Stage", ImGuiTableColumnFlags_WidthStretch);
-	ImGui::TableSetupColumn("CPU ms");
-	ImGui::TableSetupColumn("%");
+	ImGui::TableSetupColumn("CPU ms", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("000.000").x);
+	ImGui::TableSetupColumn("%", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("000").x);
 	ImGui::TableHeadersRow();
 	const double total = frameMs > 0.0 ? frameMs : 1.0;
 	auto values = [&](double ms)
@@ -274,23 +428,20 @@ static void DrawCpuStages(double frameMs)
 		{
 			for (size_t c = 0; c < stages.size(); c++)
 			{
-				if (stages[c].Parent == stage.Name && (!CpuStats::IsScriptClass(stages[c]) || stages[c].SmoothedMs >= CpuStats::LeastListedMs))
+				if (stages[c].Parent == stage.Name && (!CpuStats::IsScriptClass(stages[c]) || s_Shown.ListedClasses.count(stages[c].Parent + "/" + stages[c].Name) > 0))
 				{
 					self(self, stages[c], (int)c);
 				}
 			}
-			const double other = stage.SmoothedMs - childSum;
-			if (other > 0.005)
+			// Always there, also when it is next to nothing: a row that comes and goes moves the ones below it
+			ImGui::TableNextRow();
+			ImGui::TableNextColumn();
+			ImGui::TextDisabled("    (other)");
+			if (ImGui::IsItemHovered())
 			{
-				ImGui::TableNextRow();
-				ImGui::TableNextColumn();
-				ImGui::TextDisabled("    (other)");
-				if (ImGui::IsItemHovered())
-				{
-					ImGui::SetTooltip("The stage's time outside the stages measured inside it");
-				}
-				values(other);
+				ImGui::SetTooltip("The stage's time outside the stages measured inside it");
 			}
+			values(std::max(stage.SmoothedMs - childSum, 0.0));
 			ImGui::TreePop();
 		}
 		ImGui::PopID();
@@ -304,18 +455,14 @@ static void DrawCpuStages(double frameMs)
 			row(row, stages[i], (int)i);
 		}
 	}
-	const double outside = frameMs - topSum;
-	if (outside > 0.005)
+	ImGui::TableNextRow();
+	ImGui::TableNextColumn();
+	ImGui::TextDisabled("(between the stages)");
+	if (ImGui::IsItemHovered())
 	{
-		ImGui::TableNextRow();
-		ImGui::TableNextColumn();
-		ImGui::TextDisabled("(between the stages)");
-		if (ImGui::IsItemHovered())
-		{
-			ImGui::SetTooltip("The frame's time outside the main loop's stages");
-		}
-		values(outside);
+		ImGui::SetTooltip("The frame's time outside the main loop's stages");
 	}
+	values(std::max(frameMs - topSum, 0.0));
 	ImGui::EndTable();
 }
 
@@ -331,18 +478,20 @@ void OnImGuiRenderRendererStats()
 		ImGui::End();
 		return;
 	}
-	const Profiler::FrameResults& results = Profiler::GetResults();
-	const double cpuMs = Profiler::GetSmoothedCpuFrameMs();
-	const double gpuMs = results.SmoothedGpuMs;
+	s_Shown.Collect(Profiler::GetResults(), ImGui::GetTime());
+	s_Shown.Renew(ImGui::GetTime());
+	const double cpuMs = s_Shown.CpuMs;
+	const double gpuMs = s_Shown.GpuMs;
 
 	// The frame rate, and what limits it
 	ImGui::SetWindowFontScale(1.6f);
-	ImGui::Text("%.0f FPS", Profiler::GetFps());
+	const float fpsWidth = ImGui::CalcTextSize("0000 FPS").x; // the times beside it don't move with the number's digits
+	ImGui::Text("%.0f FPS", s_Shown.Fps);
 	ImGui::SetWindowFontScale(1.0f);
-	ImGui::SameLine();
+	ImGui::SameLine(ImGui::GetStyle().WindowPadding.x + fpsWidth + ImGui::GetStyle().ItemSpacing.x);
 	ImGui::BeginGroup();
 	ImGui::Text("Frame: %.2f ms", cpuMs);
-	if (results.Valid)
+	if (s_Shown.Timed)
 	{
 		ImGui::Text("GPU:   %.2f ms", gpuMs);
 	}
@@ -351,7 +500,7 @@ void OnImGuiRenderRendererStats()
 		ImGui::TextDisabled("GPU: no timestamps on this device");
 	}
 	ImGui::EndGroup();
-	if (results.Valid && cpuMs > 0.0)
+	if (s_Shown.Timed && cpuMs > 0.0)
 	{
 		const bool gpuBound = gpuMs > cpuMs * 0.75;
 		ImGui::TextColored(gpuBound ? ImVec4(0.55f, 0.75f, 1.0f, 1.0f) : ImVec4(1.0f, 0.8f, 0.45f, 1.0f), gpuBound ? "GPU-bound" : "CPU-bound");
@@ -373,18 +522,19 @@ void OnImGuiRenderRendererStats()
 
 	// The passes
 	ImGui::Spacing();
-	ImGui::SeparatorText("GPU passes (last finished frame)");
-	if (!results.Valid)
+	ImGui::SeparatorText("GPU passes (averages of half a second)");
+	if (!s_Shown.Timed)
 	{
 		ImGui::TextDisabled("The GPU's timestamps aren't available: only the counts are shown");
 	}
-	DrawGpuTimeline(results);
-	ImGui::TextDisabled("%u draw calls, %s triangles, %u render passes", results.Draws, FormatCount(results.Triangles).c_str(), results.RenderPasses);
+	DrawGpuTimeline(s_Shown.Passes);
+	ImGui::TextDisabled("%u draw calls, %s triangles, %u render passes", s_Shown.Draws, FormatCount(s_Shown.Triangles).c_str(), s_Shown.RenderPasses);
 
-	// Top-level passes that ran before but not in this frame (turned off: no water, no point light shadows...)
+	// Top-level passes that ran before but not lately (turned off: no water, no point light shadows...)
 	static std::vector<std::pair<std::string, const char*>> s_KnownPasses;
-	for (const auto& scope : results.Scopes)
+	for (const ShownPass& shown : s_Shown.Passes)
 	{
+		const Profiler::ScopeResult& scope = shown.Pass;
 		if (scope.Depth == 0 && std::find_if(s_KnownPasses.begin(), s_KnownPasses.end(), [&](const auto& p) { return p.first == scope.Name; }) == s_KnownPasses.end())
 		{
 			s_KnownPasses.push_back({ scope.Name, scope.Description });
@@ -395,28 +545,33 @@ void OnImGuiRenderRendererStats()
 	if (ImGui::BeginTable("##Passes", 6, tableFlags))
 	{
 		ImGui::TableSetupColumn("Pass", ImGuiTableColumnFlags_WidthStretch);
-		ImGui::TableSetupColumn("GPU ms");
-		ImGui::TableSetupColumn("%");
-		ImGui::TableSetupColumn("Draws");
-		ImGui::TableSetupColumn("Triangles");
-		ImGui::TableSetupColumn("Target");
+		// Fixed widths: fitted to their contents, the columns moved with every digit
+		auto column = [](const char* name, const char* widest)
+		{
+			ImGui::TableSetupColumn(name, ImGuiTableColumnFlags_WidthFixed, std::max(ImGui::CalcTextSize(name).x, ImGui::CalcTextSize(widest).x));
+		};
+		column("GPU ms", "00.000");
+		column("%", "000");
+		column("Draws", "00000");
+		column("Triangles", "0000.0K");
+		column("Target", "0000x0000");
 		ImGui::TableHeadersRow();
 
 		const double total = gpuMs > 0.0 ? gpuMs : 1.0;
 		int top = -1;
 		// The scopes are in recording order, a parent before its children: a tree node per scope; a closed node skips its
 		// children (the scopes after it with a greater depth), an open one is popped when its subtree ends
-		const auto& scopes = results.Scopes;
+		const std::vector<ShownPass>& scopes = s_Shown.Passes;
 		std::vector<int> openDepths; // the open tree nodes that have children
 		for (size_t i = 0; i < scopes.size();)
 		{
-			const auto& scope = scopes[i];
+			const Profiler::ScopeResult& scope = scopes[i].Pass;
 			top += scope.Depth == 0 ? 1 : 0;
-			const bool hasChildren = i + 1 < scopes.size() && scopes[i + 1].Depth > scope.Depth;
+			const bool hasChildren = i + 1 < scopes.size() && scopes[i + 1].Pass.Depth > scope.Depth;
 
 			ImGui::TableNextRow();
 			ImGui::TableNextColumn();
-			ImGui::PushID((int)i);
+			ImGui::PushID(scopes[i].Key.c_str());
 			if (scope.Depth == 0)
 			{
 				// The pass's color in the timeline
@@ -434,7 +589,7 @@ void OnImGuiRenderRendererStats()
 			}
 			if (ImGui::IsItemHovered())
 			{
-				PassTooltip(scope);
+				PassTooltip(scope, scopes[i].ShownFrames, s_Shown.PassFrames);
 			}
 			ImGui::TableNextColumn();
 			ImGui::Text("%.3f", scope.SmoothedGpuMs);
@@ -462,12 +617,12 @@ void OnImGuiRenderRendererStats()
 			size_t next = i + 1;
 			if (hasChildren && !open)
 			{
-				while (next < scopes.size() && scopes[next].Depth > scope.Depth)
+				while (next < scopes.size() && scopes[next].Pass.Depth > scope.Depth)
 				{
 					next++;
 				}
 			}
-			const int nextDepth = next < scopes.size() ? scopes[next].Depth : -1;
+			const int nextDepth = next < scopes.size() ? scopes[next].Pass.Depth : -1;
 			while (!openDepths.empty() && openDepths.back() >= nextDepth)
 			{
 				ImGui::TreePop();
@@ -476,13 +631,13 @@ void OnImGuiRenderRendererStats()
 			i = next;
 		}
 
-		// Passes that didn't run in this frame
+		// Passes that didn't run lately
 		for (const auto& [name, description] : s_KnownPasses)
 		{
 			bool ran = false;
-			for (const auto& scope : scopes)
+			for (const ShownPass& shown : scopes)
 			{
-				ran |= scope.Depth == 0 && scope.Name == name;
+				ran |= shown.Pass.Depth == 0 && shown.Pass.Name == name;
 			}
 			if (ran)
 			{
@@ -493,7 +648,7 @@ void OnImGuiRenderRendererStats()
 			ImGui::TextDisabled("    %s (off)", name.c_str());
 			if (ImGui::IsItemHovered())
 			{
-				ImGui::SetTooltip("Not running in this frame%s%s", description ? ":\n" : "", description ? description : "");
+				ImGui::SetTooltip("Not running%s%s", description ? ":\n" : "", description ? description : "");
 			}
 		}
 		ImGui::EndTable();

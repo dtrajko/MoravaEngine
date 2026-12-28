@@ -1,0 +1,155 @@
+{
+	"asset": {
+		"generator": "Khronos glTF Blender I/O v5.2.41",
+		"version": "2.0"
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"name": "Scene",
+			"nodes": [
+				0
+			]
+		}
+	],
+	"nodes": [
+		{
+			"mesh": 0,
+			"name": "RockPile_East"
+		}
+	],
+	"materials": [
+		{
+			"doubleSided": true,
+			"name": "MI_Nature_Rock",
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.62,
+					0.61,
+					0.58,
+					1.0
+				],
+				"baseColorTexture": {
+					"index": 0
+				},
+				"metallicFactor": 0,
+				"roughnessFactor": 0.9
+			},
+			"normalTexture": {
+				"index": 1
+			}
+		}
+	],
+	"meshes": [
+		{
+			"name": "RockPile_East",
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 0
+				}
+			]
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 5419,
+			"max": [
+				3.2162532806396484,
+				3.0990676879882812,
+				3.4493777751922607
+			],
+			"min": [
+				-2.799999952316284,
+				-7.450580596923828e-09,
+				-3.947826385498047
+			],
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 5419,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 5419,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5123,
+			"count": 16623,
+			"type": "SCALAR"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteLength": 65028,
+			"byteOffset": 0,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 65028,
+			"byteOffset": 65028,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 43352,
+			"byteOffset": 130056,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteLength": 33246,
+			"byteOffset": 173408,
+			"target": 34963
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 206656,
+			"uri": "RockPile_East.bin"
+		}
+	],
+	"images": [
+		{
+			"mimeType": "image/jpeg",
+			"name": "Rock026_Color",
+			"uri": "../../Textures/AmbientCG/Rock026/Rock026_Upright_Color.jpg"
+		},
+		{
+			"mimeType": "image/jpeg",
+			"name": "Rock026_NormalGL",
+			"uri": "../../Textures/AmbientCG/Rock026/Rock026_Upright_NormalGL.jpg"
+		}
+	],
+	"samplers": [
+		{
+			"magFilter": 9729,
+			"minFilter": 9987
+		}
+	],
+	"textures": [
+		{
+			"sampler": 0,
+			"source": 0
+		},
+		{
+			"sampler": 0,
+			"source": 1
+		}
+	]
+}
