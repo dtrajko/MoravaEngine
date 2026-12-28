@@ -461,6 +461,9 @@ struct ScriptNativeApi
 	int32_t (*EyeAdaptation_GetEnabled)();
 	void (*EyeAdaptation_SetEnabled)(int32_t enabled);
 	float (*EyeAdaptation_GetStops)();
+	// VolumetricLight: the setting of the scene's environment, as EyeAdaptation's
+	int32_t (*VolumetricLight_GetEnabled)();
+	void (*VolumetricLight_SetEnabled)(int32_t enabled);
 	// Quality (11.4): the tier the game is drawn with (QualityTier: 0 Low to 3 Ultra). Set: from the next frame on; -1 is Auto
 	// (the GPU's tier, no choice kept). IsAutomatic: 1 when the player chose none. IsRayTracingSupported: 1 when the GPU traces rays
 	int32_t (*Quality_GetLevel)();

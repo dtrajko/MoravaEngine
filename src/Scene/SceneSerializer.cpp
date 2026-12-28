@@ -921,6 +921,23 @@ namespace SceneSerializer
 				out << YAML::Key << "ToBrightSeconds" << YAML::Value << eye.ToBrightSeconds;
 				out << YAML::EndMap;
 			}
+			const EnvironmentComponent::VolumetricLightSettings& air = environment->VolumetricLight;
+			const EnvironmentComponent::VolumetricLightSettings airDefaults;
+			if (air.Enabled || air.Density != airDefaults.Density || air.HeightFalloff != airDefaults.HeightFalloff || air.BaseHeight != airDefaults.BaseHeight ||
+				air.Anisotropy != airDefaults.Anisotropy || air.SunIntensity != airDefaults.SunIntensity || air.LampIntensity != airDefaults.LampIntensity ||
+				air.MaxDistance != airDefaults.MaxDistance)
+			{
+				out << YAML::Key << "VolumetricLight" << YAML::Value << YAML::BeginMap;
+				out << YAML::Key << "Enabled" << YAML::Value << air.Enabled;
+				out << YAML::Key << "Density" << YAML::Value << air.Density;
+				out << YAML::Key << "HeightFalloff" << YAML::Value << air.HeightFalloff;
+				out << YAML::Key << "BaseHeight" << YAML::Value << air.BaseHeight;
+				out << YAML::Key << "Anisotropy" << YAML::Value << air.Anisotropy;
+				out << YAML::Key << "SunIntensity" << YAML::Value << air.SunIntensity;
+				out << YAML::Key << "LampIntensity" << YAML::Value << air.LampIntensity;
+				out << YAML::Key << "MaxDistance" << YAML::Value << air.MaxDistance;
+				out << YAML::EndMap;
+			}
 			// The distance haze: its settings kept while it is off too (turned on again, it is as it was tuned)
 			const EnvironmentComponent::HazeSettings& haze = environment->Haze;
 			out << YAML::Key << "Haze" << YAML::Value << YAML::Flow << YAML::BeginMap;
@@ -1633,6 +1650,17 @@ namespace SceneSerializer
 				Read(eyeNode, "MaxDarker", environment.EyeAdaptation.MaxDarker);
 				Read(eyeNode, "ToDarkSeconds", environment.EyeAdaptation.ToDarkSeconds);
 				Read(eyeNode, "ToBrightSeconds", environment.EyeAdaptation.ToBrightSeconds);
+			}
+			if (YAML::Node airNode = environmentNode["VolumetricLight"])
+			{
+				Read(airNode, "Enabled", environment.VolumetricLight.Enabled);
+				Read(airNode, "Density", environment.VolumetricLight.Density);
+				Read(airNode, "HeightFalloff", environment.VolumetricLight.HeightFalloff);
+				Read(airNode, "BaseHeight", environment.VolumetricLight.BaseHeight);
+				Read(airNode, "Anisotropy", environment.VolumetricLight.Anisotropy);
+				Read(airNode, "SunIntensity", environment.VolumetricLight.SunIntensity);
+				Read(airNode, "LampIntensity", environment.VolumetricLight.LampIntensity);
+				Read(airNode, "MaxDistance", environment.VolumetricLight.MaxDistance);
 			}
 			if (YAML::Node hazeNode = environmentNode["Haze"])
 			{

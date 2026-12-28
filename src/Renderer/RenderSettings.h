@@ -43,6 +43,8 @@ struct RenderSettings
 	float ParticleScale = 1.0f;
 	// Not saved: the quality tier's. The distances where the models' coarser levels of detail start, times this
 	float ModelLodScale = 1.0f;
+	// Not saved: the quality tier's. The volumetric light's steps along each pixel's ray (0: no volumetric light)
+	int VolumetricLightSteps = 32;
 	// Not saved: the quality tier's. How many spot lights and how many point lights get shadow maps at once (of those that
 	// cast shadows, the ones seen, the nearest first; at most MaxShadowedSpotLights and MaxShadowedPointLights)
 	uint32_t ShadowedSpotLights = 8;

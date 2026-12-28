@@ -435,6 +435,21 @@ struct EnvironmentComponent
 	};
 	EyeAdaptationSettings EyeAdaptation;
 
+	// Volumetric light (Renderer/VolumetricLight): the light that dust and damp in the air send to the camera, so lamps' beams
+	// show, and the shafts of what stands in them. It only adds light; hiding what is far is the Haze's
+	struct VolumetricLightSettings
+	{
+		bool Enabled = false;
+		float Density = 0.02f;       // per meter, up to BaseHeight: the part of the light the air scatters on one meter
+		float HeightFalloff = 0.05f; // per meter above BaseHeight: the density halves every ln 2 / falloff meters (14 m here)
+		float BaseHeight = 0.0f;     // meters (world)
+		float Anisotropy = 0.4f;     // 0: every way alike; to 0.95: mostly straight on (beams bright when one looks at the lamp)
+		float SunIntensity = 1.0f;   // the sun's light in the air, times this
+		float LampIntensity = 1.0f;  // the point and spot lights'
+		float MaxDistance = 60.0f;   // meters from the camera: the air farther away isn't lit
+	};
+	VolumetricLightSettings VolumetricLight;
+
 	// Distance haze (Resources/Shaders/Include/Haze.glslh): far surfaces fade into the sky's own color in their direction
 	// (the environment map near the horizon), so the haze matches any sky and hides where the ground ends. Thicker low
 	// down: the density falls off with the height above BaseHeight.

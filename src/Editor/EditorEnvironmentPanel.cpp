@@ -257,6 +257,29 @@ void EnvironmentControls()
 		hazeDrag("Haze Base Height", haze.BaseHeight, 1.0f, -10000.0f, 10000.0f, "%.0f m",
 			"The height (world) where the haze has its Density: thicker below, thinner above");
 	}
+
+	EnvironmentComponent::VolumetricLightSettings& air = environment.VolumetricLight;
+	ImGuiWrapper::Property("Volumetric Light", air.Enabled);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("Light beams in dusty or damp air: a lamp's cone, a flashlight's beam, the sun through a window, with\n"
+			"the shadows of what stands in them (of the lights that cast shadows).\n"
+			"It only adds light; hiding what is far away is the Haze's. Not at the quality tier Low.\n"
+			"The Volumetric Light debug view shows it alone.");
+	}
+	if (air.Enabled)
+	{
+		hazeDrag("Air Density", air.Density, 0.0002f, 0.0f, 1.0f, "%.4f", "How much of the light the air scatters on one meter: 0.02 is 2%");
+		hazeDrag("Lamps in the Air", air.LampIntensity, 0.02f, 0.0f, 100.0f, "%.2f", "How bright the point and spot lights' beams are (1: as the Air Density has them)");
+		hazeDrag("Sun in the Air", air.SunIntensity, 0.02f, 0.0f, 100.0f, "%.2f", "How bright the sun's light in the air is; 0: none, only the lamps'");
+		hazeDrag("Anisotropy", air.Anisotropy, 0.005f, -0.95f, 0.95f, "%.2f",
+			"Where the air sends the light: 0 every way alike; above, mostly straight on,\n"
+			"so a beam is brightest when you look towards its lamp");
+		hazeDrag("Air Height Falloff", air.HeightFalloff, 0.001f, 0.0f, 5.0f, "%.3f",
+			"How fast the air clears going up from the Air Base Height, per meter:\nthe density halves every 0.69 / falloff meters. 0: the same at every height");
+		hazeDrag("Air Base Height", air.BaseHeight, 0.1f, -10000.0f, 10000.0f, "%.1f m", "Up to this height (world) the air has its full density");
+		hazeDrag("Air Max Distance", air.MaxDistance, 0.5f, 1.0f, 1000.0f, "%.0f m", "The air farther from the camera isn't lit. Shorter: finer steps along the way");
+	}
 	ImGui::Columns(1);
 }
 
@@ -334,7 +357,7 @@ void OnImGuiRenderEnvironment()
 		if (ImGui::CollapsingHeader("Debug View", nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			ImGui::PushID("DebugView");
-			ImGui::Combo("View", &s_ViewOptions.DebugView, "Off\0Normals\0Roughness\0Linear Depth\0Motion\0Direct Light Only\0Indirect Light Only\0Diffuse Surface Shading\0Probe Irradiance Only\0Reflection Occlusion\0Ambient Occlusion\0AO Denoised\0AO Raw\0Ray Traced Normals\0Ray Traced Albedo\0Ray Traced Instances\0Reflections\0Reflections Raw\0Path Traced\0SMAA Edges\0SMAA Weights\0TAA Rejection\0Shadow Transmittance\0Haze\0Light Grid\0");
+			ImGui::Combo("View", &s_ViewOptions.DebugView, "Off\0Normals\0Roughness\0Linear Depth\0Motion\0Direct Light Only\0Indirect Light Only\0Diffuse Surface Shading\0Probe Irradiance Only\0Reflection Occlusion\0Ambient Occlusion\0AO Denoised\0AO Raw\0Ray Traced Normals\0Ray Traced Albedo\0Ray Traced Instances\0Reflections\0Reflections Raw\0Path Traced\0SMAA Edges\0SMAA Weights\0TAA Rejection\0Shadow Transmittance\0Haze\0Light Grid\0Volumetric Light\0");
 			if (ImGui::IsItemHovered())
 			{
 				ImGui::SetTooltip("Normals, Roughness, Linear Depth, Motion: the data the G-buffer prepass writes for the opaque meshes\n"
@@ -383,7 +406,8 @@ void OnImGuiRenderEnvironment()
 					"  none). The settings: the environment's Haze, above.\n"
 					"Light Grid: how many point and spot lights light each pixel (its cell of the light grid: the camera's\n"
 					"  frustum in 24 x 14 tiles and 32 slices of depth), over the picture in gray. None: gray; 1 blue, 4 green,\n"
-					"  16 and more orange; red: a full cell (63), which may have left lights out. Opaque meshes only.");
+					"  16 and more orange; red: a full cell (63), which may have left lights out. Opaque meshes only.\n"
+					"Volumetric Light: the light in the air alone, on black. Needs the environment's Volumetric Light on, above.");
 			}
 			if (s_ViewOptions.DebugView == DebugViewLinearDepth)
 			{

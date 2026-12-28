@@ -157,6 +157,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><a href="#frames-in-flight">Frames in flight (performance)</a></li>
       <li><a href="#frame-rate-limit">Frame rate limit, battery, first-frames log</a></li>
       <li><a href="#eye-adaptation">Eye adaptation</a></li>
+      <li><a href="#volumetric-light">Volumetric light: beams in the air</a></li>
       <li><a href="#fight-budget">A firefight's budget (performance)</a></li>
       <li><a href="#lights">Lights: how many, and which cast shadows (reference)</a></li>
       <li><a href="#animation-preview">The animation preview: a model's animations in the editor (reference)</a></li>
@@ -2107,6 +2108,24 @@ Build:
     <li><b>To see it</b>: the Sample project's scene <code>EyeAdaptation</code>, a dark tunnel and a sunlit yard. The camera walks by itself, a button switches it off and on.</li>
     <li><b>Limits</b>: a first few frames of a scene are not adapted yet. A Display surface keeps its own brightness, and one that fills the view is measured too, so it moves the exposure a little. Of the games, Outpost uses it, with settings of its own for the day and the night (<a href="../games/Shooter_Plan.html#eye-adaptation">Shooter plan</a>); Racing doesn't: its light was tuned without it.</li>
     <li><b>Also here</b>: a failed check of a Debug build under <code>--background</code> goes to the log with its call stack and ends the program with code 3 (<code>src/Core/FailureLog.h</code>); it found that the editor's light icons read past the end of a list in the first frame of a scene with a lamp in view.</li>
+  </ul></div>
+</section>
+
+<section id="volumetric-light">
+  <h2>Volumetric light: beams in the air</h2>
+  <p><b>Why:</b> a floodlight lit the ground and the walls, but nothing showed in the air between them. With a little dust or damp in it, the air sends a part of the light to the camera: the lamp's cone shows, and what stands in it leaves a dark shaft.</p>
+
+  <div class="box ok"><b>As built (2026-12-28, branch <code>volumetric-light</code>)</b>
+  <ul>
+    <li><b>How</b> (<code>src/Renderer/VolumetricLight.h</code>): after the scene pass, a compute pass (<code>VolumetricLight.glsl</code>) goes along each pixel's ray from the camera to the surface, in steps that get longer with the distance. At each step it asks how much light arrives there: the sun through its cascades, and the point and spot lights of the light grid's cell, each through its shadow map. All at half the viewport's size. Every pixel starts its steps a little further or nearer, so few steps give fine noise instead of bands; two blur passes (<code>VolumetricLightBlur.glsl</code>) remove it without mixing near and far. The result is added to the scene before bloom.</li>
+    <li><b>It only adds light.</b> Hiding what is far away stays the Haze's work. The two can be on together.</li>
+    <li><b>Settings</b> (Environment panel, saved with the scene's environment, off by default): <i>Density</i> (the part of the light the air turns away per meter), <i>Height Falloff</i> and <i>Base Height</i> (thinner air higher up), <i>Anisotropy</i> (above 0: a beam is brightest looking towards its lamp), <i>Sun</i> and <i>Lamps</i> (their strength), <i>Max Distance</i>.</li>
+    <li><b>Quality</b>: Ultra 48 steps, High 32, Medium 20, Low without it. A game can switch it off in its menu: <code>VolumetricLight.Enabled</code>.</li>
+    <li><b>Cost</b> (RTX 3070 Ti, Outpost's night yard, 1600 &times; 900, Medium): 0.34 ms of the GPU's time. The frame time stayed the same (3.10 ms with it, 3.22 without, four runs each; the difference is noise), because the CPU takes longer there.</li>
+    <li><b>To see it</b>: the debug view <i>Volumetric Light</i> shows only what the pass adds. Outpost's night uses it (<a href="../games/Shooter_Plan.html#volumetric-light">Shooter plan</a>).</li>
+    <li><b>Limits</b>: not in the views of cameras that draw into a render texture (the scope's, the map's). The surfaces of glass and water don't count: the ray ends at what is behind them. A lamp without a shadow map shines through walls in the air too, as it does on surfaces.</li>
+    <li><b>Also here: the Renderer Stats panel stands still.</b> The sun's farthest cascade is drawn every other frame, and its row came and went with it, so everything below jumped by a line. The panel now shows averages over half a second. A pass keeps its row for 2 s after it last ran, its tooltip says in how many of the frames it did, and its cost is averaged over all of them, so the cascades add up to about their pass.</li>
+    <li><b>Also here: WebGPU on GitHub.</b> The new job <i>Windows MSVC WebGPU</i> builds with <code>MORAVA_WEBGPU</code> and runs <code>--webgpu-test</code>, <code>--webgpu-shaders</code> and <code>--webgpu-resources</code> on Direct3D 12's software renderer, which needs no GPU (<code>--gpu "Microsoft Basic Render Driver"</code> does the same here).</li>
   </ul></div>
 </section>
 

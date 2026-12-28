@@ -416,6 +416,7 @@ static void AddLights()
 		copy = *environment;
 		copy.Haze.Enabled = false;
 		copy.EyeAdaptation.Enabled = false;
+		copy.VolumetricLight.Enabled = false;
 		copy.SkyboxLod = 6.0f;
 	}
 	const EntityID sunEntity = s_PreviewScene.CreateEntity("Sun");
