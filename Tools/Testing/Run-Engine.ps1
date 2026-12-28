@@ -19,7 +19,7 @@
     game runs; it logs to %LOCALAPPDATA%\Morava Games\<exe's name>\Player.log, copied to -Log when it closes.
 
 .EXAMPLE
-    .\Run-Engine.ps1 -Exe D:\Workspace\Temp\OutpostPlayerTest\Build\win-x64\OutpostPlayerTestPlayerTest.exe -Scene Base -Maximize -Seconds 25 -Extra "--frame-stats 8"
+    .\Run-Engine.ps1 -Exe C:\Workspace\Temp\OutpostPlayerTest\Build\win-x64\OutpostPlayerTestPlayerTest.exe -Scene Base -Maximize -Seconds 25 -Extra "--frame-stats 8"
 .EXAMPLE
     .\Run-Engine.ps1 -Editor -Project D:\Workspace\Temp\Sample\Sample.mproject -Play -Maximize -Seconds 40 -Capture editor.png
 #>

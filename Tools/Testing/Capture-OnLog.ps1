@@ -9,8 +9,8 @@
     in the background before the run, or beside Run-Engine.ps1:
 
 .EXAMPLE
-    Start-Job { & D:\Workspace\MoravaEngine\Tools\Testing\Capture-OnLog.ps1 -Name MoravaEngine -Pattern "PlayerTest: photo" -Prefix getup }
-    .\Run-Engine.ps1 -Editor -Play -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 64
+    Start-Job { & "$using:PWD\Capture-OnLog.ps1" -Name MoravaEngine -Pattern "PlayerTest: photo" -Prefix getup }
+    .\Run-Engine.ps1 -Editor -Play -Project C:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 64
 #>
 param(
     [string]$Log = (Join-Path $PSScriptRoot "Output\MoravaEngine.log"),

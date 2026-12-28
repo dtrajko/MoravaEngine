@@ -107,6 +107,22 @@ option(MORAVA_MSVC_STATIC_RUNTIME "Use the static MSVC runtime (/MT, /MTd) for a
 # Off by default so that a warning doesn't stop work in progress; CI switches it on (.github/workflows/build.yml).
 option(MORAVA_WARNINGS_AS_ERRORS "Treat compiler warnings in the engine's sources as errors" OFF)
 
+# Visual Studio's Debug, fast enough to play a big scene in (plain Debug ran the shooter's base at one or two frames per
+# second). OFF: plain Debug, to step through a library or to find an iterator used after its container changed. What it does:
+#   - the libraries in vendor/ are optimized (/O2), the engine's own code is not (/Od, runtime checks);
+#   - in the engine's code only the small functions defined in headers are inlined (/Ob1: glm, EnTT, std), and glm's matrix
+#     multiplications are replaced by optimized ones (src/Core/FastDebugMath.h);
+#   - the standard library checks indices and ranges, but doesn't keep a list of every container's iterators
+#     (_ITERATOR_DEBUG_LEVEL 1, not 2: that list takes a global lock for every iterator made, copied or destroyed)
+option(MORAVA_FAST_DEBUG "A faster Debug build: optimized libraries, small functions inlined, no lists of iterators (Visual Studio)" ON)
+if(MSVC AND MORAVA_FAST_DEBUG)
+    # Out of every folder's flags: each target gets its own at the end of this file (/RTC1 and /O2 exclude each other)
+    foreach(flag /RTC1 /Od /Ob0)
+        string(REPLACE "${flag}" "" CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG}")
+        string(REPLACE "${flag}" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+    endforeach()
+endif()
+
 if(MORAVA_MSVC_STATIC_RUNTIME)
     set(MORAVA_MSVC_RUNTIME "MultiThreaded$<$<CONFIG:Debug>:Debug>")
     set(MORAVA_SHARED_CRT OFF)
@@ -168,11 +184,11 @@ foreach(option TARGET_UNIT_TESTS TARGET_HELLO_WORLD TARGET_PERFORMANCE_TEST TARG
     set(${option} OFF CACHE BOOL "" FORCE)
 endforeach()
 set(USE_STATIC_MSVC_RUNTIME_LIBRARY ${MORAVA_MSVC_STATIC_RUNTIME} CACHE BOOL "" FORCE)
-# Its floating point traps (an invalid operation stops the program) only in Debug, below: optimized, MSVC divides four numbers
-# at once where two are needed, the other two 0 / 0, which nothing reads; the trap ended the game there
-# (JPH::Ellipse::GetClosestPoint: a ragdoll's joint at its limit)
+# Its floating point traps (an invalid operation stops the program) only in a Debug build that doesn't optimize it, below:
+# optimized, MSVC divides four numbers at once where two are needed, the other two 0 / 0, which nothing reads; the trap ended
+# the game there (JPH::Ellipse::GetClosestPoint: a ragdoll's joint at its limit)
 set(FLOATING_POINT_EXCEPTIONS_ENABLED OFF CACHE BOOL "" FORCE)
-# Compiled with the engine's flags (Debug: debug info, no optimization), not Jolt's own, and without link-time optimization
+# Compiled with the engine's flags (Debug: MORAVA_FAST_DEBUG), not Jolt's own, and without link-time optimization
 # (its objects would need the same compiler's linker plugin, and ccache can't keep them)
 set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
 set(GENERATE_DEBUG_SYMBOLS OFF CACHE BOOL "" FORCE)
@@ -255,7 +271,9 @@ if(MSVC)
     # Jolt asks for /fp:fast, with which MSVC 19.52 (Visual Studio 2026, December 2026) gets its ACos wrong in optimized
     # builds: kinematic bodies didn't turn (an open door's leaf still stood in the doorway)
     target_compile_options(Jolt PRIVATE /fp:precise)
-    target_compile_definitions(Jolt PUBLIC "$<$<CONFIG:Debug>:JPH_FLOATING_POINT_EXCEPTIONS_ENABLED>")
+    if(NOT MORAVA_FAST_DEBUG)
+        target_compile_definitions(Jolt PUBLIC "$<$<CONFIG:Debug>:JPH_FLOATING_POINT_EXCEPTIONS_ENABLED>")
+    endif()
 endif()
 # Recast's release 1.6.0 asks for CMake 3.1, which CMake 4 refuses: taken as 3.10 for its folder alone (fixed after 1.6.0)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
@@ -460,6 +478,9 @@ foreach(tgt ${MORAVA_ENGINE_TARGETS})
     # The configuration's name, for the window title (Application::GetBuildConfig): per configuration, as Visual Studio
     # and Xcode choose it when building, not when configuring
     target_compile_definitions(${tgt} PRIVATE "MORAVA_BUILD_CONFIG=\"$<CONFIG>\"")
+    if(MSVC AND MORAVA_FAST_DEBUG)
+        target_compile_definitions(${tgt} PRIVATE $<$<CONFIG:Debug>:MORAVA_FAST_DEBUG>)
+    endif()
 
     # Many sources #define this at their top; the precompiled header now comes first, so define it for the whole target.
     # Defined empty ("=") to match those #defines exactly, otherwise MSVC warns about a redefinition (C4005).
@@ -1016,6 +1037,21 @@ if(MSVC)
 
             # Compile the files within each project in parallel (MSBuild --parallel only runs projects in parallel)
             target_compile_options(${tgt} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/MP>)
+
+            # Debug (MORAVA_FAST_DEBUG at the top): the engine's own code without optimization, the libraries with it
+            if(MORAVA_FAST_DEBUG)
+                if(NOT tgt STREQUAL "MoravaDawn") # (the release runtime in every configuration)
+                    target_compile_definitions(${tgt} PRIVATE $<$<CONFIG:Debug>:_ITERATOR_DEBUG_LEVEL=1>) # the same everywhere, or the linker refuses
+                endif()
+                if(tgt IN_LIST MORAVA_ENGINE_TARGETS OR tgt STREQUAL "MoravaRHIWebGPU")
+                    set(tgt_debug_flags /Od /Ob1 /RTC1)
+                else()
+                    set(tgt_debug_flags /O2 /Ob2)
+                endif()
+                foreach(flag ${tgt_debug_flags})
+                    target_compile_options(${tgt} PRIVATE "$<$<AND:$<CONFIG:Debug>,$<COMPILE_LANGUAGE:C,CXX>>:${flag}>")
+                endforeach()
+            endif()
 
             # A vendor's warnings turned off with /w or -w (shaderc's, for its libraries): as /W0, which a Visual Studio
             # project takes as its warning level. /w comes beside the level there: "D9025: overriding '/W1' with '/w'"

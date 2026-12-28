@@ -5,18 +5,18 @@
 # (TestSlab), the test driver (PlayerTest), which drives the player through a timed list of commands and logs PASS/FAIL
 # (Run-Engine.ps1 counts them), and a walker on the navmesh (Test Walker, Phase 4.1: a character with a Nav Agent).
 #
-#   .\Tools\Testing\Sync-OutpostTest.ps1 [-Copy D:\Workspace\Temp\OutpostPlayerTest]
+#   .\Tools\Testing\Sync-OutpostTest.ps1 [-Copy C:\Workspace\Temp\OutpostPlayerTest]
 #
 # Then build its scripts and run it in the editor with Play:
 #
-#   dotnet build <copy>\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\Debug\
+#   dotnet build <copy>\Scripts\Outpost.csproj "-p:MoravaScriptCoreDir=$PWD\build\Debug/"
 #   .\Tools\Testing\Run-Engine.ps1 -Editor -Play -Project <copy>\Outpost.mproject -Seconds 300 -DebugOverlay
 #
 # The firefight in the base (Phase 9, -Fight): then Build Game of the copy, its exe with --scene Scenes/Base.mscene (the README)
 #
 # One section only (the README): $env:OUTPOST_TEST_START = "Sidearms", "Sniper", "Sights", "Health", "Hud", "Map", "Navigation", "Lift", "Guards", "Fight", "Bodies", "Tactics", "Budget" or "Menus" before the run
 param(
-    [string]$Copy = "D:\Workspace\Temp\OutpostPlayerTest",
+    [string]$Copy = "C:\Workspace\Temp\OutpostPlayerTest",
     # Phase 9: the copy's Base with FightTest (the copy's Scripts\FightTest.cs), the firefight the budget is measured in
     # (Phase 10.1: BaseNight too)
     [switch]$Fight,
