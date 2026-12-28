@@ -73,7 +73,8 @@ void RendererBasic::AppendRendererInfo(WindowSpecification& windowSpecification)
 #endif
 #if defined(GRAPHICS_API_VULKAN)
 		case RendererAPIType::Vulkan:
-			rendererName = RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU ? "WebGPU" : VulkanRendererBasic::RendererName();
+			rendererName = RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU ? "WebGPU" :
+				RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::D3D12 ? "DirectX 12" : VulkanRendererBasic::RendererName();
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)

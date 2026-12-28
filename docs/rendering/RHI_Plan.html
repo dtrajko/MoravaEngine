@@ -183,7 +183,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>), merged.
   W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
-  reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). Next: <a href="#phase-g2">G2</a>.
+  reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1.1 and D1.2 merged, D1.3, the window,
+  built 2026-12-28 on branch <code>d3d12-d1.3-window</code> (<a href="#d13-built">as built</a>). Then <a href="#phase-g2">G2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -246,6 +247,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
     <li class="sub2"><a href="#d11-built">D1.1 the shaders, as built</a></li>
     <li class="sub2"><a href="#d12-built">D1.2 the device, as built</a></li>
+    <li class="sub2"><a href="#d13-built">D1.3 the window, as built</a></li>
     <li class="sub2"><a href="#phase-d2">D2 everything Vulkan draws</a></li>
     <li class="sub2"><a href="#phase-d3">D3 speed and games</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
@@ -1719,7 +1721,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
   <div class="box" id="d-differences"><b>DirectX 12 and Vulkan: the differences <a class="permalink" href="#d-differences" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li>What was expected before the work, corrected and completed as the backend is built (last: D1.2).</li>
+      <li>What was expected before the work, corrected and completed as the backend is built (last: D1.3).</li>
       <li><b>Bindings</b>: Vulkan has one number for each binding of a set; DirectX 12 four kinds of registers (t read, u read-write, b constants, s samplers) in spaces. A set becomes a space, its number stays.</li>
       <li><b>Descriptors</b>: Vulkan allocates sets from pools; DirectX 12 has one large heap for resources and a small one for samplers (2,048), and a set is a range of each.</li>
       <li><b>Layouts</b>: a pipeline layout is a root signature of at most 64 values of 4 bytes. The 128 bytes of draw constants take 32, a table 1.</li>
@@ -1740,6 +1742,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         (<code>LightCulling</code>, found by D1.1's check).</li>
       <li><b>Memory rules</b>: constant buffers at multiples of 256 bytes, rows of a texture's upload too.</li>
       <li><b>Waiting</b>: one fence with a rising number, where Vulkan has fences and semaphores.</li>
+      <li><b>The window</b>: DXGI needs no semaphores, a present waits for the queue's work by itself. Whether it waits for VSync is said at each
+        present; Vulkan makes the swapchain again for that. A new size needs every reference to the old back buffers gone first. There is no
+        relaxed VSync (a late frame that may tear).</li>
       <li><b>Missing</b>: blits (each mip level is drawn from the one before it) and lines wider than a pixel.</li>
     </ul>
   </div>
@@ -1788,6 +1793,28 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Found on the way</b>: <code>--gpu</code> came too late for the tests without a window. Dawn on Direct3D 12 resolves into a texture nothing was written to yet, which
         the debug layer calls an error; the engine draws nothing multisampled, and the self-test clears the texture first.</li>
       <li><b>Not checked yet</b>: a real scene, AMD's and Intel's GPUs. A shader drawn with arguments in a buffer sees 0 as its first vertex and instance; nothing in the engine draws so yet.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="d13-built"><b>As built: D1.3 the window (branch d3d12-d1.3-window, 2026-12-28) <a class="permalink" href="#d13-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b><code>--rhi d3d12</code></b>: the editor and the player draw on DirectX 12, without ray tracing (D2.2). A built game doesn't yet: its pack has no
+        DXIL (D3.2), and it says so.</li>
+      <li><b><code>D3D12Swapchain</code></b>: three back buffers, flip model; VSync, mailbox (no waiting, no tearing) and immediate.</li>
+      <li><b>ImGui</b> is drawn by the RHI's own renderer, as on WebGPU. So a panel can't leave the main window, which it can on Vulkan.</li>
+      <li><b>Compared with Vulkan without ray tracing</b> (<code>Compare-APIs.ps1 -Rhi d3d12</code>, mean difference of 255): Outpost's BaseNight 0.06, the GI cube 0.28,
+        Racing's Circuit 0.97, Sample's Level1 1.01 (its character moves). Every scene and debug view is D2.1's.</li>
+      <li><b>Played with the debug layer</b>: BaseNight in the editor and in the player, no messages. The window through 56 sizes, minimized and back: none.</li>
+      <li><b>Found by the slow checks on the GPU</b>: the light probes were read while already marked for writing. A render pass takes no barriers, so the command list didn't
+        know of the reads before the first write, and put that barrier before the whole list. Now a list begins with the state a texture is known to rest in.</li>
+      <li><b>Found by the debug layer</b>: a pass that only reads its depth has to say so (a flag newer versions of Windows know), and small depth textures with stencil can't have the
+        small placement the memory allocator tries first.</li>
+      <li><b>A constructor in the header</b> put the swapchain's virtual table into two object files, and Visual Studio's incremental linker refused them (LNK1163).</li>
+      <li><b>CI</b>: the job "Windows MSVC DirectX 12" also opens the editor's window with a scene on the software renderer.</li>
+      <li><b>For D2.1</b>: a strip of dirt beside Racing's track is fainter in one of the two pictures.</li>
+      <li><b>Speed, a first look</b> (BaseNight in the player, RelWithDebInfo, no ray tracing, RTX 3070 Ti, 2560 x 1369): 209 fps, Vulkan 244. The GPU needs the same time
+        (3.6 and 3.5 ms); recording the 3D passes takes 2.35 ms of the processor's time, on Vulkan 1.5. That is D3.1's work.</li>
+      <li><b>Not checked yet</b>: AMD's and Intel's GPUs.</li>
     </ul>
   </div>
 

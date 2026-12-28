@@ -1,19 +1,22 @@
 <#
 .SYNOPSIS
-    Compares scenes and debug views on WebGPU with Vulkan (without ray tracing), by screenshots of the editor's viewport.
+    Compares scenes and debug views on WebGPU or DirectX 12 with Vulkan (without ray tracing), by screenshots of the editor's viewport.
 
 .DESCRIPTION
-    Each case (a scene with a debug view) runs in two or three maximized editors at once: WebGPU, Vulkan, and with -Baseline
+    Each case (a scene with a debug view) runs in two or three maximized editors at once: WebGPU (or -Rhi d3d12), Vulkan, and with -Baseline
     Vulkan again. Animated things (water, characters) differ between any two runs: the baseline shows by how much. Prints
     one line a case: the mean difference (of 255), the share of pixels more than 8 and more than 32 apart. The pictures
-    (WebGPU, Vulkan and the difference 8 times brighter, side by side) and the logs go to -Out. With -MaxSeconds no new case
+    (that API, Vulkan and the difference 8 times brighter, side by side) and the logs go to -Out. With -MaxSeconds no new case
     starts after that time; the cases left are listed.
 
 .EXAMPLE
     .\Compare-APIs.ps1 -Cases "GI_Cube","Racing:Circuit","GI_Cube@8" -MaxSeconds 100
+.EXAMPLE
+    .\Compare-APIs.ps1 -Rhi d3d12 -Cases "Old_Stove_Corner","Outpost:BaseNight" -Config Debug -Seconds 25
 #>
 param(
     [Parameter(Mandatory)][string[]]$Cases,  # Scene, Project:Scene, either with @n: debug view n
+    [ValidateSet("webgpu", "d3d12")][string]$Rhi = "webgpu",  # the API compared with Vulkan (--rhi)
     [string]$Api = "d3d12",                  # what WebGPU runs on: d3d12 or vulkan
     [switch]$Baseline,
     [switch]$Play,                           # the editor in Play (particles, the games): compare with -Baseline
@@ -93,7 +96,7 @@ foreach ($case in $Cases)
     $name = $case -replace "[:@]", "_"
     $common = @("--clean-view") + $Extra
     if ($view) { $common += "--debug-view", $view }
-    $apis = [ordered]@{ webgpu = @("--rhi", "webgpu", "--webgpu-api", $Api); vulkan = @("--no-ray-tracing") }
+    $apis = [ordered]@{ $Rhi = if ($Rhi -eq "webgpu") { @("--rhi", "webgpu", "--webgpu-api", $Api) } else { @("--rhi", $Rhi, "--no-ray-tracing") }; vulkan = @("--no-ray-tracing") }
     if ($Baseline) { $apis.vulkan2 = @("--no-ray-tracing") }
     $jobs = @(); $delay = 0
     foreach ($key in $apis.Keys)
@@ -108,8 +111,8 @@ foreach ($case in $Cases)
         $delay += 2 # (apart: the prefab self-test's file)
     }
     $notes = Receive-Job $jobs -Wait -AutoRemoveJob -ErrorAction Continue
-    $line = if ((Test-Path "$Out\${name}_webgpu.png") -and (Test-Path "$Out\${name}_vulkan.png")) {
-        [MoravaCompare]::Run("$Out\${name}_webgpu.png", "$Out\${name}_vulkan.png", "$Out\$name.png") } else { "no pictures (see the logs)" }
+    $line = if ((Test-Path "$Out\${name}_$Rhi.png") -and (Test-Path "$Out\${name}_vulkan.png")) {
+        [MoravaCompare]::Run("$Out\${name}_$Rhi.png", "$Out\${name}_vulkan.png", "$Out\$name.png") } else { "no pictures (see the logs)" }
     "{0,-34} {1}" -f $case, $line
     if ($Baseline -and (Test-Path "$Out\${name}_vulkan2.png")) { "{0,-34} {1}" -f "  Vulkan twice", [MoravaCompare]::Run("$Out\${name}_vulkan2.png", "$Out\${name}_vulkan.png", "") }
     $notes | ForEach-Object { "    $_" }

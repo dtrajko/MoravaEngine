@@ -11,7 +11,7 @@
 /**
  * The device: what the GPU can do, the resources made on it, the command lists it executes, the window's swapchain and
  * the frames in flight (NVRHI's names; plan sections 3.1, 3.3 and 3.4). One device per run, of the graphics API chosen at
- * start (--rhi vulkan, --rhi webgpu; Vulkan by default).
+ * start (--rhi vulkan, --rhi webgpu, --rhi d3d12; Vulkan by default).
  *
  * A frame: Swapchain::BeginFrame (the next back buffer), record command lists, ExecuteCommandList, Swapchain::Present,
  * RunGarbageCollection (frees what was released and no frame in flight uses any more), WaitForFrameSlot (the next frame may
@@ -132,7 +132,7 @@ namespace RHI
 		virtual void Present() = 0;
 	};
 
-	// ---- Dear ImGui (Vulkan: ImGui's own backend for it; WebGPU: drawn through the RHI, Editor/RHIImGuiRenderer)
+	// ---- Dear ImGui (Vulkan: ImGui's own backend for it; WebGPU, DirectX 12: drawn through the RHI, Editor/RHIImGuiRenderer)
 
 	// How ImGui shows an image (ImGuiRenderer::GetTextureId): its channels as they are, without its alpha (opaque), or its
 	// first channel as gray (a depth texture)

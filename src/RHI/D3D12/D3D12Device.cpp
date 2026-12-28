@@ -148,11 +148,6 @@ namespace RHI::D3D12
 
 	bool D3D12Device::Init(const DeviceDesc& desc)
 	{
-		if (desc.WindowHandle)
-		{
-			NotYet("drawing into a window", "D1.3");
-			return false;
-		}
 		if (desc.EnableValidation)
 		{
 			// (Before any device is made: turned on later, it would remove those there are)
@@ -228,6 +223,8 @@ namespace RHI::D3D12
 		m_Limits.MaxComputeSharedMemorySize = D3D12_CS_TGSM_REGISTER_COUNT * 4;
 		FillFormatSupport();
 
+		D3D12_FEATURE_DATA_D3D12_OPTIONS18 options18 = {};
+		m_HasReadOnlyPassFlags = SUCCEEDED(m_Device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS18, &options18, sizeof(options18))) && options18.RenderPassesValid;
 		m_Queue->GetTimestampFrequency(&m_TimestampFrequency);
 		const bool isReady = m_ShaderHeap.Create(m_Device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, ShaderDescriptors, true) &&
 			m_ViewHeap.Create(m_Device.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 4096, false) &&
@@ -236,11 +233,17 @@ namespace RHI::D3D12
 			m_SamplerTables.Create(m_Device.Get()) &&
 			m_Timers.Create(*this, D3D12_QUERY_HEAP_TYPE_TIMESTAMP, 4096, sizeof(uint64_t), "timer queries") &&
 			m_Statistics.Create(*this, D3D12_QUERY_HEAP_TYPE_PIPELINE_STATISTICS, 256, sizeof(D3D12_QUERY_DATA_PIPELINE_STATISTICS), "pipeline statistics queries");
-		if (isReady)
+		if (!isReady)
 		{
-			Log::GetLogger()->info("RHI DirectX 12: {0}, {1} (driver {2}){3}", m_Info.Name, m_Info.NativeAPI, m_Info.Driver, m_Messages ? "; its debug layer checks" : "");
+			return false;
 		}
-		return isReady;
+		Log::GetLogger()->info("RHI DirectX 12: {0}, {1} (driver {2}){3}", m_Info.Name, m_Info.NativeAPI, m_Info.Driver, m_Messages ? "; its debug layer checks" : "");
+		if (desc.WindowHandle)
+		{
+			m_Swapchain = std::make_unique<D3D12Swapchain>(*this, desc.Swapchain);
+			return m_Swapchain->Create(adapter, desc.WindowHandle);
+		}
+		return true;
 	}
 
 	bool D3D12Device::CreateNative(IDXGIAdapter1* adapter, bool validation)
@@ -285,6 +288,7 @@ namespace RHI::D3D12
 		{
 			WaitForIdle();
 		}
+		m_Swapchain = nullptr;
 		m_Timers.Destroy();
 		m_Statistics.Destroy();
 		m_FreeChunks.clear();
@@ -431,6 +435,13 @@ namespace RHI::D3D12
 		}
 	}
 
+	void D3D12Device::SignalPresent()
+	{
+		std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
+		m_LastSubmission++;
+		CheckResult(m_Queue->Signal(m_Fence.Get(), m_LastSubmission), "a present's number");
+	}
+
 	RecordingPtr D3D12Device::AcquireRecording()
 	{
 		RecordingPtr recording;
@@ -525,6 +536,10 @@ namespace RHI::D3D12
 			std::vector<D3D12_RESOURCE_BARRIER> barriers;
 			for (auto& [texture, tracked] : list.m_Textures)
 			{
+				if (m_Swapchain)
+				{
+					m_Swapchain->OnExecuted(texture);
+				}
 				const size_t first = barriers.size();
 				size_t changed = 0;
 				bool isUniform = true, writesAgain = false;
@@ -681,7 +696,7 @@ namespace RHI::D3D12
 	void D3D12Device::RunGarbageCollection()
 	{
 		{
-			// (Without a window a frame is a garbage collection; with one, Present will end it: D1.3)
+			// (What was submitted since the last call, the present too, is the last frame's)
 			std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
 			m_SlotSubmissions[GetFrameIndex()] = m_LastSubmission;
 			m_FrameNumber++;

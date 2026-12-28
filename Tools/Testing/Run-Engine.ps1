@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Runs the editor or the player unattended for a while: its log in a file, a screenshot of its window, and a summary of
-    what went wrong (Vulkan and WebGPU validation messages, script errors, files that couldn't be loaded).
+    what went wrong (Vulkan's, WebGPU's and DirectX 12's validation messages, script errors, files that couldn't be loaded).
 
 .DESCRIPTION
     Starts build\<Config>\MoravaPlayer.exe or MoravaEngine.exe from the repository's root (the engine's working
@@ -164,7 +164,10 @@ $lines = Get-Content $Log
 $validation = @($lines | Select-String "VulkanDebugCallback")
 # WebGPU's own messages (Dawn's validation), and the RHI's about it: every line but the one that names the adapter
 $webgpu = @($lines | Select-String -CaseSensitive "MORAVA: (RHI )?WebGPU: " | Where-Object { $_.Line -notmatch "sampled textures a stage" })
-$problems = @($lines | Select-String -Pattern "Script error|self-test failed|could not be opened|could not be loaded|Could not load texture|Failed to load|doesn't exist|exception|contents may be lost|declared differently in its stages|not on the RHI|no RHI |isn't available on WebGPU" |
+# DirectX 12's own (its debug layer, with --validation; not 1016, which only says that the checks on the GPU are on), and
+# the RHI's errors about it
+$d3d12 = @($lines | Select-String -CaseSensitive "MORAVA: DirectX 12 \((?!1016\))\d+\): |RHI DirectX 12: .*(failed|lost|not made|not yet|no more|without|outside|isn't|before it)")
+$problems = @($lines | Select-String -Pattern "Script error|self-test failed|could not be opened|could not be loaded|Could not load texture|Failed to load|doesn't exist|exception|contents may be lost|declared differently in its stages|not on the RHI|no RHI |isn't available on (WebGPU|DirectX 12)" |
     Where-Object { $_.Line -notmatch "Could not find uniform" })
 "{0} ran {1:N0} s, log: {2} ({3} lines)" -f $exeName, $elapsed, $Log, $lines.Count
 if ($shell.ExitCode -ne 0) { "IT CRASHED or ended with an error: exit code $($shell.ExitCode)" }
@@ -176,8 +179,13 @@ if ($webgpu.Count -gt 0 -or ($Extra -contains "webgpu"))
     # The same few come every frame: each once, without its time
     $webgpu | ForEach-Object { $_.Line -replace "^\[[^\]]*\] ", "" } | Select-Object -Unique -First 8 | ForEach-Object { "  $($_.Substring(0, [Math]::Min(400, $_.Length)))" }
 }
+if ($d3d12.Count -gt 0 -or ($Extra -join " ") -match "--rhi d3d12")
+{
+    "DirectX 12 messages: $($d3d12.Count)"
+    $d3d12 | ForEach-Object { $_.Line -replace "^\[[^\]]*\] ", "" } | Select-Object -Unique -First 8 | ForEach-Object { "  $($_.Substring(0, [Math]::Min(400, $_.Length)))" }
+}
 "Problems: $($problems.Count)"
 $problems | Select-Object -First 10 | ForEach-Object { "  $($_.Line)" }
 $lines | Select-String -Pattern "^\[.*\] MORAVA: (Stop:|Game loop:|Closing after)" | ForEach-Object { $_.Line }
-if ($validation.Count -gt 0 -or $webgpu.Count -gt 0 -or $problems.Count -gt 0 -or $shell.ExitCode -ne 0) { exit 1 }
+if ($validation.Count -gt 0 -or $webgpu.Count -gt 0 -or $d3d12.Count -gt 0 -or $problems.Count -gt 0 -or $shell.ExitCode -ne 0) { exit 1 }
 exit 0

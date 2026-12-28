@@ -63,7 +63,7 @@ void RHIImGuiLayer::OnAttach()
 	else
 	{
 		device->SetImGuiRenderer(m_Renderer.get());
-		// Windows outside the main one (multi-viewport), where the renderer can draw them (not on WebGPU)
+		// Windows outside the main one (multi-viewport), where the renderer can draw them (on Vulkan so far)
 		if (io.BackendFlags & ImGuiBackendFlags_RendererHasViewports)
 		{
 			io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;

@@ -92,7 +92,8 @@ Application* Application::Get()
 //                           choice in the settings, else the best one that can run the engine)
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
 //   --no-vulkan             as on a computer without Vulkan: the engine goes on with WebGPU where it can (to test that)
-//   --rhi vulkan|webgpu     the graphics API of the editor or the player: Vulkan (default), or WebGPU (Dawn; a build with
+//   --rhi vulkan|webgpu|d3d12   the graphics API of the editor or the player: Vulkan (default), DirectX 12 (a build with
+//                           MORAVA_D3D12; without ray tracing so far, not in a built game), or WebGPU (Dawn; a build with
 //                           MORAVA_WEBGPU), which has no ray tracing. A finished game's default is its project's Build setting
 //   --webgpu-api vulkan|d3d12   what WebGPU itself runs on (default: Vulkan, or what the computer has; a finished game tries
 //                           Direct3D 12 first)

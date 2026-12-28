@@ -109,6 +109,10 @@ namespace RHI::D3D12
 		if (!m_Recording)
 		{
 			m_Recording = m_Device.AcquireRecording();
+			if (m_Device.HasDebugLayer())
+			{
+				SetName(m_Recording->List.Get(), m_Params.DebugName.empty() ? "a command list" : m_Params.DebugName); // (its messages name it)
+			}
 			ID3D12DescriptorHeap* heaps[] = { m_Device.GetShaderHeap().Get(), m_Device.GetSamplerTables().GetHeap().Get() };
 			m_Recording->List->SetDescriptorHeaps(2, heaps);
 		}
@@ -169,9 +173,14 @@ namespace RHI::D3D12
 		if (tracked.Current.empty())
 		{
 			Keep(texture);
-			tracked.First.assign(texture->States.size(), UnknownState);
-			tracked.Current.assign(texture->States.size(), UnknownState);
-			tracked.Named.assign(texture->States.size(), ResourceStates::Unknown);
+			// One that keeps its initial state is in it: the render passes before this in the list may have read it without a word
+			// (they take no barriers), so the barrier belongs here, not before the list
+			const TextureDesc& desc = texture->GetDesc();
+			const ResourceStates named = desc.KeepInitialState ? desc.InitialState : ResourceStates::Unknown;
+			const D3D12_RESOURCE_STATES state = named != ResourceStates::Unknown ? ConvertState(named) : UnknownState;
+			tracked.First.assign(texture->States.size(), state);
+			tracked.Current.assign(texture->States.size(), state);
+			tracked.Named.assign(texture->States.size(), named);
 		}
 		return tracked;
 	}
@@ -291,7 +300,8 @@ namespace RHI::D3D12
 
 	void D3D12CommandList::BeginTrackingTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates stateBits)
 	{
-		// (The texture knows its state itself: only the RHI's name for it is noted)
+		// The state it is in as this list begins with it: whoever says so may read it in a render pass before the list changes it.
+		// (After its first use here the list knows better, and only the RHI's name for the state is noted)
 		if (texture)
 		{
 			D3D12Texture* native = static_cast<D3D12Texture*>(texture);
@@ -301,7 +311,12 @@ namespace RHI::D3D12
 			{
 				for (uint32_t mip = range.BaseMipLevel; mip < range.BaseMipLevel + range.NumMipLevels; mip++)
 				{
-					tracked.Named[native->GetSubresource(mip, slice)] = stateBits;
+					const uint32_t index = native->GetSubresource(mip, slice);
+					if (tracked.Current[index] == UnknownState && stateBits != ResourceStates::Unknown)
+					{
+						tracked.First[index] = tracked.Current[index] = ConvertState(stateBits);
+					}
+					tracked.Named[index] = stateBits;
 				}
 			}
 		}
@@ -904,6 +919,7 @@ namespace RHI::D3D12
 			}
 		}
 		D3D12_RENDER_PASS_DEPTH_STENCIL_DESC depth = {};
+		D3D12_RENDER_PASS_FLAGS flags = D3D12_RENDER_PASS_FLAG_NONE;
 		if (desc.Depth.Attachment.Valid())
 		{
 			const FramebufferAttachment& attachment = desc.Depth.Attachment;
@@ -918,6 +934,10 @@ namespace RHI::D3D12
 			range.NumMipLevels = 1;
 			RequireTextureState(texture, range, attachment.IsReadOnly ? ResourceStates::DepthRead : ResourceStates::DepthWrite);
 			depth.cpuDescriptor = texture->GetDepthTarget(range, attachment.IsReadOnly);
+			if (attachment.IsReadOnly && m_Device.HasReadOnlyPassFlags())
+			{
+				flags |= D3D12_RENDER_PASS_FLAG_BIND_READ_ONLY_DEPTH | (info.HasStencil ? D3D12_RENDER_PASS_FLAG_BIND_READ_ONLY_STENCIL : D3D12_RENDER_PASS_FLAG_NONE);
+			}
 			depth.DepthBeginningAccess.Type = attachment.IsReadOnly ? D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE_PRESERVE : ConvertLoadOp(desc.Depth.DepthLoad);
 			depth.DepthEndingAccess.Type = attachment.IsReadOnly ? D3D12_RENDER_PASS_ENDING_ACCESS_TYPE_PRESERVE : ConvertStoreOp(desc.Depth.DepthStore);
 			depth.DepthBeginningAccess.Clear.ClearValue.Format = depth.StencilBeginningAccess.Clear.ClearValue.Format = ConvertFormat(texture->GetDesc().Format).Target;
@@ -935,7 +955,7 @@ namespace RHI::D3D12
 			}
 		}
 		CommitBarriers();
-		List()->BeginRenderPass((UINT)desc.ColorTargets.size(), colors, desc.Depth.Attachment.Valid() ? &depth : nullptr, D3D12_RENDER_PASS_FLAG_NONE);
+		List()->BeginRenderPass((UINT)desc.ColorTargets.size(), colors, desc.Depth.Attachment.Valid() ? &depth : nullptr, flags);
 		m_InRenderPass = true;
 		m_ViewportSet = false;
 	}

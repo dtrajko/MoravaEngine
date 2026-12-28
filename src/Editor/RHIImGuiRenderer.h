@@ -12,7 +12,7 @@ struct ImTextureData;
 
 /**
  * Dear ImGui drawn through the RHI itself (Resources/Shaders/ImGui.glsl), for a backend without an ImGui backend of its own:
- * WebGPU, on the desktop and later in the browser. ImGui's platform backend is GLFW's. No windows outside the main one
+ * WebGPU, on the desktop and later in the browser, and DirectX 12. ImGui's platform backend is GLFW's. No windows outside the main one
  * (multi-viewport): ImGui's Vulkan backend has them (RHI/Vulkan/VulkanImGuiRenderer).
  *
  * An ImTextureID is an Image of this class: a binding set of a texture's mip and array slice, made the first time it is asked

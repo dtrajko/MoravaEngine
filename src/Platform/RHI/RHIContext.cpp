@@ -37,16 +37,21 @@ bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 		RHI::WebGPU::SetPreferDirect3D12(Project::GetOpen() && Project::GetOpen()->Shipped);
 		return true;
 	}
-	const char* available = "vulkan or webgpu";
+	const char* webgpu = ", webgpu";
 #else
-	const char* available = "vulkan (webgpu: a build with MORAVA_WEBGPU)";
+	const char* webgpu = " (webgpu: a build with MORAVA_WEBGPU)";
 #endif
+#if defined(GRAPHICS_API_D3D12)
 	if (commandLine.GraphicsAPI == "d3d12")
 	{
-		Log::GetLogger()->error("Command line: --rhi d3d12: DirectX 12 can't draw into a window yet (docs/rendering/RHI_Plan.html, D1.3)");
-		return false;
+		s_GraphicsAPI = RHI::GraphicsAPI::D3D12;
+		return true;
 	}
-	Log::GetLogger()->error("Command line: --rhi '{0}': this build has {1}", commandLine.GraphicsAPI, available);
+	const char* d3d12 = ", d3d12";
+#else
+	const char* d3d12 = " (d3d12: a build with MORAVA_D3D12)";
+#endif
+	Log::GetLogger()->error("Command line: --rhi '{0}': this build has vulkan{1}{2}", commandLine.GraphicsAPI, webgpu, d3d12);
 	return false;
 }
 
@@ -57,7 +62,7 @@ RHI::GraphicsAPI RHIContext::GetGraphicsAPI()
 
 static const char* GetAPIName(RHI::GraphicsAPI api)
 {
-	return api == RHI::GraphicsAPI::WEBGPU ? "WebGPU" : "Vulkan";
+	return api == RHI::GraphicsAPI::WEBGPU ? "WebGPU" : api == RHI::GraphicsAPI::D3D12 ? "DirectX 12" : "Vulkan";
 }
 
 enum class GpuFound
