@@ -208,6 +208,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#gameplay-fixes-2">Gameplay fixes, 2: flashlights and walls, the doors as they were, sounds ahead</a></li>
       <li class="sub"><a href="#flashlight-near">The flashlight close to a wall</a></li>
       <li class="sub"><a href="#volumetric-light">Beams in the night, rocks, and shadows that reach the wall</a></li>
+      <li class="sub"><a href="#round-searchlights">The towers' searchlights: round, and over the wall</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -3789,8 +3790,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       weaker) and goes out, the lit head hidden and the unlit one shown, sparks falling and a bluish flash
       (<code>WeaponEffects.BreakGlass</code>), <code>Glass_Break.wav</code> (new: the bulb's pop, a fizz, the glass, its
       shards landing 1.3 s later), a noise heard 20 m off; <code>Power.MarkBroken</code>: the breaker thrown back leaves
-      it dark. A broken searchlight stops sweeping. From below, a searchlight's head shows 0.15 m over its tower's parapet:
-      it is shot from afar or from a roof. Checked (the test copy's <code>LightShotTest</code>, BaseNight): the Yard
+      it dark. A broken searchlight stops sweeping. From below, a searchlight's head showed only 0.15 m over its tower's parapet
+      (higher since 2026-12-29: <a href="#round-searchlights">below</a>). Checked (the test copy's <code>LightShotTest</code>, BaseNight): the Yard
       floodlight shot from its pool: broken, its light off, the head unlit, the glass; the meter there 0.81 LIT to 0.35 DIM
       (the Mess's and the HQ's floodlights reach it too); the yard guard 15 m off came (into a fight: it saw the player in the
       light); the breaker cut and thrown back: it stays out, the Mess's back on; the SE searchlight shot from 45 m while it
@@ -4024,6 +4025,19 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
     <p><img src="../../Screenshots/2026-12-28_08-00-00.png" alt="The night's yard: a floodlight's cone shows in the air, and crates stand dark in it" style="max-width:100%">
       <img src="../../Screenshots/2026-12-28_08-00-05.png" alt="The pile of boulders against the base's west wall" style="max-width:100%"></p>
+  </div>
+  <h3 id="round-searchlights">The towers' searchlights: round, and over the wall</h3>
+  <div class="box ok"><b>As built (2026-12-29, branch <code>d3d12-d2.1-compare</code>)</b>
+    <ul>
+      <li><b>The user</b>: the lamps and their light were blocked by the towers' walls, and they should be round, not cubes, as a real
+        tower light in a photo.</li>
+      <li><b>Higher</b>: the lamp's middle was only 0.15 m over the wall's top, and the wall cut off 50 to 60 % of the beam (calculated over
+        the whole turn). Now it is 0.95 m over it, and the whole beam passes.</li>
+      <li><b>Round</b>: a drum with seven lamps behind a rim, held by a bracket on a turntable, on a square motor box. The bracket turns with the
+        light, the drum is tilted in it, the box stands still. The square floodlights on the yard's poles stay as they are.</li>
+      <li><b>As before</b>: it breaks when shot (its box collider is a little larger), and it is dark when the power is cut.</li>
+    </ul>
+    <p><img src="../../Screenshots/2026-12-29_00-44-37.png" alt="The round searchlight on its tower: by day, unlit, its seven lamps; by night, its beam passing over the tower's wall" style="max-width:100%"></p>
   </div>
 </section>
 

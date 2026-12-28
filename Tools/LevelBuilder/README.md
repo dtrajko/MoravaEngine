@@ -303,15 +303,20 @@ them, and its `Lights`:
   the ground, [x, z], or [x, y, z]), in the model `Level_<Level>_Yard_Floodlights` (a collider: bake the navmesh again).
   Its head is an entity `Floodlight <Name> Head` (the model `Level_<Level>_FloodlightHead`, turned to its aim: its beam
   along its -y) and its light `Floodlight <Name>`, a spot light, the head's child at its lens.
-- **A searchlight** (`Searchlight`: true): a pedestal on `Base` (a tower's roof: its head over the parapet), a pivot
-  entity `Searchlight <Name> Pivot` with the settings' `SearchlightScript` (`Sweep`, `Period`: it turns to and fro round
-  its aim), its head (tilted down to the aim) and light the pivot's children.
+- **A searchlight** (`Searchlight`: true): a round one. On `Base` (a tower's roof) stand a post and the motor's box, in the
+  model with the poles. A pivot entity `Searchlight <Name> Pivot` holds the yoke (`Level_<Level>_SearchlightYoke`: what turns
+  but doesn't tilt) and the settings' `SearchlightScript` (`Sweep`, `Period`: it turns to and fro round its aim). Its
+  children: the head (`Level_<Level>_SearchlightHead`, a drum with seven lamps, tilted down to the aim) and the light, just
+  before the drum's rim. The head is 1.95 m over the roof (`SEARCHLIGHT_HEIGHT`): from 1.7 m on, the whole cone of 38 degrees
+  passes over a parapet of 1 m, all the way round its sweep.
 - **Lights shot out** (Shooter Phase 11.1): with the settings' `BreakableLightScript`, each pole's head gets a box
   collider round its model, the tag `Metal` and that script with its `Light`, `Lit` (the head) and `Unlit` (the head's
   `<Head> Off`); a searchlight's box collider and `Metal` go on its pivot (a collider follows its own entity's moves, and
   the pivot is what turns), the same three fields in its `SearchlightScript`.
-- A light with `Enabled` false has the head `Level_<Level>_FloodlightHeadOff`: its lens gray glass, not glowing (the day's
-  scene: the night's variant sets the lit head's file, see below).
+- A light with `Enabled` false has the head `Level_<Level>_FloodlightHeadOff` (a searchlight: `..._SearchlightHeadOff`): its
+  lens gray glass, not glowing (the day's scene: the night's variant sets the lit head's file, see below).
+- **Round parts** (`MeshBuilder.lathe`): a profile turned round an axis; a model with `smooth` set shades its gentle edges
+  smooth and keeps the sharp ones.
 - The entities have IDs from 62700 (`FLOOD_IDS`, 3 a light) and are written again with the level's others. Any number of
   lights may cast shadows: the engine gives the maps to the nearest (4, at Medium 2).
 
@@ -323,7 +328,7 @@ tags, which the builder writes:
 - **Powered**: the lamps' and the floodlights' lights (they go off), the floodlights' heads and the model `Lamp Panels`
   (`Level_<Level>_LampPanels`: the rooms' lamp panels, lit) (they hide).
 - **Unpowered**: the same unlit, hidden until the power is cut: `Lamp Panels Off` (`Level_<Level>_LampPanelsOff`, the
-  panels in `LampOff`) and each head's child `<Head> Off` (`Level_<Level>_FloodlightHeadOff`).
+  panels in `LampOff`) and each head's child `<Head> Off` (`Level_<Level>_FloodlightHeadOff`, `Level_<Level>_SearchlightHeadOff`).
 - **Emergency**: a dim red point light in each building's floor that has lamps, `Emergency <Building> F<floor>`, off: at
   its floor's first lamp, with its room box and range, 0.3 of its intensity (`EMERGENCY_COLOR`, `EMERGENCY_SHARE`).
 - The entities have IDs from 62800 (`POWER_IDS`). The panels' models have no collider. Thrown back (a guard at the

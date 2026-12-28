@@ -21,6 +21,7 @@ import os
 import re
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -132,6 +133,8 @@ MATERIALS = {
     "Lamp": ((1.0, 0.94, 0.84), 0.5, {"Grid": False, "Emission": 6.0}),
     # Shooter Phase 10.1: a floodlight's lens while its light is off (the day's scene): gray glass, no glow
     "LampOff": ((0.52, 0.54, 0.56), 0.2, {"Grid": False}),
+    # A searchlight's drum, yoke and motor box (the user's reference, 2026-12-28): light gray painted metal
+    "LampHousing": ((0.70, 0.72, 0.73), 0.45, {"Grid": False, "Metallic": 0.2}),
     # The dressing: a floor's or a roof's slab, its edges (the bands outside between the floors; in a greybox level the
     # slab is its Floor or Roof all round)
     "SlabEdge": ((0.60, 0.60, 0.58), 0.9),
@@ -160,7 +163,7 @@ LAMP_PANELS = []  # their panels (lo, hi): a model of their own, lit and unlit (
 FLOODLIGHTS = []  # the yard's lights (Shooter Phase 10.1): (name, head position, aim direction, searchlight sweep or None)
 COVER_MODELS = []  # the cover's boxes shown by a model: (kind, the model's file, the box (lo, hi), yaw, the cover's number, tilt, fit, its own shape as collider)
 GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
-              "Door", "Ladder", "Fixture", "Railing", "Lamp"}
+              "Door", "Ladder", "Fixture", "Railing", "Lamp", "LampHousing"}
 # (Fixture: a toilet stall's partitions, a toilet: their small gaps are a stall's; Railing: a stairwell's balusters,
 # 10 cm apart)
 
@@ -172,6 +175,7 @@ class MeshBuilder:
     def __init__(self, record=True):
         self.record = record
         self.parts = {}  # material -> (vertices, faces, uvs)
+        self.smooth = None  # degrees: edges that turn by less are shaded smooth (round parts: see lathe); None: all flat
 
     def box(self, material, lo, hi, sides=None, bottom=None, face=None):
         if self.record and material not in GAP_EXEMPT:
@@ -226,6 +230,33 @@ class MeshBuilder:
                     vertices.append(tuple(p))
                     uvs.append((p[u], p[v]))
                 faces.append((start, start + 1, start + 2, start + 3))
+
+    def lathe(self, material, profile, center=(0.0, 0.0, 0.0), axis="Y", segments=32):
+        """A round part: a profile of (radius, height) points turned round the axis (Y or X) through center. The faces look
+        to the right of the profile's way: outside going up, up going in, inside going down. UVs: round it and along it"""
+        vertices, faces, uvs = self.parts.setdefault(material, ([], [], []))
+
+        def point(r, h, k):
+            a = 2.0 * math.pi * (k % segments) / segments
+            p = (r * math.cos(a), h, r * math.sin(a))
+            p = p if axis == "Y" else (p[1], p[2], p[0])
+            return tuple(p[i] + center[i] for i in range(3))
+
+        along = 0.0
+        for (r0, h0), (r1, h1) in zip(profile, profile[1:]):
+            length = math.hypot(r1 - r0, h1 - h0)
+            for k in range(segments):
+                ring = [(r0, h0, k, along), (r1, h1, k, along + length), (r1, h1, k + 1, along + length), (r0, h0, k + 1, along)]
+                if r0 <= 0.0:
+                    ring.pop(3)  # (at the axis: a triangle)
+                elif r1 <= 0.0:
+                    ring.pop(2)
+                start = len(vertices)
+                for r, h, step, v in ring:
+                    vertices.append(point(r, h, step))
+                    uvs.append((step / segments, v))
+                faces.append(tuple(range(start, start + len(ring))))
+            along += length
 
     def quad(self, material, corners):
         """One flat face of four corners (a bar's end: its cap), both ways round (seen from either side); UVs projected
@@ -1822,6 +1853,14 @@ def make_object(name, builder, materials, dressing=None):
     for loop in mesh.loops:
         layer.data[loop.index].uv = uvs[loop.vertex_index]
     mesh.update()
+    if builder.smooth is not None:
+        work = bmesh.new()  # (each face has corners of its own: joined, so that a normal can go across an edge)
+        work.from_mesh(mesh)
+        bmesh.ops.remove_doubles(work, verts=work.verts, dist=1e-5)
+        work.to_mesh(mesh)
+        work.free()
+        mesh.shade_smooth()
+        mesh.set_sharp_from_angle(angle=math.radians(builder.smooth))
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     return obj
@@ -2281,8 +2320,15 @@ FLOOD_DEFAULTS = {
     "Period": 16.0,       # seconds there and back
 }
 FLOOD_POLE = 0.11      # a pole's half width
-FLOOD_PEDESTAL = 1.15  # a searchlight's pedestal: its head this high over the roof (over the parapet)
 FLOOD_LENS = 0.3       # the light's place under the head's middle, along its beam
+# A searchlight's head this high over the roof: the whole cone of its light (38 degrees round its middle) passes over a
+# parapet of 1 m over its whole sweep from 1.7 m on, and the drum stands clear of it
+SEARCHLIGHT_HEIGHT = 1.95
+SEARCHLIGHT_RADIUS = 0.34  # its drum's
+SEARCHLIGHT_FRONT = 0.36   # the drum's rim under the head's middle, along its beam
+SEARCHLIGHT_LENS = 0.4     # the light's place: before the rim, so that the drum doesn't shade its own light
+SEARCHLIGHT_YOKE = 0.5     # the yoke's foot under the head's middle; under it the turntable, then the motor's box
+SEARCHLIGHT_TABLE = 0.08
 
 
 def floodlight_head_model(lit):
@@ -2291,6 +2337,55 @@ def floodlight_head_model(lit):
     builder = MeshBuilder(record=False)
     builder.box("Railing", (-0.3, -0.22, -0.3), (0.3, 0.42, 0.3))
     builder.box("Lamp" if lit else "LampOff", (-0.25, -0.26, -0.25), (0.25, -0.22, 0.25))
+    return builder
+
+
+def searchlight_head_model(lit):
+    """A searchlight's drum round its pivot (the user's reference, 2026-12-28: a round tower light), its beam along -y as
+    floodlight_head_model's: a rounded back, a rim standing out past a round plate with seven round lamps, and the two
+    pins it tilts on, along x"""
+    builder = MeshBuilder(record=False)
+    builder.smooth = 40.0
+    r, front, plate = SEARCHLIGHT_RADIUS, -SEARCHLIGHT_FRONT, -SEARCHLIGHT_FRONT + 0.12
+    builder.lathe("LampHousing", [(0.0, plate), (r - 0.025, plate), (r - 0.025, front), (r, front), (r, front + 0.02), (r, 0.24),
+                                  (r - 0.02, 0.30), (r - 0.07, 0.345), (r - 0.16, 0.37), (0.0, 0.38)], segments=48)
+    builder.lathe("LampHousing", [(r, 0.05), (r + 0.012, 0.055), (r + 0.012, 0.085), (r, 0.09)], segments=48)  # a band round it
+    for k in range(7):
+        a = math.radians(60.0 * k)
+        center = (0.0, 0.0, 0.0) if k == 6 else (0.207 * math.cos(a), 0.0, 0.207 * math.sin(a))
+        builder.lathe("Railing", [(0.084, plate - 0.02), (0.097, plate - 0.02), (0.097, plate)], center, segments=24)  # its dark ring
+        builder.lathe("Lamp" if lit else "LampOff", [(0.0, plate - 0.012), (0.084, plate - 0.012), (0.084, plate - 0.02)], center, segments=24)
+    for side in (-1.0, 1.0):
+        pin = [(0.03, r - 0.01), (0.03, r + 0.10), (0.0, r + 0.10)]
+        builder.lathe("Railing", pin if side > 0.0 else [(0.0, -r - 0.10), (0.03, -r - 0.10), (0.03, -r + 0.01)], axis="X", segments=16)
+    return builder
+
+
+def searchlight_yoke_model():
+    """What turns with a searchlight but doesn't tilt, round its head's middle: a bent flat bar that holds the drum's pins,
+    and the turntable under it"""
+    builder = MeshBuilder(record=False)
+    builder.smooth = 40.0
+    x, foot, thick, wide = SEARCHLIGHT_RADIUS + 0.055, -SEARCHLIGHT_YOKE, 0.022, 0.04
+    side = [(x, 0.06), (x, -0.20), (0.15, foot)]
+    path = side + [(-px, py) for px, py in reversed(side)]
+    rings = []
+    for i, (px, py) in enumerate(path):
+        # The bar's thickness across its way (a corner: across the middle of the two ways, as wide as both ask)
+        ways = []
+        for a, b in ((i - 1, i), (i, i + 1)):
+            if a >= 0 and b < len(path):
+                dx, dy = path[b][0] - path[a][0], path[b][1] - path[a][1]
+                ways.append((-dy / math.hypot(dx, dy), dx / math.hypot(dx, dy)))
+        nx, ny = sum(w[0] for w in ways) / len(ways), sum(w[1] for w in ways) / len(ways)
+        scale = thick / 2 / (nx * nx + ny * ny)
+        nx, ny = nx * scale, ny * scale
+        rings.append([(px + nx, py + ny, -wide), (px - nx, py - ny, -wide), (px - nx, py - ny, wide), (px + nx, py + ny, wide)])
+    builder.sweep("LampHousing", rings)
+    for ring in (rings[0], rings[-1]):
+        builder.quad("LampHousing", ring)
+    builder.lathe("LampHousing", [(0.13, foot - SEARCHLIGHT_TABLE), (0.13, foot - 0.02), (0.12, foot - 0.01), (0.0, foot - 0.01)], segments=32)
+    builder.lathe("Railing", [(0.03, foot - 0.01), (0.03, foot + 0.05), (0.0, foot + 0.05)], segments=16)  # its bolt
     return builder
 
 
@@ -2324,9 +2419,16 @@ def floodlights(flood, builder, head_models):
         aim = light["Aim"] if len(light["Aim"]) == 3 else [light["Aim"][0], 0.0, light["Aim"][1]]
         if light.get("Searchlight"):
             base = light["Base"]
-            r = 0.2
-            builder.box("Railing", (x - r, base, z - r), (x + r, base + FLOOD_PEDESTAL - 0.25, z + r))
-            head = (x, base + FLOOD_PEDESTAL, z)
+            # What stands still: a post, the motor's box on its wider plate; the yoke and the drum turn on it
+            top = base + SEARCHLIGHT_HEIGHT - SEARCHLIGHT_YOKE - SEARCHLIGHT_TABLE
+            for material, r, low, high in (("Railing", 0.2, base, top - 0.46), ("LampHousing", 0.31, top - 0.46, top - 0.42),
+                                           ("LampHousing", 0.24, top - 0.42, top)):
+                builder.box(material, (x - r, low, z - r), (x + r, high, z + r))
+            head = (x, base + SEARCHLIGHT_HEIGHT, z)
+            if "SearchlightHead" not in head_models:
+                head_models["SearchlightHead"] = searchlight_head_model(True)
+                head_models["SearchlightHeadOff"] = searchlight_head_model(False)
+                head_models["SearchlightYoke"] = searchlight_yoke_model()
             sweep = (light.get("Sweep", s["Sweep"]), light.get("Period", s["Period"]))
         else:
             height = light.get("Height", s["Height"])
@@ -2352,7 +2454,7 @@ def floodlight_entities(project_dir, model_files, settings):
         return []
     if FLOOD_IDS + 3 * len(FLOODLIGHTS) > FLOOD_IDS_END:
         raise SystemExit("build_level: too many floodlights for the level's IDs")
-    model = lambda lit: os.path.relpath(model_files["FloodlightHead" if lit else "FloodlightHeadOff"], project_dir).replace(os.sep, "/")
+    file = lambda name: os.path.relpath(model_files[name], project_dir).replace(os.sep, "/")
     v = lambda p: "[" + ", ".join(f"{round(c, 4) + 0.0:g}" for c in p) + "]"
     script = settings.get("SearchlightScript", "")
     # Shooter Phase 11.1, lights shot out: a head's box (the model's, round its pivot) on the head (a searchlight's on its
@@ -2387,7 +2489,9 @@ def floodlight_entities(project_dir, model_files, settings):
       Translation: {v(head)}
       Rotation: [0, {round(yaw, 3) + 0.0:g}, 0]
       Scale: [1, 1, 1]
-""" + (collider((0.0, 0.0, 0.0), (0.32, 0.36, 0.32)) if breakable else "") + (f"""    Script:
+    Model:
+      File: {file("SearchlightYoke")}
+""" + (collider((0.0, 0.0, 0.0), (0.42, 0.4, 0.42)) if breakable else "") + (f"""    Script:
       Class: {script}
       Fields:
         Sweep: {{Float: {sweep[0]:g}}}
@@ -2405,7 +2509,7 @@ def floodlight_entities(project_dir, model_files, settings):
       Rotation: {v(rotation)}
       Scale: [1, 1, 1]
     Model:
-      File: {model(s["Enabled"])}
+      File: {file(("SearchlightHead" if sweep else "FloodlightHead") + ("" if s["Enabled"] else "Off"))}
 """ + (collider((0.0, 0.08, 0.0), (0.3, 0.34, 0.3)) + f"""    Script:
       Class: {breakable}
       Fields:
@@ -2415,7 +2519,7 @@ def floodlight_entities(project_dir, model_files, settings):
     Parent: {head_id}
     Tags: [Powered]
     Transform:
-      Translation: [0, {-FLOOD_LENS:g}, 0]
+      Translation: [0, {-(SEARCHLIGHT_LENS if sweep else FLOOD_LENS):g}, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -2487,7 +2591,7 @@ def power_entities(project_dir, model_files):
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: {file("FloodlightHeadOff")}
+      File: {file("SearchlightHeadOff" if sweep else "FloodlightHeadOff")}
       Visible: false
 """)
     floors = {}

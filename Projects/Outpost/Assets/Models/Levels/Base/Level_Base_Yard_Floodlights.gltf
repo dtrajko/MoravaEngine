@@ -20,10 +20,20 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Railing",
+			"name":"Greybox_LampHousing",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":0
+				},
+				"metallicFactor":0.20000000298023224,
+				"roughnessFactor":0.44999998807907104
+			}
+		},
+		{
+			"name":"Greybox_Railing",
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":1
 				},
 				"metallicFactor":0.30000001192092896,
 				"roughnessFactor":0.44999998807907104
@@ -42,6 +52,15 @@
 					},
 					"indices":3,
 					"material":0
+				},
+				{
+					"attributes":{
+						"POSITION":4,
+						"NORMAL":5,
+						"TEXCOORD_0":6
+					},
+					"indices":7,
+					"material":1
 				}
 			]
 		}
@@ -50,9 +69,18 @@
 		{
 			"sampler":0,
 			"source":0
+		},
+		{
+			"sampler":0,
+			"source":1
 		}
 	],
 	"images":[
+		{
+			"mimeType":"image/png",
+			"name":"Greybox_LampHousing",
+			"uri":"../Textures/Greybox_LampHousing.png"
+		},
 		{
 			"mimeType":"image/png",
 			"name":"Greybox_Railing",
@@ -62,6 +90,40 @@
 	"accessors":[
 		{
 			"bufferView":0,
+			"componentType":5126,
+			"count":96,
+			"max":[
+				66.91000366210938,
+				8.569999694824219,
+				48.90999984741211
+			],
+			"min":[
+				-66.91000366210938,
+				8.109999656677246,
+				-51.90999984741211
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":1,
+			"componentType":5126,
+			"count":96,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":2,
+			"componentType":5126,
+			"count":96,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":3,
+			"componentType":5123,
+			"count":144,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":4,
 			"componentType":5126,
 			"count":528,
 			"max":[
@@ -77,19 +139,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":1,
+			"bufferView":5,
 			"componentType":5126,
 			"count":528,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":2,
+			"bufferView":6,
 			"componentType":5126,
 			"count":528,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":3,
+			"bufferView":7,
 			"componentType":5123,
 			"count":792,
 			"type":"SCALAR"
@@ -98,26 +160,50 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":6336,
+			"byteLength":1152,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
+			"byteLength":1152,
+			"byteOffset":1152,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":768,
+			"byteOffset":2304,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":288,
+			"byteOffset":3072,
+			"target":34963
+		},
+		{
+			"buffer":0,
 			"byteLength":6336,
-			"byteOffset":6336,
+			"byteOffset":3360,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6336,
+			"byteOffset":9696,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":4224,
-			"byteOffset":12672,
+			"byteOffset":16032,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1584,
-			"byteOffset":16896,
+			"byteOffset":20256,
 			"target":34963
 		}
 	],
@@ -129,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":18480,
+			"byteLength":21840,
 			"uri":"Level_Base_Yard_Floodlights.bin"
 		}
 	]

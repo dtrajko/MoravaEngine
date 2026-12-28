@@ -99,6 +99,10 @@ bool ScenePass::Create(RHI::Format colorFormat, RHI::Format depthFormat)
 			desc.BindingLayouts = { m_GridLayout, Bindings::GetDrawLayout() };
 			desc.RenderState = PassHelpers::BlendedRenderState();
 			desc.RenderState.DepthStencilState.DepthWriteEnable = false;
+			// A little nearer than it is: a floor at height 0 lies in the grid's own plane, where rounding would decide which
+			// of the two is in front (lines with gaps, others on each graphics API)
+			desc.RenderState.RasterState.DepthBias = -4.0f;
+			desc.RenderState.RasterState.SlopeScaledDepthBias = -1.0f;
 			m_GridPipeline = PassHelpers::CreatePipeline(desc, m_Target, "Grid");
 		}
 	}

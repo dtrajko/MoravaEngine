@@ -34682,13 +34682,15 @@ Entities:
     Parent: 60000
     Tags: [Metal]
     Transform:
-      Translation: [-66.6, 8.35, -51.6]
+      Translation: [-66.6, 9.15, -51.6]
       Rotation: [0, -136.141, 0]
       Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_SearchlightYoke.gltf
     Collider:
       Shape: Box
       Offset: [0, 0, 0]
-      HalfExtents: [0.32, 0.36, 0.32]
+      HalfExtents: [0.42, 0.4, 0.42]
       Radius: 1
       HalfHeight: 0
       Friction: 0.5
@@ -34708,16 +34710,16 @@ Entities:
     Tags: [Powered]
     Transform:
       Translation: [0, 0, 0]
-      Rotation: [76.765, 0, 0]
+      Rotation: [75.548, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      File: Assets/Models/Levels/Base/Level_Base_SearchlightHeadOff.gltf
   - ID: 62732
     Name: Searchlight Tower_NW
     Parent: 62731
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, -0.4, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34733,13 +34735,15 @@ Entities:
     Parent: 60000
     Tags: [Metal]
     Transform:
-      Translation: [66.6, 8.35, 48.6]
+      Translation: [66.6, 9.15, 48.6]
       Rotation: [0, 50.057, 0]
       Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_SearchlightYoke.gltf
     Collider:
       Shape: Box
       Offset: [0, 0, 0]
-      HalfExtents: [0.32, 0.36, 0.32]
+      HalfExtents: [0.42, 0.4, 0.42]
       Radius: 1
       HalfHeight: 0
       Friction: 0.5
@@ -34759,16 +34763,16 @@ Entities:
     Tags: [Powered]
     Transform:
       Translation: [0, 0, 0]
-      Rotation: [75.413, 0, 0]
+      Rotation: [74.083, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      File: Assets/Models/Levels/Base/Level_Base_SearchlightHeadOff.gltf
   - ID: 62735
     Name: Searchlight Tower_SE
     Parent: 62734
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, -0.4, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34983,7 +34987,7 @@ Entities:
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      File: Assets/Models/Levels/Base/Level_Base_SearchlightHeadOff.gltf
       Visible: false
   - ID: 62813
     Name: Searchlight Tower_SE Head Off
@@ -34994,7 +34998,7 @@ Entities:
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      File: Assets/Models/Levels/Base/Level_Base_SearchlightHeadOff.gltf
       Visible: false
   - ID: 62814
     Name: Emergency Office F0
