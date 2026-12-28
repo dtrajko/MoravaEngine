@@ -236,12 +236,17 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w31-built">W3.1 geometry in GPU memory, fewer calls</a></li>
     <li class="sub2"><a href="#w32-built">W3.2 less CPU work a frame, cleanup</a></li>
     <li class="sub2"><a href="#w33-built">W3.3 a game build on WebGPU</a></li>
-    <li class="sub"><a href="#phase-g">G: one game, many devices (next)</a></li>
+    <li class="sub"><a href="#phase-g">G: one game, many devices (G2 after D)</a></li>
     <li class="sub2"><a href="#g-reflections-built">Reflections without ray tracing</a></li>
     <li class="sub2"><a href="#phase-g1">G1 choosing the GPU</a></li>
     <li class="sub2"><a href="#g1-built">G1 as built</a></li>
     <li class="sub2"><a href="#phase-g2">G2 living with less</a></li>
-    <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
+    <li class="sub"><a href="#phase-d">D: DirectX 12 (in work)</a></li>
+    <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
+    <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
+    <li class="sub2"><a href="#d11-built">D1.1 the shaders, as built</a></li>
+    <li class="sub2"><a href="#phase-d2">D2 everything Vulkan draws</a></li>
+    <li class="sub2"><a href="#phase-d3">D3 speed and games</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
     <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
@@ -265,7 +270,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><b>One interface, two backends now</b>: the RHI with a <b>Vulkan</b> backend (today's renderer, moved behind it)
       and a new <b>WebGPU</b> backend. The renderer's passes (shadows, G-buffer, lighting, GI, post, UI) talk only to the
       RHI: no <code>vk*</code> call, no <code>VkImage</code> outside the Vulkan backend.</li>
-    <li><b>DirectX 12 is a possible third backend later</b>: not built in this work, but every RHI decision is checked
+    <li><b>DirectX 12 is the third backend</b> (<a href="#phase-d">phase D</a>, begun 2026-12-28): every RHI decision is checked
       against it (each section below says how DX12 would map), so adding it later doesn't mean reworking the interface.
       Metal likewise stays possible.</li>
     <li><b>Vulkan first, with no visible change</b>: the Vulkan backend keeps everything it does now, ray tracing, the GI
@@ -407,7 +412,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p><b>Keep GLSL for now</b>: 107 shaders and 38 includes work and are tested. The pipeline grows one step per backend:</p>
   <pre><code>GLSL --shaderc--&gt; SPIR-V --------------------------&gt; Vulkan          (as now)
                   SPIR-V --Tint (or naga)----------&gt; WGSL  WebGPU    (new, cached like SPIR-V)
-                  SPIR-V --SPIRV-Cross-&gt; HLSL --DXC-&gt; DXIL DirectX 12 (later; or Slang, decided then)</code></pre>
+                  SPIR-V --SPIRV-Cross-&gt; HLSL --DXC-&gt; DXIL DirectX 12 (phase D, cached like SPIR-V)</code></pre>
   <p>What the GLSL sources need for WebGPU (each a small, mechanical change, made in phase R so both backends share them):</p>
   <ul>
     <li><b>Draw constants</b>: the 64 <code>push_constant</code> blocks become one macro (<code>DRAW_CONSTANTS { ... }</code>)
@@ -420,8 +425,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><b>WGSL's rules</b>: no 64-bit integers, storage textures only in some formats, uniform control flow for
       derivatives (texture sampling inside non-uniform branches): found shader by shader by the converter's errors.</li>
   </ul>
-  <p><b>Before DirectX 12</b>, choose between keeping GLSL (SPIR-V to HLSL by SPIRV-Cross, then DXC) and moving the sources
-  to Slang (one language that emits SPIR-V, DXIL, WGSL and Metal). Not needed for Vulkan and WebGPU.</p>
+  <p><b>For DirectX 12</b> the sources stay GLSL too: <a href="#d-shaders-decision">the decision</a> (2026-12-28), instead of
+    moving them to Slang (one language that emits SPIR-V, DXIL, WGSL and Metal).</p>
 </section>
 
 <section id="webgpu-lib">
@@ -1624,7 +1629,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
   </div>
 
-  <h3 id="phase-g">G: one game, many devices (next)</h3>
+  <h3 id="phase-g">G: one game, many devices (G2 after D)</h3>
   <p>Agreed 2026-12-25, from the <a href="#goal-devices">main goal</a>. A game should find the best GPU of the computer it is on, and still run
     where that GPU can do less.</p>
   <div class="box ok" id="g-reflections-built"><b>As built: reflections without ray tracing (branch ssr-close-scene) <a class="permalink" href="#g-reflections-built" aria-label="Permalink to this section">#</a></b>
@@ -1697,15 +1702,72 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
   </div>
 
-  <h3 id="phase-d">D: DirectX 12 (later, possible)</h3>
-  <div class="box" id="phase-d1"><b>D1 when it is wanted <a class="permalink" href="#phase-d1" aria-label="Permalink to this section">#</a></b>
+  <h3 id="phase-d">D: DirectX 12 (in work)</h3>
+  <p>Agreed 2026-12-28 (the user): a DirectX 12 backend of our own beside Vulkan, as soon as possible, through the RHI as it
+    is. Then G2, then Android. Its reasons: to learn how the two APIs differ, PIX, Windows on ARM, the driver quality on some
+    GPUs, and a second explicit API that proves the RHI. WebGPU on Direct3D 12 (Dawn) stays.</p>
+  <div class="box" id="d-shaders-decision"><b>The shader decision: GLSL stays <a class="permalink" href="#d-shaders-decision" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li>The shader decision first (SPIRV-Cross to HLSL, or Slang).</li>
-      <li>The backend: D3D12MA for memory, descriptor heaps (binding sets as table ranges, bindless as a heap range), root
-        signatures from the pipeline layouts, root constants for the draw constants, the barriers (enhanced barriers),
-        DXR 1.1 inline ray queries for RayQuery, PIX markers.</li>
-      <li>Its reasons (discussed 2026-12-17): Windows on ARM, driver quality on some GPUs, PIX, a second
-        explicit API proving the RHI. Xbox only with Microsoft's developer program.</li>
+      <li>GLSL to SPIR-V (shaderc, as now), to HLSL (SPIRV-Cross, in the repository already), to DXIL (DXC, shader model 6.5).</li>
+      <li>Tried 2026-12-28 with the 151 SPIR-V stages in the shaders' cache: 143 became DXIL as they are, the 8 others have two causes.</li>
+      <li>Three write a cube map, which HLSL can't: <code>STORAGE_CUBE</code> (<code>Include/StorageCube.glslh</code>) makes it an array of 2D textures, as for WebGPU.</li>
+      <li>Five trace rays and read the meshes' vertices by their addresses, which SPIRV-Cross can't write in HLSL: a bindless table of buffers instead. A small test shader with ray queries and such a table compiles.</li>
+      <li>So there is no reason to move the sources to Slang.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="d-differences"><b>DirectX 12 and Vulkan: the differences <a class="permalink" href="#d-differences" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li>What is expected before the work; each is checked, and new ones added, as the backend is built.</li>
+      <li><b>Bindings</b>: Vulkan has one number for each binding of a set; DirectX 12 four kinds of registers (t read, u read-write, b constants, s samplers) in spaces. A set becomes a space, its number stays.</li>
+      <li><b>Descriptors</b>: Vulkan allocates sets from pools; DirectX 12 has one large heap for resources and a small one for samplers (2,048), and a set is a range of each.</li>
+      <li><b>Layouts</b>: a pipeline layout is a root signature of at most 64 values of 4 bytes. The 128 bytes of draw constants take 32, a table 1.</li>
+      <li><b>Render passes</b>: render targets are set in the command list; there is no render pass object to be compatible with.</li>
+      <li><b>Instance and vertex numbers</b>: <code>gl_InstanceIndex</code> counts from the draw's first instance, <code>SV_InstanceID</code> from 0 (the same for the vertex number). Decals, particles, trails and others start above 0, so the backend has to give the shader the first one.</li>
+      <li><b>Up and down</b>: clip space points up, not down as Vulkan's.</li>
+      <li><b>The size of a dispatch</b>: HLSL has no <code>gl_NumWorkGroups</code>; the backend gives it to the shader that asks
+        (<code>LightCulling</code>, found by D1.1's check).</li>
+      <li><b>Memory rules</b>: constant buffers at multiples of 256 bytes, rows of a texture's upload too.</li>
+      <li><b>Waiting</b>: one fence with a rising number, where Vulkan has fences and semaphores.</li>
+      <li><b>Missing</b>: blits (mip maps by a compute pass) and lines wider than a pixel.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="phase-d1"><b>D1 the backend <a class="permalink" href="#phase-d1" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>D1.1 the shaders</b>: every shader of the renderer to DXIL, kept in the shaders' cache; <code>--d3d12-shaders</code> checks all of them. The build option <code>MORAVA_D3D12</code>.</li>
+      <li><b>D1.2 the device</b>: the GPU chosen by G1's function, buffers, textures, samplers, binding sets, pipelines, command lists, barriers, queries; the RHI's self-test passes with <code>--rhi d3d12</code>.</li>
+      <li><b>D1.3 the window</b>: the swapchain, ImGui, the renderer's resources; the editor and the player show a scene, without ray tracing.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="d11-built"><b>As built: D1.1 the shaders (branch d3d12-d1.1-shaders, 2026-12-28) <a class="permalink" href="#d11-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li>All 104 shaders of the renderer without ray queries (176 stages) become DXIL; the 5 with ray queries wait for D2.2, 6 are
+        for OpenGL only. The same GLSL files as for Vulkan and WebGPU; one include changed (<code>StorageCube.glslh</code>).</li>
+      <li><code>ShaderCompile::CompileDXIL</code> (the editor's part of the engine) and <code>RHIShader::GetDXIL</code>, which
+        keeps the result in the shaders' cache beside the SPIR-V and the WGSL.</li>
+      <li>Space 4, after the binding sets' 0 to 3, holds what the backend sets for each draw or dispatch: the first vertex and
+        instance (b0), the direction of y (b1), the draw constants (b2), the dispatch's thread groups (b3).</li>
+      <li>DXC is the Vulkan SDK's <code>dxcompiler.dll</code>, copied beside the editor. It signs the DXIL itself, and an unsigned
+        one is refused: Direct3D 12 wouldn't take it.</li>
+      <li><code>--d3d12-shaders</code> checks them all, on GitHub too (the job Windows MSVC WebGPU).</li>
+      <li>Not checked yet: whether each pair of vertex and fragment shader fits together. Direct3D 12 compares their inputs and
+        outputs when a pipeline is made: D1.2.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="phase-d2"><b>D2 everything Vulkan draws <a class="permalink" href="#phase-d2" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>D2.1</b>: every scene and debug view compared with Vulkan without ray tracing (<code>Tools/Testing/Compare-APIs.ps1</code>).</li>
+      <li><b>D2.2</b>: bindless textures, acceleration structures and ray queries (DXR 1.1); compared with Vulkan with ray tracing.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="phase-d3"><b>D3 speed and games <a class="permalink" href="#phase-d3" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>D3.1</b>: frame times beside Vulkan's and Dawn's Direct3D 12, pipelines kept between runs, PIX markers.</li>
+      <li><b>D3.2</b>: Build Game makes games for DirectX 12, a CI job, and the differences as a chapter of the book.</li>
     </ul>
   </div>
 

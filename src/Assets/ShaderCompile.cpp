@@ -1,7 +1,11 @@
 // Before the engine's headers (as in RHIShader.cpp): its ImageFormat would be ambiguous with the engine's
 #include <spirv_glsl.hpp>
+#if defined(GRAPHICS_API_D3D12)
+#include <spirv_hlsl.hpp>
+#endif
 
 #include "ShaderCompile.h"
+#include "ShaderCompileDXIL.h"
 
 #include "Platform/RHI/RHIShader.h"
 #include "RHI/Vulkan/VulkanTarget.h"
@@ -80,11 +84,14 @@ namespace ShaderCompile
 
 	void Install()
 	{
+		RHIShader::TextCompiler wgsl = nullptr, dxil = nullptr;
 #if defined(GRAPHICS_API_WEBGPU)
-		RHIShader::SetCompilers(&Compile, &CompileWGSL);
-#else
-		RHIShader::SetCompilers(&Compile, nullptr);
+		wgsl = &CompileWGSL;
 #endif
+#if defined(GRAPHICS_API_D3D12)
+		dxil = &CompileDXIL;
+#endif
+		RHIShader::SetCompilers(&Compile, wgsl, dxil);
 	}
 
 #if defined(GRAPHICS_API_WEBGPU)
@@ -180,21 +187,6 @@ namespace ShaderCompile
 		return true;
 	}
 
-	bool CompilesForVulkan(const std::string& path)
-	{
-		std::string source, error;
-		ShaderSource::ReadTextFile(path, source);
-		for (const auto& [stage, text] : ShaderSource::SplitStages(source))
-		{
-			std::vector<uint32_t> spirv;
-			if (!Compile(text, stage, path, spirv, error))
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
 	// Where a struct's members are, nested ones too: "Name offset stride; ..."
 	static void DescribeLayout(const spirv_cross::Compiler& compiler, const spirv_cross::SPIRType& type, std::string& text)
 	{
@@ -244,6 +236,79 @@ namespace ShaderCompile
 			}
 		}
 		return {};
+	}
+#endif
+
+#if defined(GRAPHICS_API_D3D12)
+	bool CompileDXIL(const std::string& stageSource, RHI::ShaderType stage, const std::string& path, std::string& dxil, std::string& error)
+	{
+		constexpr uint32_t DrawSpace = 4; // (after the binding sets' 0 to 3)
+		std::string source = stageSource;
+		shaderc::Compiler shaderCompiler;
+		shaderc::CompileOptions options;
+		options.SetTargetEnvironment(shaderc_target_env_vulkan, static_cast<shaderc_env_version>(MoravaVulkanVersion));
+		options.SetIncluder(std::make_unique<Includer>());
+		options.AddMacroDefinition("RHI_D3D12", "1");
+		if (stage == RHI::ShaderType::Vertex)
+		{
+			// The shader's main becomes a function (it may return early), as for WebGPU
+			options.AddMacroDefinition("main", "MoravaShaderMain");
+			source += "\n#undef main\nlayout (std140, set = 4, binding = 1) uniform MoravaClip { float u_MoravaClipY; };\n"
+				"void main()\n{\n\tMoravaShaderMain();\n\tgl_Position.y *= u_MoravaClipY;\n}\n";
+		}
+		const shaderc::SpvCompilationResult module = shaderCompiler.CompileGlslToSpv(source, GetShaderKind(stage), path.c_str(), options);
+		if (module.GetCompilationStatus() != shaderc_compilation_status_success)
+		{
+			error = module.GetErrorMessage();
+			return false;
+		}
+
+		std::string hlsl;
+		try // (SPIRV-Cross says with an exception what HLSL can't do)
+		{
+			spirv_cross::CompilerHLSL compiler(std::vector<uint32_t>(module.cbegin(), module.cend()));
+			spirv_cross::CompilerHLSL::Options hlslOptions;
+			hlslOptions.shader_model = 65;
+			hlslOptions.support_nonzero_base_vertex_base_instance = true;
+			compiler.set_hlsl_options(hlslOptions);
+			compiler.set_hlsl_aux_buffer_binding(spirv_cross::HLSL_AUX_BINDING_BASE_VERTEX_INSTANCE, 0, DrawSpace);
+			spirv_cross::HLSLResourceBinding drawConstants;
+			drawConstants.stage = compiler.get_execution_model();
+			drawConstants.desc_set = spirv_cross::ResourceBindingPushConstantDescriptorSet;
+			drawConstants.binding = spirv_cross::ResourceBindingPushConstantBinding;
+			drawConstants.cbv.register_space = DrawSpace;
+			drawConstants.cbv.register_binding = 2;
+			compiler.add_hlsl_resource_binding(drawConstants);
+			if (const spirv_cross::VariableID groups = compiler.remap_num_workgroups_builtin()) // (0: the shader doesn't ask)
+			{
+				compiler.set_decoration(groups, spv::DecorationDescriptorSet, DrawSpace);
+				compiler.set_decoration(groups, spv::DecorationBinding, 3);
+			}
+			hlsl = compiler.compile();
+		}
+		catch (const std::exception& exception)
+		{
+			error = std::string("no HLSL: ") + exception.what();
+			return false;
+		}
+		return CompileHLSL(hlsl, stage == RHI::ShaderType::Vertex ? "vs_6_5" : stage == RHI::ShaderType::Fragment ? "ps_6_5" : "cs_6_5", path, dxil, error);
+	}
+#endif
+
+#if defined(GRAPHICS_API_WEBGPU) || defined(GRAPHICS_API_D3D12)
+	bool CompilesForVulkan(const std::string& path)
+	{
+		std::string source, error;
+		ShaderSource::ReadTextFile(path, source);
+		for (const auto& [stage, text] : ShaderSource::SplitStages(source))
+		{
+			std::vector<uint32_t> spirv;
+			if (!Compile(text, stage, path, spirv, error))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 #endif
 }
