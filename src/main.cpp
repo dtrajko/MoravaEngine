@@ -54,6 +54,7 @@ int main(int argc, char** argv)
 	ShaderCompile::Install();
 
 	const ApplicationCommandLine options = ApplicationCommandLine::Parse(argc, argv);
+	RHI::SetAskedGpu(options.Gpu); // (the tests' too)
 	if (WebGPUTests::IsAsked(options))
 	{
 		return WebGPUTests::Run(options);
@@ -88,7 +89,6 @@ int main(int argc, char** argv)
 	{
 		return 1;
 	}
-	RHI::SetAskedGpu(options.Gpu);
 	if (options.NoVulkan)
 	{
 		VulkanSupport::PretendMissing();

@@ -8,6 +8,12 @@ if(NOT TARGET spirv-cross-hlsl)
 endif()
 list(APPEND MORAVA_EDITOR_ONLY_LIBRARIES spirv-cross-hlsl)
 
+# The backend (src/RHI/D3D12, in the core): Windows' own libraries, and AMD's allocator for the GPU's memory
+add_library(D3D12MemoryAllocator STATIC ${VENDOR_DIR}/D3D12MemoryAllocator/D3D12MemAlloc.cpp ${VENDOR_DIR}/D3D12MemoryAllocator/D3D12MemAlloc.h)
+target_include_directories(D3D12MemoryAllocator SYSTEM PUBLIC ${VENDOR_DIR}/D3D12MemoryAllocator)
+target_link_libraries(D3D12MemoryAllocator PUBLIC d3d12 dxgi)
+target_link_libraries(MoravaCore PUBLIC D3D12MemoryAllocator)
+
 # The Vulkan SDK's DXC: newer than the Windows SDK's, and it signs what it compiles without dxil.dll
 set(MORAVA_DXC_DLL "$ENV{VULKAN_SDK}/Bin/dxcompiler.dll")
 if(NOT EXISTS "${MORAVA_DXC_DLL}")

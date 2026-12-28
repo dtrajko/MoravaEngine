@@ -11,8 +11,8 @@
 
 /**
  * A shader file of the library (Resources/Shaders) for the RHI's passes, whichever graphics API is behind it
- * (docs/rendering/RHI_Plan.html, W1.3): each stage's binary as the device takes it, SPIR-V on Vulkan and WGSL on WebGPU, and
- * what the engine asks about its bindings (reflected from the SPIR-V on both: the shaders are the same files).
+ * (docs/rendering/RHI_Plan.html, W1.3): each stage's binary as the device takes it, SPIR-V on Vulkan, WGSL on WebGPU and DXIL on DirectX 12, and
+ * what the engine asks about its bindings (reflected from the SPIR-V on all of them: the shaders are the same files).
  */
 class RHIShader : public Shader
 {
@@ -112,9 +112,9 @@ private:
 	std::string m_Path;
 	std::string m_Name; // the file's, without its extension
 	StageWords m_SPIRV;
-	// WebGPU's, made when a stage is first asked for: not every shader of the library has WGSL yet
-	mutable std::map<RHI::ShaderType, std::string> m_WGSL;
-	mutable bool m_IsWGSLMade = false;
+	// WebGPU's WGSL or DirectX 12's DXIL, made when a stage is first asked for: not every shader of the library has it yet
+	mutable std::map<RHI::ShaderType, std::string> m_Compiled;
+	mutable bool m_IsCompiled = false;
 
 	std::map<uint32_t, BindingSetBindings> m_Sets;
 	std::map<uint32_t, RHI::BindingLayoutHandle> m_DeclaredLayouts; // of the sets that use one (kept alive)

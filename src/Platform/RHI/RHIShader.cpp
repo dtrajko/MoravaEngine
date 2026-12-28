@@ -76,8 +76,8 @@ void RHIShader::Reload(bool forceCompile)
 	}
 
 	m_SPIRV = std::move(stages);
-	m_WGSL.clear();
-	m_IsWGSLMade = false;
+	m_Compiled.clear();
+	m_IsCompiled = false;
 	m_Sets.clear();
 	m_DeclaredLayouts.clear();
 	m_Buffers.clear();
@@ -100,23 +100,24 @@ void RHIShader::Reload(bool forceCompile)
 ShaderBinary RHIShader::GetBinary(RHI::ShaderType stage) const
 {
 	const RHI::Device* device = RHI::GetDevice();
-	if (!device || device->GetGraphicsAPI() != RHI::GraphicsAPI::WEBGPU)
+	if (!device || device->GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN)
 	{
 		auto words = m_SPIRV.find(stage);
 		return words != m_SPIRV.end() ? ShaderBinary{ words->second.data(), words->second.size() * sizeof(uint32_t) } : ShaderBinary();
 	}
-	if (!m_IsWGSLMade)
+	if (!m_IsCompiled)
 	{
-		m_IsWGSLMade = true;
+		m_IsCompiled = true;
+		const bool isWebGPU = device->GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU;
 		std::string error;
-		if (!GetWGSL(m_Path, m_WGSL, error))
+		if (!(isWebGPU ? GetWGSL(m_Path, m_Compiled, error) : GetDXIL(m_Path, m_Compiled, error)))
 		{
-			m_WGSL.clear();
-			Log::GetLogger()->error("Shader '{0}' isn't available on WebGPU: {1}", m_Path, error);
+			m_Compiled.clear();
+			Log::GetLogger()->error("Shader '{0}' isn't available on {1}: {2}", m_Path, isWebGPU ? "WebGPU" : "DirectX 12", error);
 		}
 	}
-	auto text = m_WGSL.find(stage);
-	return text != m_WGSL.end() ? ShaderBinary{ text->second.data(), text->second.size() } : ShaderBinary();
+	auto stageText = m_Compiled.find(stage);
+	return stageText != m_Compiled.end() ? ShaderBinary{ stageText->second.data(), stageText->second.size() } : ShaderBinary();
 }
 
 void RHIShader::SetCompilers(SPIRVCompiler spirv, TextCompiler wgsl, TextCompiler dxil)
@@ -176,7 +177,7 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 
 // In a cached WGSL file's first line: another number when what the compiler makes of a shader changes, so older files are made again
 static const std::string s_WGSLVersion = "// WGSL 1\n";
-static const std::string s_DXILVersion = "// DXIL 1\n"; // (the DXIL follows it)
+static const std::string s_DXILVersion = "// DXIL 2\n"; // (the DXIL follows it)
 
 bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error)
 {

@@ -15,6 +15,34 @@ namespace RHI
 
 	const std::string& GetAskedGpu() { return s_AskedGpu; }
 
+	std::string GetGpuVendor(uint32_t vendorId)
+	{
+		switch (vendorId)
+		{
+		case 0x10DE: return "NVIDIA";
+		case 0x1002: case 0x1022: return "AMD";
+		case 0x8086: return "Intel";
+		case 0x106B: return "Apple";
+		case 0x13B5: return "ARM";
+		case 0x5143: return "Qualcomm";
+		default: return {};
+		}
+	}
+
+	std::string GetDriverVersion(const std::string& windowsNumber, const std::string& vendor)
+	{
+		// NVIDIA's own version is the number's last five digits (32.0.16.1088: 610.88)
+		unsigned int part[4] = {};
+		if (vendor == "NVIDIA" && std::sscanf(windowsNumber.c_str(), "%u.%u.%u.%u", &part[0], &part[1], &part[2], &part[3]) == 4)
+		{
+			const unsigned int number = (part[2] % 10) * 10000 + part[3];
+			char text[32];
+			std::snprintf(text, sizeof(text), "%u.%02u", number / 100, number % 100);
+			return std::string(text) + " (" + windowsNumber + ")";
+		}
+		return windowsNumber;
+	}
+
 	static const char* GetKindName(GpuKind kind)
 	{
 		switch (kind)

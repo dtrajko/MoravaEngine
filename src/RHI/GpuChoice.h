@@ -53,6 +53,11 @@ namespace RHI
 	void SetAskedGpu(const std::string& asked);
 	const std::string& GetAskedGpu();
 
+	// Its maker by the number the graphics APIs give: NVIDIA, AMD, Intel, Apple, ARM, Qualcomm (empty: another)
+	std::string GetGpuVendor(uint32_t vendorId);
+	// A driver's version from Windows' number of it: "610.88 (32.0.16.1088)" for NVIDIA, whose own version is in it; else the number
+	std::string GetDriverVersion(const std::string& windowsNumber, const std::string& vendor);
+
 	// "NVIDIA GeForce RTX 3070 Ti: a graphics card, 7.8 GB, Vulkan 1.3, ray tracing"
 	std::string DescribeGpu(const GpuDescription& gpu);
 	// The list with its numbers, and which one is used and why

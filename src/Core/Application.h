@@ -43,7 +43,9 @@ struct ApplicationCommandLine
 	std::string WebGPUTest;        // --webgpu-test vulkan|d3d12: the editor checks the RHI's WebGPU backend on this API and exits, without a window
 	std::string WebGPUShaders;     // --webgpu-shaders vulkan|d3d12: every shader made into WGSL and given to WebGPU on this API; exits, without a window
 	std::string WebGPUResources;   // --webgpu-resources vulkan|d3d12: the renderer's textures, buffers, framebuffers, shaders and materials on WebGPU; exits, without a window
-	bool D3D12Shaders = false;     // --d3d12-shaders: every shader made into DXIL, for DirectX 12; exits, without a window
+	bool D3D12Test = false;        // --d3d12-test: the editor checks the RHI's DirectX 12 backend and exits, without a window
+	bool D3D12Shaders = false;     // --d3d12-shaders: every shader made into DXIL and into a pipeline on DirectX 12; exits, without a window
+	bool D3D12Resources = false;   // --d3d12-resources: the renderer's textures, buffers, framebuffers, shaders and materials on DirectX 12; exits, without a window
 	std::string WebGPUWindow;      // --webgpu-window vulkan|d3d12: the engine's sky drawn into a window by WebGPU on this API (Escape or --exit-after closes it)
 	std::string BuildPackProject;  // --build-pack <file>: the editor builds this project's pack and exits, without a window
 	std::string PackOutputFolder;  // --pack-output <folder>: where --build-pack writes (default: the project's Build folder)
