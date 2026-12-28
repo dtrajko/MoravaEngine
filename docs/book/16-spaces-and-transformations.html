@@ -100,9 +100,12 @@ model then has a place in the world, that of its <b>entity</b> (an object of the
 <pre data-source="src/Scene/SceneData.cpp">return (model-&gt;IsSkinned() &amp;&amp; mesh-&gt;IsRigged) ? transform * model-&gt;GetRootTransform() : transform * mesh-&gt;Transform;</pre>
 <p>The entity's own matrix can have parents. A lamp on a truck moves with the truck, so the engine walks up from the lamp and multiplies each
 parent's matrix from the left:</p>
-<pre data-source="src/Scene/Scene.cpp">for (entt::entity current = Handle(id); current != entt::null; current = Handle(m_Registry.get&lt;HierarchyComponent&gt;(current).Parent))
+<pre data-source="src/Scene/Scene.cpp">current = Handle(hierarchies-&gt;get(current).Parent);
+if (current == entt::null)
 {
-	world = m_Registry.get&lt;TransformComponent&gt;(current).GetMatrix() * world;</pre>
+	return world;
+}
+world = transforms-&gt;get(current).GetMatrix() * world;</pre>
 <p>Our crate has no parent. Its mesh is raised by 0.5 inside the model, so that the model's origin is on the crate's bottom. Its entity is
 scaled by 2, turned by 90 degrees around the vertical axis (y) and moved to (4, 0, -3). Scaling comes first, then turning, then moving:</p>
 <pre>entity                 mesh                  model matrix

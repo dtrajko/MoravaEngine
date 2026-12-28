@@ -181,6 +181,12 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
+	if (AssetFiles::IsPackMounted() && RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::D3D12)
+	{
+		PlayerProduct::ShowFatalMessage("--rhi d3d12: a built game has no shaders for DirectX 12 yet. Run it without the option.");
+		return 1;
+	}
+
 	if (commandLine.ListGpus)
 	{
 		RHIContext::ListGpus();

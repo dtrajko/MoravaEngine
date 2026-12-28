@@ -62,18 +62,34 @@ namespace RHI::D3D12
 
 	D3D12Texture::~D3D12Texture()
 	{
-		D3D12Device* device = GetBackendDevice();
-		if (!device)
+		if (!GetBackendDevice())
 		{
 			m_Resource.Detach();
 			m_Allocation.Detach();
 			return;
 		}
-		DescriptorHeap& heap = GetFormatInfo(m_Desc.Format).HasDepth ? device->GetDepthTargets() : device->GetTargets();
+		ReleaseNative();
+	}
+
+	void D3D12Texture::ReleaseNative()
+	{
+		D3D12Device& device = *GetBackendDevice();
+		DescriptorHeap& heap = GetFormatInfo(m_Desc.Format).HasDepth ? device.GetDepthTargets() : device.GetTargets();
 		for (const auto& [key, index] : m_Targets)
 		{
 			heap.Free(index);
 		}
+		m_Targets.clear();
+		m_Resource = nullptr;
+		m_Allocation = nullptr;
+	}
+
+	void D3D12Texture::Adopt(const ComPtr<ID3D12Resource>& resource)
+	{
+		m_Resource = resource;
+		m_IsTarget = true;
+		SetName(m_Resource.Get(), m_Desc.DebugName);
+		States.assign(1, D3D12_RESOURCE_STATE_PRESENT);
 	}
 
 	TextureSubresourceRange D3D12Texture::Resolve(TextureSubresourceRange range) const
@@ -100,6 +116,8 @@ namespace RHI::D3D12
 		const bool typeless = texture.IsTypeless || (info.HasDepth ? texture.IsShaderResource : info.IsSRGB && texture.IsStorage);
 		desc.Format = typeless ? format.Resource : format.Target;
 		desc.SampleDesc.Count = std::max(texture.SampleCount, 1u);
+		// Said for depth with stencil: the allocator would first try the small alignment of small textures, which these can't have
+		desc.Alignment = info.HasStencil && desc.SampleDesc.Count == 1 ? D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT : 0;
 		return desc;
 	}
 

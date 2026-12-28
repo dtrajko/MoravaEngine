@@ -84,7 +84,7 @@ these parts is thin: most of its functions need only a few lines in each backend
 <p>The interface is seven header files with about 1,500 lines, a good part of them comments. The Vulkan backend has about 6,400
 lines, the WebGPU backend about 3,400. WebGPU's is smaller because that API manages memory and barriers itself and has no ray tracing.</p>
 <p>In C++ the interface is made of abstract classes: their functions are <code>virtual</code>, and each backend overrides them. The
-choice is made in one place, with the option <code>--rhi vulkan</code> or <code>--rhi webgpu</code>:</p>
+choice is made in one place, with the option <code>--rhi vulkan</code>, <code>--rhi webgpu</code> or <code>--rhi d3d12</code>:</p>
 <pre data-source="src/RHI/RHI.cpp">switch (desc.GraphicsAPI)
 {
 #if defined(GRAPHICS_API_VULKAN)
@@ -226,8 +226,7 @@ the finished shader for its API.</p>
   <tr><th>SetTextureState</th><td>pipeline barrier</td><td>nothing</td><td>resource barrier</td></tr>
   <tr><th>Shader</th><td>SPIR-V</td><td>WGSL</td><td>DXIL</td></tr>
 </table></div>
-<p class="meta">The columns for Vulkan and WebGPU are what the engine does. DirectX 12's is a plan; only its barriers and root constants were checked against Microsoft's documentation: there is no
-such backend yet.</p>
+<p class="meta">All three columns are what the engine does. The DirectX 12 backend is the youngest: it draws since December 28, 2026, still without ray tracing.</p>
 <p>Metal would fit as well, with its own mixture. It has a command that makes mip levels, <code>generateMipmaps(for:)</code>. It takes small
 data for a draw directly, with <code>setVertexBytes</code>. And it can track the use of a resource itself, if the resource was made with
 that option. None of this is tested here; on macOS the engine's Vulkan backend runs on MoltenVK, which translates Vulkan to Metal.</p>

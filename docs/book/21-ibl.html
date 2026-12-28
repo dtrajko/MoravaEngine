@@ -194,7 +194,7 @@ shadows. In <code>rooitou_park_4k.hdr</code>, says the comment in <code>Lights.h
 </table></div>
 <p class="meta">Vulkan and WebGPU are tested with this engine's renderer; the DirectX 12 row is from its documentation.</p>
 <p>The six faces of a cube map <i>are</i> six images in a row, so the same texture can be seen either way. One macro hides the difference from our shaders:</p>
-<pre data-source="Resources/Shaders/Include/StorageCube.glslh">#ifdef RHI_WEBGPU
+<pre data-source="Resources/Shaders/Include/StorageCube.glslh">#if defined(RHI_WEBGPU) || defined(RHI_D3D12)
 #define STORAGE_CUBE image2DArray
 #else
 #define STORAGE_CUBE imageCube

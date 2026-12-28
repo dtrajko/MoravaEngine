@@ -136,7 +136,7 @@ translates Vulkan to Metal. The right half is optional and runs on Windows so fa
 {
 	VULKAN,
 	WEBGPU,
-	D3D12, // (later: docs/rendering/RHI_Plan.html, phase D)
+	D3D12, // (in work: docs/rendering/RHI_Plan.html, phase D)
 };</pre>
 <p>With a build that contains WebGPU, <code>--rhi webgpu --webgpu-api d3d12</code> starts the same editor on Direct3D 12, and <code>--rhi vulkan</code>
 on Vulkan.</p>
@@ -181,7 +181,7 @@ Vulkan's validation off (from the engine's RHI plan, step W1.4):</p>
 <p>The time is lost on the CPU, not on the GPU. This is the subject of this chapter in one table: checks and tracking for every command
 cost CPU time, more of it in the scene with more to draw. In return, a mistake gives a readable message instead of a crash.</p>
 <p>The table compares WebGPU's library with Vulkan used directly. It says nothing about Direct3D 12 against Vulkan. How fast the engine would be
-on Direct3D 12 without the layer, nobody knows until that backend exists.</p>
+on Direct3D 12 without the layer is a question for later: that backend draws since December 28, 2026, and is still being built.</p>
 </section>
 
 <section>
@@ -191,7 +191,7 @@ on Direct3D 12 without the layer, nobody knows until that backend exists.</p>
   <tr><th>OpenGL</th><td>the current context</td><td>the driver decides when</td><td>GLSL</td><td>old scenes only</td></tr>
   <tr><th>Direct3D 11</th><td>the immediate context</td><td>the driver decides when</td><td>HLSL</td><td>old scenes only</td></tr>
   <tr><th>Vulkan</th><td>command buffer</td><td><code>vkQueueSubmit</code></td><td>SPIR-V, compiled from GLSL and others</td><td>main backend</td></tr>
-  <tr><th>Direct3D 12</th><td>command list</td><td><code>ExecuteCommandLists</code></td><td>HLSL</td><td>only through WebGPU</td></tr>
+  <tr><th>Direct3D 12</th><td>command list</td><td><code>ExecuteCommandLists</code></td><td>HLSL</td><td>third backend, in work; also through WebGPU</td></tr>
   <tr><th>Metal</th><td>command buffer, through encoders</td><td><code>commit</code></td><td>Metal Shading Language</td><td>only through MoltenVK</td></tr>
   <tr><th>WebGPU</th><td>command encoder</td><td><code>queue.submit</code></td><td>WGSL</td><td>second backend</td></tr>
 </table></div>

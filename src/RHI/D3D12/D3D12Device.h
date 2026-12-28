@@ -2,6 +2,7 @@
 
 #include "RHI/D3D12/D3D12Pipeline.h"
 #include "RHI/D3D12/D3D12Resources.h"
+#include "RHI/D3D12/D3D12Swapchain.h"
 #include "RHI/D3D12/D3D12RHI.h"
 
 #include <deque>
@@ -52,7 +53,7 @@ namespace RHI::D3D12
 		const RHI::Limits& GetLimits() const override { return m_Limits; }
 		FormatSupport QueryFormatSupport(Format format) const override { return m_FormatSupport[(size_t)format < m_FormatSupport.size() ? (size_t)format : 0]; }
 		NativeObject GetNativeObject(ObjectType) override { return NativeObject(); }
-		Swapchain* GetSwapchain() override { return nullptr; }
+		Swapchain* GetSwapchain() override { return m_Swapchain.get(); }
 
 		uint32_t GetFramesInFlight() const override { return m_FramesInFlight; }
 		uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % m_FramesInFlight); }
@@ -100,6 +101,7 @@ namespace RHI::D3D12
 
 		// ---- For the backend's own files
 		ID3D12Device5* GetDevice() const { return m_Device.Get(); }
+		ID3D12CommandQueue* GetQueue() const { return m_Queue.Get(); }
 		D3D12MA::Allocator* GetAllocator() const { return m_Allocator.Get(); }
 		DescriptorHeap& GetShaderHeap() { return m_ShaderHeap; }     // what shaders see: every binding set's resources
 		DescriptorHeap& GetViewHeap() { return m_ViewHeap; }         // (the views a clear needs a second time, outside the shaders' heap)
@@ -117,13 +119,20 @@ namespace RHI::D3D12
 
 		uint64_t GetCompletedSubmission();
 		void WaitForSubmission(uint64_t submission);
+		// A present counts as a submission: waiting for the GPU waits for it too (the back buffers can go then)
+		void SignalPresent();
+		// False: failed (logged, once if the device is lost)
+		bool CheckResult(HRESULT result, const char* what);
 
 		// The pipeline that makes a mip level of a texture of this format, and its root signature: one table with the level before it
 		ID3D12PipelineState* GetMipPipeline(DXGI_FORMAT target);
 		ID3D12RootSignature* GetMipRootSignature() const { return m_MipRootSignature.Get(); }
+		// A newer Windows wants a render pass to say that it only reads its depth; an older one doesn't know the flags
+		bool HasReadOnlyPassFlags() const { return m_HasReadOnlyPassFlags; }
 		enum class IndirectKind { Draw, DrawIndexed, Dispatch };
 		ID3D12CommandSignature* GetIndirectSignature(IndirectKind kind);
 
+		bool HasDebugLayer() const { return m_Messages != nullptr; }
 		// The debug layer's messages so far, logged
 		void PollMessages();
 		uint64_t GetErrorCount() { PollMessages(); return m_Errors; }
@@ -132,7 +141,6 @@ namespace RHI::D3D12
 		bool CreateNative(IDXGIAdapter1* adapter, bool validation);
 		void FillFormatSupport();
 		void Retire();
-		bool CheckResult(HRESULT result, const char* what);
 
 		struct Submission
 		{
@@ -150,6 +158,7 @@ namespace RHI::D3D12
 		RootLayouts m_RootLayouts;
 		QueryPool m_Timers, m_Statistics;
 		uint64_t m_TimestampFrequency = 1;
+		std::unique_ptr<D3D12Swapchain> m_Swapchain; // null without a window
 
 		DeviceInfo m_Info;
 		RHI::Limits m_Limits;
@@ -158,6 +167,7 @@ namespace RHI::D3D12
 		uint64_t m_FrameNumber = 0;
 		uint64_t m_SlotSubmissions[MaxFramesInFlight] = {};
 		bool m_IsLost = false;
+		bool m_HasReadOnlyPassFlags = false;
 
 		std::recursive_mutex m_SubmitMutex;
 		uint64_t m_LastSubmission = 0;

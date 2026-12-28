@@ -14,8 +14,8 @@
  *
  * States: DirectX 12 has to be told the state a texture is in, exactly, and has nothing for the RHI's "Unknown" (its contents
  * don't matter). So a texture knows the state each of its subresources is in after the last command list executed; a command
- * list notes the state it first needs one in, and the device puts the barriers between the two before the list
- * (D3D12Device::Execute). Buffers need none of that: each is in COMMON again after every execution.
+ * list notes the state it first needs one in (KeepInitialState: that one), and the device puts the barriers between the two
+ * before the list (D3D12Device::Execute). Buffers need none of that: each is in COMMON again after every execution.
  */
 namespace RHI::D3D12
 {
@@ -53,6 +53,10 @@ namespace RHI::D3D12
 		explicit D3D12Texture(const TextureDesc& desc) : m_Desc(desc) {}
 		~D3D12Texture() override;
 		bool Create(D3D12Device& device);
+		// A back buffer: DXGI's resource, in the state a present leaves it in. ReleaseNative gives it back, whoever still holds the
+		// texture (the swapchain changes size only then; the GPU is done with it)
+		void Adopt(const ComPtr<ID3D12Resource>& resource);
+		void ReleaseNative();
 
 		const TextureDesc& GetDesc() const override { return m_Desc; }
 		ID3D12Resource* Get() const { return m_Resource.Get(); }
