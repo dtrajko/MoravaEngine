@@ -4,13 +4,23 @@
 #include "Core/Log.h"
 #include "Mono/GameInvoker/CsBind.h"
 
+#include <filesystem>
+
+
+static const std::string s_MonoFolder = "C:/Program Files/Mono";
 
 CsGame::CsGame()
 {
     /**** BEGIN Mono ****/
 
-    // Current directory as mono dir
-    mono_set_dirs("C:/Program Files/Mono/lib", "C:/Program Files/Mono/etc");
+    // Without its class library mono ends the whole program (mono_jit_init): on a computer without mono there is no demo
+    std::error_code error;
+    if (!std::filesystem::exists(s_MonoFolder + "/lib/mono/4.5/mscorlib.dll", error))
+    {
+        Log::GetLogger()->info("Mono isn't installed in '{0}': the old C# demo is left out (the games' scripts run on .NET)", s_MonoFolder);
+        return;
+    }
+    mono_set_dirs((s_MonoFolder + "/lib").c_str(), (s_MonoFolder + "/etc").c_str());
 
     // Create Mono domain
     m_ptrMonoDomain = mono_jit_init("MoravaEngine");

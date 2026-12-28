@@ -1810,7 +1810,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Found by the debug layer</b>: a pass that only reads its depth has to say so (a flag newer versions of Windows know), and small depth textures with stencil can't have the
         small placement the memory allocator tries first.</li>
       <li><b>A constructor in the header</b> put the swapchain's virtual table into two object files, and Visual Studio's incremental linker refused them (LNK1163).</li>
-      <li><b>CI</b>: the job "Windows MSVC DirectX 12" also opens the editor's window with a scene on the software renderer.</li>
+      <li><b>CI</b>: the job "Windows MSVC DirectX 12" also opens the editor's window with a scene on the software renderer. Its first run found that the editor ended at once on
+        a Windows computer without Mono, whose old C# demo it starts: now the demo is left out there.</li>
       <li><b>For D2.1</b>: a strip of dirt beside Racing's track is fainter in one of the two pictures.</li>
       <li><b>Speed, a first look</b> (BaseNight in the player, RelWithDebInfo, no ray tracing, RTX 3070 Ti, 2560 x 1369): 209 fps, Vulkan 244. The GPU needs the same time
         (3.6 and 3.5 ms); recording the 3D passes takes 2.35 ms of the processor's time, on Vulkan 1.5. That is D3.1's work.</li>
