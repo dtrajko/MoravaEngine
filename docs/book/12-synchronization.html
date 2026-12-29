@@ -263,7 +263,7 @@ in front of C also waits for B.</p>
 An event works only within one queue. Our engine doesn't use events. It would first have to be measured that a barrier really waits for something it needn't.</p>
 
 <h3 id="in-shader">Inside one shader</h3>
-<p>A compute shader's threads run in groups (chapter 25). The threads of a group can share a little memory, and so they can get in each other's way too. The engine's old OpenGL renderer sorts the lamps by screen tile. It looks for the nearest and the farthest
+<p>A compute shader's threads run in groups (chapter 26). The threads of a group can share a little memory, and so they can get in each other's way too. The engine's old OpenGL renderer sorts the lamps by screen tile. It looks for the nearest and the farthest
 depth of a tile, with one thread for each pixel:</p>
 <pre data-source="Resources/Shaders/LightCulling.glsl">atomicMin(minDepthInt, depthInt);
 atomicMax(maxDepthInt, depthInt);

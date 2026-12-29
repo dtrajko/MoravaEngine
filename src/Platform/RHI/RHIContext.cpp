@@ -14,6 +14,9 @@
 #if defined(GRAPHICS_API_WEBGPU)
 #include "RHI/WebGPU/WebGPURHI.h"
 #endif
+#if defined(GRAPHICS_API_D3D12)
+#include "RHI/D3D12/D3D12RHI.h"
+#endif
 
 #include <algorithm>
 #include <cstdlib>
@@ -24,6 +27,12 @@ static void (*s_NoDeviceHandler)() = nullptr;
 
 bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 {
+#if defined(GRAPHICS_API_D3D12)
+	if (commandLine.NoD3D12)
+	{
+		RHI::D3D12::PretendMissing();
+	}
+#endif
 	if (commandLine.GraphicsAPI.empty() || commandLine.GraphicsAPI == "vulkan")
 	{
 		s_GraphicsAPI = RHI::GraphicsAPI::VULKAN;

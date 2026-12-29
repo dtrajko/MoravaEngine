@@ -233,7 +233,8 @@ the finished shader for its API.</p>
   <tr><th>SetTextureState</th><td>pipeline barrier</td><td>nothing</td><td>resource barrier</td></tr>
   <tr><th>Shader</th><td>SPIR-V</td><td>WGSL</td><td>DXIL</td></tr>
 </table></div>
-<p class="meta">All three columns are what the engine does. The DirectX 12 backend is the youngest: it draws since December 28, 2026, and traces rays since December 29.</p>
+<p class="meta">All three columns are what the engine does. The DirectX 12 backend is the youngest: it draws since December 28, 2026, and traces rays since December 29.
+<a href="16-directx12-and-vulkan.html">Chapter 16</a> tells what it had to do differently.</p>
 <p>Metal would fit as well, with its own mixture. It has a command that makes mip levels, <code>generateMipmaps(for:)</code>. It takes small
 data for a draw directly, with <code>setVertexBytes</code>. And it can track the use of a resource itself, if the resource was made with
 that option. None of this is tested here; on macOS the engine's Vulkan backend runs on MoltenVK, which translates Vulkan to Metal.</p>

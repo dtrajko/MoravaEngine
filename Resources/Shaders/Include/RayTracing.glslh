@@ -31,9 +31,17 @@ const uint RayMaskGlass = 0x02u;         // glass meshes (the glass pass)
 const uint RayMaskOpaqueSkinned = 0x04u; // the meshes of skinned models (all drawn as opaque)
 const uint RayMaskGlassShadow = 0x08u;   // glass whose material casts a full shadow (also in RayMaskGlass)
 const uint RayMaskGlassTinted = 0x10u;   // glass whose shadow has its color (also in RayMaskGlass): Include/ShadeSurfaceRayTraced.glslh
-const uint RayMaskOpaque = RayMaskOpaqueStatic | RayMaskOpaqueSkinned; // what the opaque passes draw
+// Opaque meshes, still or skinned, of models hidden in the main view (the first-person player's own body), in this group only.
+// The main view's own effects leave them out where the ray stands for the picture itself: its occlusion, a ray from the camera
+const uint RayMaskHiddenInMainView = 0x20u;
+const uint RayMaskOpaqueInMainView = RayMaskOpaqueStatic | RayMaskOpaqueSkinned; // what the main view's opaque passes draw
+const uint RayMaskOpaque = RayMaskOpaqueInMainView | RayMaskHiddenInMainView;    // what the opaque passes of all views draw
 const uint RayMaskShadowCasters = RayMaskOpaque | RayMaskGlassShadow;  // what the shadow maps' depth holds
 const uint RayMaskAll = 0xFFu;
+const uint RayMaskAllInMainView = RayMaskAll & ~RayMaskHiddenInMainView;
+
+// RayTracingInstance.Flags. Must match RayTracing
+const uint RayInstanceHiddenInMainView = 0x01u; // of a model hidden in the main view
 
 // A vertex as the acceleration structures and the hits read it: the static mesh vertex (Vertex, 56 bytes, no
 // padding: the scalar layout). A skinned model's vertices are in this form too, already moved by its bones
@@ -157,6 +165,20 @@ RayHit TraceRay(vec3 origin, vec3 direction, float tMin, float tMax, uint mask)
 		hit.Primitive = rayQueryGetIntersectionPrimitiveIndexEXT(query, true);
 		hit.Barycentrics = rayQueryGetIntersectionBarycentricsEXT(query, true);
 		hit.ObjectToWorld = rayQueryGetIntersectionObjectToWorldEXT(query, true);
+	}
+	return hit;
+}
+
+// TraceRay for a ray that leaves a surface the main view shows. Such a surface can be inside a model that is hidden there: the
+// first-person player's body reaches into a door the player stands at. The ray would meet that body from the inside and find
+// darkness where the picture shows an open door: it is traced again without the hidden models. From outside they are hit as
+// any other (a mirror shows the player).
+RayHit TraceRayFromMainView(vec3 origin, vec3 direction, float tMin, float tMax, uint mask)
+{
+	RayHit hit = TraceRay(origin, direction, tMin, tMax, mask);
+	if (hit.Hit && !hit.FrontFace && (u_RayTracingInstances[hit.Instance].Flags & RayInstanceHiddenInMainView) != 0u)
+	{
+		hit = TraceRay(origin, direction, tMin, tMax, mask & ~RayMaskHiddenInMainView);
 	}
 	return hit;
 }

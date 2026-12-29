@@ -433,6 +433,17 @@ jobs:
             if (-not (Select-String -Path window.log -SimpleMatch $line)) { Write-Error "The log has no '$line'"; exit 1 }
           }
 
+      # A game for DirectX 12 (D3.2): every shader in its pack must have its DXIL
+      - name: Build a game for DirectX 12
+        if: matrix.name == 'MSVC DirectX 12'
+        shell: pwsh
+        run: |
+          $project = 'Projects\Sample\Sample.mproject'
+          (Get-Content $project) -replace '^(\s*)DefaultQuality:.*$', "`$0`n`$1GraphicsAPI: d3d12" | Set-Content $project
+          build\MoravaEngine.exe --build-game $project --build-output "$env:RUNNER_TEMP\Coin Collector" | Tee-Object game.log
+          if ($LASTEXITCODE -ne 0) { Write-Error "Build Game failed"; exit 1 }
+          if (-not (Select-String -Path game.log -Pattern 'shaders for DirectX 12 too; without: none')) { Write-Error "Not every shader is there for DirectX 12"; exit 1 }
+
       # Build Game (Phase 11) on Windows: no GPU to run it on here, but the folder is made, with the icon and the version in the
       # executable (the Linux and macOS jobs run theirs)
       - name: Build the game

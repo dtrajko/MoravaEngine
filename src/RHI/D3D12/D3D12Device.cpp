@@ -143,8 +143,19 @@ namespace RHI::D3D12
 		return *s_Kept;
 	}
 
+	static bool s_PretendMissing = false;
+
+	void PretendMissing()
+	{
+		s_PretendMissing = true;
+	}
+
 	std::vector<GpuDescription> ListGpus()
 	{
+		if (s_PretendMissing)
+		{
+			return {};
+		}
 		if (s_Device)
 		{
 			return LookForGpus().Descriptions; // (its device is made already: nothing to keep them for)

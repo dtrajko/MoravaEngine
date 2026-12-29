@@ -211,13 +211,17 @@ vec3 TracePath(vec3 origin, vec3 direction, inout uint random)
 	float brightest = u_Path.Params.y;
 	int bounce = 0;            // the times the path was scattered by an opaque surface
 	int passes = 0;            // the glass surfaces it met
+	bool fromCamera = true;    // not scattered or mirrored yet
 	bool afterDiffuse = false; // it was scattered as matte light at least once
 	float width = 0.0;         // how wide the path is where it is now (world units), for the maps' level
 	float spread = u_Path.Params.w; // how fast it widens (an angle): a pixel's, more after every scattering
 
 	while (true)
 	{
-		RayHit hit = TraceRay(origin, direction, 0.0, MissDistance, RayMaskAll);
+		// From the camera, also through glass: what the main view shows (not the first-person player's own body around the
+		// camera). Matte light isn't held back by that body either, as in the main view's occlusion; a mirror shows it
+		RayHit hit = fromCamera || afterDiffuse ? TraceRay(origin, direction, 0.0, MissDistance, RayMaskAllInMainView) :
+			TraceRayFromMainView(origin, direction, 0.0, MissDistance, RayMaskAll);
 		if (!hit.Hit)
 		{
 			// The environment. Seen directly (or through glass): as the skybox shows it. By a matte bounce: a blurred
@@ -384,6 +388,7 @@ vec3 TracePath(vec3 origin, vec3 direction, inout uint random)
 		}
 		origin = RayOriginOffSurface(P, leaveNormal);
 		direction = next;
+		fromCamera = fromCamera && through;
 		if (dot(throughput, throughput) <= 0.0)
 		{
 			break;

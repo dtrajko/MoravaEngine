@@ -185,7 +185,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
   (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
-  D3.1, speed, built 2026-12-29 on branch <code>d3d12-d3.1-speed</code> (<a href="#d31-built">as built</a>). Next D3.2, then <a href="#phase-g2">G2</a>.
+  D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, built 2026-12-29 on branch <code>d3d12-d3.2-build-game</code>
+  (<a href="#d32-built">as built</a>): D is complete. Next <a href="#phase-g2">G2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -254,6 +255,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#d22-built">D2.2 ray tracing, as built</a></li>
     <li class="sub2"><a href="#phase-d3">D3 speed and games</a></li>
     <li class="sub2"><a href="#d31-built">D3.1 speed, as built</a></li>
+    <li class="sub2"><a href="#d32-built">D3.2 games, as built</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
     <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
@@ -1725,7 +1727,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
   <div class="box" id="d-differences"><b>DirectX 12 and Vulkan: the differences <a class="permalink" href="#d-differences" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li>What was expected before the work, corrected and completed as the backend is built (last: D2.2).</li>
+      <li>What was expected before the work, corrected and completed as the backend is built (last: D2.2). The book's
+        <a href="../book/16-directx12-and-vulkan.html">chapter 16</a> explains them with examples.</li>
       <li><b>Bindings</b>: Vulkan has one number for each binding of a set; DirectX 12 four kinds of registers (t read, u read-write, b constants, s samplers) in spaces. A set becomes a space, its number stays.</li>
       <li><b>Descriptors</b>: Vulkan allocates sets from pools; DirectX 12 has one large heap for resources and a small one for samplers (2,048), and a set is a range of each.</li>
       <li><b>Layouts</b>: a pipeline layout is a root signature of at most 64 values of 4 bytes. The 128 bytes of draw constants take 32, a table 1.</li>
@@ -1808,8 +1811,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
   <div class="box" id="d13-built"><b>As built: D1.3 the window (branch d3d12-d1.3-window, 2026-12-28) <a class="permalink" href="#d13-built" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li><b><code>--rhi d3d12</code></b>: the editor and the player draw on DirectX 12, without ray tracing (D2.2). A built game doesn't yet: its pack has no
-        DXIL (D3.2), and it says so.</li>
+      <li><b><code>--rhi d3d12</code></b>: the editor and the player draw on DirectX 12, without ray tracing (D2.2). A built game does since
+        <a href="#d32-built">D3.2</a>.</li>
       <li><b><code>D3D12Swapchain</code></b>: three back buffers, flip model; VSync, mailbox (no waiting, no tearing) and immediate.</li>
       <li><b>ImGui</b> is drawn by the RHI's own renderer, as on WebGPU. So a panel can't leave the main window, which it can on Vulkan.</li>
       <li><b>Compared with Vulkan without ray tracing</b> (<code>Compare-APIs.ps1 -Rhi d3d12</code>, mean difference of 255): Outpost's BaseNight 0.06, the GI cube 0.28,
@@ -1914,6 +1917,23 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         four without ray tracing; VSync switched every 40 frames under the debug layer.</li>
       <li><b>Corrected</b>: since D2.2 <code>Compare-APIs.ps1</code> gave Vulkan one unknown word instead of <code>--no-ray-tracing --clean-view</code> when it compared without ray tracing.</li>
       <li><b>Not checked yet</b>: the pass names in a PIX capture (the command lists carry them; PIX isn't installed here); AMD's and Intel's GPUs.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="d32-built"><b>As built: D3.2 games for DirectX 12 (branch d3d12-d3.2-build-game, 2026-12-29) <a class="permalink" href="#d32-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The setting</b>: "DirectX 12" in Build Game's Graphics API list, <code>GraphicsAPI: d3d12</code> in the project. Build Game needs an editor with DirectX 12 and a Windows
+        player with it, and says so before it builds anything.</li>
+      <li><b>In the pack</b>: the DXIL of each shader as a second block beside its SPIR-V, in the place where a WebGPU game has the WGSL. The game never compiles one. Racing's and Outpost's test copies:
+        109 of 109 shaders, no Dawn and no compiler in the folder.</li>
+      <li><b>Without a GPU for DirectX 12</b> the game goes on with Vulkan, by itself. <code>--no-d3d12</code> pretends that there is none, to test it. <code>--rhi vulkan</code> works in such
+        a game too; an API it wasn't built for gives a message box that names the right setting.</li>
+      <li><b>Checked</b>: Racing's circuit and Outpost's base at Ultra, with ray tracing, the same view on both APIs from the same game; a game for WebGPU still builds and runs. CI builds the sample for DirectX 12
+        and fails if one shader has no DXIL.</li>
+      <li><b>The first start is slower</b>: the driver compiles every pipeline once, 5 s for Racing (Vulkan's first start of Outpost: 8 s). The second takes 2 s.</li>
+      <li><b>In the same branch</b>: a door at close range showed the outline of the player's own hidden body, in black, on Vulkan and DirectX 12 with ray tracing. Models hidden in the main view are now left out of
+        the rays that begin at what the main view shows (<a href="SSAO_GI_RayTracing_Guide.html">the ray tracing guide</a>). The F3 overlay shows the quality level.</li>
+      <li><b>Not checked yet</b>: AMD's and Intel's GPUs.</li>
     </ul>
   </div>
 

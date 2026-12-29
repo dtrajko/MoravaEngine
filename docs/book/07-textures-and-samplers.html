@@ -139,7 +139,7 @@ the light is written as 188. Averaging the bytes makes distant surfaces too dark
 <pre data-source="src/Assets/TextureCook.cpp">// Averaging happens in linear light for color: black and white make about 188, not 128. For data they make 128
 const uint8_t checker[16] = { 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255 };</pre>
 <p>Vulkan's blit does this by itself when the format is sRGB: it converts to linear, filters, and converts back.</p>
-<p>Normal maps (chapter 19) need something else again. Their texels are directions, vectors of length 1. The average of two different directions is
+<p>Normal maps (chapter 20) need something else again. Their texels are directions, vectors of length 1. The average of two different directions is
 shorter than 1, so the engine stretches it back when it makes the mip chain of a cooked map:</p>
 <pre data-source="src/Assets/TextureCook.cpp">if (kind == MapKind::Normal)
 {
@@ -150,7 +150,7 @@ shorter than 1, so the engine stretches it back when it makes the mip chain of a
 <p>PNG and JPEG are small on the disk, but the GPU can't read them: to find one texel, it would have to unpack everything before it. <b>Block compression</b>
 is made for reading at any place. The image is cut into blocks of 4 × 4 texels, and every block takes the same number of bytes. The GPU computes where a
 block is, reads it, and unpacks it while sampling. The texture stays compressed in memory all the time.</p>
-<p>The engine <b>cooks</b> material maps (chapter 31): the first time an image is used, a background thread compresses it and keeps the result, and the next
+<p>The engine <b>cooks</b> material maps (chapter 32): the first time an image is used, a background thread compresses it and keeps the result, and the next
 load takes that file. There are three uses and three formats:</p>
 <pre data-source="src/Assets/TextureCook.cpp">texture.Format = kind == MapKind::Normal ? BlockFormat::BC5 : kind == MapKind::Color ? BlockFormat::BC7_SRGB : BlockFormat::BC7;</pre>
 <div class="table"><table>
@@ -179,7 +179,7 @@ desc.AddressU = desc.AddressV = desc.AddressW = RHI::SamplerAddressMode::Wrap;
 desc.DebugName = "s_LinearRepeat";
 s_Samplers[0] = device-&gt;CreateSampler(desc);</pre>
 <p><code>MaxLod</code> is the last mip level the sampler may use (LOD: <i>level of detail</i>). No texture has 1000 levels, so it means all of them.</p>
-<p>The fourth sampler is special. A shadow map stores the distance from the light to the nearest surface (chapter 22). This sampler doesn't
+<p>The fourth sampler is special. A shadow map stores the distance from the light to the nearest surface (chapter 23). This sampler doesn't
 return the distance. It compares it with a number the shader passes, and returns 1 for lit and 0 for shadow. With linear filtering it compares
 four texels first and then mixes the four answers, which gives a soft edge. Mixing the distances first would give an edge just as hard as before,
 in another place.</p>
@@ -201,7 +201,7 @@ level. No sampler is involved. This macro reads the depth of the scene that way:
 <p>What the sampler did before, turning u and v into a texel and staying inside the image, is now visible in the code.</p>
 
 <h3 id="ray-level">A ray has no neighbors</h3>
-<p>The GPU finds the mip level by comparing neighboring pixels. That works in a fragment shader. A compute shader that follows a ray (chapter 28) has
+<p>The GPU finds the mip level by comparing neighboring pixels. That works in a fragment shader. A compute shader that follows a ray (chapter 29) has
 no neighboring pixel to compare with, so it has to compute the level itself:</p>
 <pre data-source="Resources/Shaders/Include/RayTracing.glslh">vec2 size = vec2(textureSize(u_Textures[nonuniformEXT(index)], 0));
 float lod = log2(max(coverage * sqrt(size.x * size.y), 1.0));
@@ -236,7 +236,7 @@ reaches it only through MoltenVK.</p>
 <p>The three steps are the same everywhere, but WebGPU leaves some things out, and the engine works around them:</p>
 <ul>
   <li><b>No border colors.</b> Our shadow sampler asks for a white border: outside the map, everything is lit. On WebGPU the backend clamps to the
-    edge texel, so there the shader itself checks whether the place is outside, and answers "lit" (chapter 22).</li>
+    edge texel, so there the shader itself checks whether the place is outside, and answers "lit" (chapter 23).</li>
   <li><b>No linear filtering of depth textures</b>, except in a comparison. That is why <code>DEPTH_AT</code> above loads its texel.</li>
   <li><b>Rows of 256 bytes.</b> In a copy from a buffer, each row has to start at a multiple of 256 bytes. The backend fills up the rest of the row.</li>
   <li><b>Compressed sizes in multiples of 4</b>, unless the device has a special feature. The engine unpacks a cooked map of another size and uploads it uncompressed.</li>
@@ -247,7 +247,7 @@ reaches it only through MoltenVK.</p>
 <section>
 <h2 id="wrong">What can go wrong</h2>
 <div class="box warn"><b>A bright disc on everything that faces the camera</b>
-<p>The table for the environment's reflections (chapter 21) is a small texture. Its u axis is an angle, and u = 1 is a surface seen head-on. It is read with
+<p>The table for the environment's reflections (chapter 22) is a small texture. Its u axis is an angle, and u = 1 is a surface seen head-on. It is read with
 the repeating sampler, and at the very edge linear filtering mixes the last column with its neighbor, which for a repeating texture is the <i>first</i> column.
 That column holds the strong reflection of a grazing angle. The shader now stays half a texel away from the edge:</p>
 <pre data-source="Resources/Shaders/Include/FrameSet.glslh">vec2 halfTexel = 0.5 / vec2(textureSize(u_BRDFLUTTexture, 0));

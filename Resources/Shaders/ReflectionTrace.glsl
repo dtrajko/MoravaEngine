@@ -128,7 +128,8 @@ void main()
 	int rays = int(u_Trace.Depth.w);
 	for (int i = 0; i < rays; i++)
 	{
-		RayHit hit = TraceRay(origin, direction, 0.0, MissDistance, RayMaskOpaque);
+		RayHit hit = i == 0 ? TraceRayFromMainView(origin, direction, 0.0, MissDistance, RayMaskOpaque) :
+			TraceRay(origin, direction, 0.0, MissDistance, RayMaskOpaque);
 		if (!hit.Hit)
 		{
 			// The sky, blurred by the roughness as the mesh shaders read it (IndirectSpecular in Include/PBRCommon.glslh)

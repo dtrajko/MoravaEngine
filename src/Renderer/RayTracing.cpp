@@ -151,7 +151,7 @@ void RayTracing::BeginFrame()
 }
 
 void RayTracing::Submit(const Ref<::Model>& modelRef, const std::vector<glm::mat4>& meshTransforms,
-	const std::vector<Ref<Material>>& materials)
+	const std::vector<Ref<Material>>& materials, bool hiddenInMainView)
 {
 	if (!m_Created)
 	{
@@ -181,11 +181,12 @@ void RayTracing::Submit(const Ref<::Model>& modelRef, const std::vector<glm::mat
 		instance.Mesh = meshes[s];
 		instance.Transform = meshTransforms[s];
 		instance.MaterialIndex = (uint32_t)material->Get<float>("u_MaterialUniforms.MaterialIndex");
+		instance.HiddenInMainView = hiddenInMainView;
 		// As the passes draw them: glass on a skinned model is drawn with the opaque meshes, and glass casts a shadow
 		// only when its material says so
 		if (skinned)
 		{
-			instance.Mask = MaskOpaqueSkinned;
+			instance.Mask = hiddenInMainView ? MaskHiddenInMainView : MaskOpaqueSkinned;
 		}
 		else if (material->IsGlass())
 		{
@@ -195,7 +196,7 @@ void RayTracing::Submit(const Ref<::Model>& modelRef, const std::vector<glm::mat
 		}
 		else
 		{
-			instance.Mask = MaskOpaqueStatic;
+			instance.Mask = hiddenInMainView ? MaskHiddenInMainView : MaskOpaqueStatic;
 		}
 	}
 }
@@ -425,6 +426,7 @@ void RayTracing::Record(RHI::CommandList* commandList)
 		tableEntry.VertexAddress = triangles.VertexBuffer->GetShaderAddress() + triangles.VertexOffset;
 		tableEntry.IndexAddress = triangles.IndexBuffer->GetShaderAddress() + triangles.IndexOffset;
 		tableEntry.MaterialIndex = frameInstance.MaterialIndex;
+		tableEntry.Flags = frameInstance.HiddenInMainView ? InstanceHiddenInMainView : 0u;
 		m_Stats.Triangles += triangles.IndexCount / 3;
 	}
 	const uint32_t instanceCount = (uint32_t)instances.size();
@@ -467,7 +469,7 @@ void RayTracing::RecordView(RHI::CommandList* commandList, View view, const glm:
 	}
 	ViewPush push;
 	push.InverseViewProjection = glm::inverse(viewProjection);
-	push.Params = glm::ivec4((int)view, (int)MaskOpaque, 0, 0); // the opaque meshes: what the G-buffer's views show
+	push.Params = glm::ivec4((int)view, (int)MaskOpaqueInMainView, 0, 0); // the opaque meshes: what the G-buffer's views show
 	commandList->ClearState(); // (nothing kept from the pass before)
 	PassHelpers::DispatchOver(commandList, m_ViewPipeline.Get(), { m_ViewSet.Get(), m_Sets.Textures, m_Sets.Scene }, &push, sizeof(push),
 		m_ViewImage->GetDesc().Width, m_ViewImage->GetDesc().Height);

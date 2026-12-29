@@ -500,7 +500,10 @@ namespace PackBuilder
 				}
 			}
 			std::sort(shaders.begin(), shaders.end());
-			std::string withoutWGSL;
+			// The second API's shaders, behind Vulkan's (whose SPIR-V names the bindings)
+			const bool usesD3D12 = project.Build.UsesD3D12();
+			const char* second = usesD3D12 ? "DirectX 12" : project.Build.UsesWebGPU() ? "WebGPU" : nullptr;
+			std::string withoutSecond;
 			const auto entryName = [](const std::string& path) { return fs::u8path(path).stem().u8string(); };
 			for (const std::string& shader : shaders)
 			{
@@ -514,28 +517,28 @@ namespace PackBuilder
 					m_ShadersLeftOut++;
 					continue;
 				}
-				if (project.Build.UsesWebGPU())
+				if (second)
 				{
 					std::map<RHI::ShaderType, std::string> stages;
-					if (RHIShader::GetWGSL(shader, stages, shaderError))
+					if (usesD3D12 ? RHIShader::GetDXIL(shader, stages, shaderError) : RHIShader::GetWGSL(shader, stages, shaderError))
 					{
-						RHIShader::CookWGSL(stages, bytes);
-						m_ShadersWGSL++;
+						RHIShader::CookCompiled(stages, bytes);
+						m_ShadersSecond++;
 					}
 					else
 					{
-						withoutWGSL += (withoutWGSL.empty() ? "" : ", ") + entryName(shader); // (the ray tracing ones, which WebGPU never loads)
+						withoutSecond += (withoutSecond.empty() ? "" : ", ") + entryName(shader); // (WebGPU: the ray tracing ones, which it never loads)
 					}
 				}
 				AddEntry(writer, 0, AssetType::None, AssetPack::Kind::Shader, ProjectPaths::ToStored(shader), bytes);
 				m_Shaders++;
 			}
-			if (project.Build.UsesWebGPU())
+			if (second)
 			{
-				Log::GetLogger()->info("Pack: {0} of {1} shaders for WebGPU too; without: {2}", m_ShadersWGSL, m_Shaders, withoutWGSL.empty() ? "none" : withoutWGSL);
-				if (m_ShadersWGSL == 0)
+				Log::GetLogger()->info("Pack: {0} of {1} shaders for {2} too; without: {3}", m_ShadersSecond, m_Shaders, second, withoutSecond.empty() ? "none" : withoutSecond);
+				if (m_ShadersSecond == 0)
 				{
-					Fail("No shader could be made for WebGPU (is this editor built with MORAVA_WEBGPU?)");
+					Fail(std::string("No shader could be made for ") + second + " (is this editor built with " + (usesD3D12 ? "MORAVA_D3D12" : "MORAVA_WEBGPU") + "?)");
 					return false;
 				}
 			}
@@ -593,7 +596,7 @@ namespace PackBuilder
 		std::vector<std::string> m_Errors;
 		std::vector<std::string> m_ProjectFolders; // the project's folders that go in whole
 		std::string m_ScriptAssembly;              // where the game's script assembly was copied from
-		uint32_t m_ModelsImported = 0, m_ModelsCached = 0, m_MapsCooked = 0, m_MapsCached = 0, m_Shaders = 0, m_ShadersWGSL = 0, m_ShadersLeftOut = 0, m_Entries = 0;
+		uint32_t m_ModelsImported = 0, m_ModelsCached = 0, m_MapsCooked = 0, m_MapsCached = 0, m_Shaders = 0, m_ShadersSecond = 0, m_ShadersLeftOut = 0, m_Entries = 0;
 		uint64_t m_StoredBytes = 0, m_OriginalBytes = 0;
 	};
 

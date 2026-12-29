@@ -184,14 +184,7 @@ bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::
 	stages.clear();
 	if (AssetFiles::IsPackMounted())
 	{
-		std::vector<uint8_t> bytes;
-		StageWords spirv;
-		if (!AssetFiles::ReadCooked(path, AssetPack::Kind::Shader, bytes) || !ReadCooked(bytes, spirv, &stages) || stages.empty())
-		{
-			error = "the pack has no WGSL of it";
-			return false;
-		}
-		return true;
+		return GetPacked(path, stages, "WGSL", error);
 	}
 	return GetCompiled(path, stages, s_WGSLCompiler, "cached_webgpu", "wgsl", s_WGSLVersion, "webgpu", error);
 }
@@ -201,8 +194,7 @@ bool RHIShader::GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::
 	stages.clear();
 	if (AssetFiles::IsPackMounted())
 	{
-		error = "the pack has no DXIL of it";
-		return false;
+		return GetPacked(path, stages, "DXIL", error);
 	}
 	if (!GetCompiled(path, stages, s_DXILCompiler, "cached_d3d12", "dxil", s_DXILVersion, "d3d12", error))
 	{
@@ -211,6 +203,20 @@ bool RHIShader::GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::
 	for (auto& [stage, dxil] : stages)
 	{
 		dxil.erase(0, s_DXILVersion.size());
+	}
+	return true;
+}
+
+// What CookCompiled put into the pack (the project's Build.GraphicsAPI says which of the two it is)
+bool RHIShader::GetPacked(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, const char* what, std::string& error)
+{
+	std::vector<uint8_t> bytes;
+	StageWords spirv;
+	if (!AssetFiles::ReadCooked(path, AssetPack::Kind::Shader, bytes) || !ReadCooked(bytes, spirv, &stages) || stages.empty())
+	{
+		stages.clear();
+		error = std::string("the pack has no ") + what + " of it";
+		return false;
 	}
 	return true;
 }
@@ -256,7 +262,8 @@ bool RHIShader::GetCompiled(const std::string& path, std::map<RHI::ShaderType, s
 }
 
 // ---- A pack's shader entry: the number of stages, then per stage its flag (Vulkan's), its number of words and the words. In a
-// game on WebGPU the same again with WGSL: the number of stages, then per stage its flag, its number of bytes and the text
+// game on WebGPU or DirectX 12 the same again with WGSL or DXIL: the number of stages, then per stage its flag, its number of bytes
+// and the bytes
 
 static const std::pair<RHI::ShaderType, uint32_t> s_CookedStageFlags[] = { { RHI::ShaderType::Vertex, 0x1 }, { RHI::ShaderType::Fragment, 0x10 }, { RHI::ShaderType::Compute, 0x20 } };
 
@@ -288,7 +295,7 @@ bool RHIShader::Cook(const std::string& path, std::vector<uint8_t>& bytes, std::
 	return true;
 }
 
-void RHIShader::CookWGSL(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes)
+void RHIShader::CookCompiled(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes)
 {
 	auto append = [&bytes](const void* data, size_t size)
 	{
@@ -309,7 +316,7 @@ void RHIShader::CookWGSL(const std::map<RHI::ShaderType, std::string>& stages, s
 	}
 }
 
-bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages, std::map<RHI::ShaderType, std::string>* wgsl)
+bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages, std::map<RHI::ShaderType, std::string>* compiled)
 {
 	size_t position = 0;
 	auto take = [&](void* data, size_t size)
@@ -358,7 +365,7 @@ bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages
 		}
 	}
 	uint32_t textCount = 0;
-	if (wgsl && position < bytes.size() && !take(&textCount, sizeof(textCount)))
+	if (compiled && position < bytes.size() && !take(&textCount, sizeof(textCount)))
 	{
 		return false;
 	}
@@ -370,7 +377,7 @@ bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages
 		{
 			return false;
 		}
-		std::string& text = (*wgsl)[type];
+		std::string& text = (*compiled)[type];
 		text.resize(header[1]);
 		if (!take(text.data(), text.size()))
 		{

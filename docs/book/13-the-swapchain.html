@@ -335,7 +335,7 @@ someone is painting on it. In the middle of a game such a wait would be bad (cha
 then nobody notices a picture that comes a little later.</p>
 <p>How does the engine learn that the window has changed? In two ways:</p>
 <ul>
-  <li><b>The window says so.</b> The operating system sends an event with the new size (chapter 36). The engine only writes the size down, and makes the new images before the next frame.</li>
+  <li><b>The window says so.</b> The operating system sends an event with the new size (chapter 37). The engine only writes the size down, and makes the new images before the next frame.</li>
   <li><b>The swapchain says so.</b> Sometimes the event comes too late. Then acquire or present gives back a special answer. <code>OUT_OF_DATE</code> means: these images don't fit any more, nothing can be shown. <code>SUBOPTIMAL</code> means: it still works, but it isn't a perfect fit.
     After the first the engine makes new images at once and asks again. After the second it finishes the frame first.</li>
 </ul>

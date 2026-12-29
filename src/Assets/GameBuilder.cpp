@@ -1,6 +1,7 @@
 #include "GameBuilder.h"
 
 #include "AssetFiles.h"
+#include "CookFiles.h"
 #include "GameArchive.h"
 #include "PackBuilder.h"
 
@@ -123,6 +124,27 @@ namespace GameBuilder
 #else
 		return false;
 #endif
+	}
+
+	bool CanBuildForD3D12()
+	{
+#if defined(GRAPHICS_API_D3D12)
+		return true;
+#else
+		return false;
+#endif
+	}
+
+	// Whether a player has the DirectX 12 backend: no file beside it says so but its notices, which name the backend's allocator
+	// (cmake/ThirdPartyNotices.cmake, made with the player)
+	static bool HasD3D12(const fs::path& templateFolder)
+	{
+		std::vector<uint8_t> notices;
+		if (!CookFiles::ReadWholeFile(templateFolder / s_NoticesFile, notices))
+		{
+			return false;
+		}
+		return std::string(notices.begin(), notices.end()).find("D3D12 Memory Allocator") != std::string::npos;
 	}
 
 	std::string FindDotNet()
@@ -1018,6 +1040,25 @@ namespace GameBuilder
 			}
 		}
 
+		if (open.Build.UsesD3D12())
+		{
+			if (!platform.Windows)
+			{
+				Fail("A game on DirectX 12 can be built for Windows only: choose Vulkan as the Graphics API for " + platform.Name);
+				return 1;
+			}
+			if (!CanBuildForD3D12())
+			{
+				Fail("This editor was built without DirectX 12 (the CMake option MORAVA_D3D12): choose Vulkan as the Graphics API");
+				return 1;
+			}
+			if (!HasD3D12(templateFolder))
+			{
+				Fail("The player in '" + templateFolder.generic_u8string() + "' can't run a game on DirectX 12: build it with MORAVA_D3D12");
+				return 1;
+			}
+		}
+
 		const fs::path output = fs::u8path(outputFolder.empty() ? GetDefaultOutputFolder(open, platform.Name) : outputFolder);
 		fs::create_directories(output, fileError);
 		if (fileError)
@@ -1046,7 +1087,7 @@ namespace GameBuilder
 			layout.Resources = output;
 		}
 		Log::GetLogger()->info("Build Game: '{0}' {1} for {2} on {5}, into '{3}', with the player from '{4}'", open.GetProductName(), open.Build.Version, platform.Name,
-			output.generic_u8string(), templateFolder.generic_u8string(), open.Build.GraphicsAPI == "automatic" ? "Vulkan, else WebGPU" : open.Build.UsesWebGPU() ? "WebGPU" : "Vulkan");
+			output.generic_u8string(), templateFolder.generic_u8string(), open.Build.GetGraphicsAPIName());
 
 		fs::path publishFolder;
 		if (!PublishScripts(open, templateFolder, publishFolder))

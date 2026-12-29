@@ -3556,7 +3556,7 @@ void Renderer::GeometryPass()
 				{
 					const auto first = s_DrawTransforms.begin() + submitted.FirstDraw;
 					meshTransforms.assign(first, first + submitted.Model->GetDrawMeshes().size());
-					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials); // at the level it is drawn at
+					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials, submitted.HiddenInMainView); // at the level it is drawn at
 				}
 				s_RayTracing.Record(s_FrameList.Get());
 			}
@@ -4246,6 +4246,8 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 	}
 	frame.VSync = DescribeVSync(RHI::GetDevice()->GetSwapchain(), GetWindowRefreshRate(window->GetHandle()));
 	frame.FramesInFlight = RHI::GetDevice()->GetFramesInFlight();
+	// Without a game (the editor in Edit) the player's setting isn't in force: High draws the scene as it was made
+	frame.Quality = std::string(GetQualityTierName(s_QualityTier)) + (s_DebugOverlayHasGame ? "" : " (the scene as made)");
 	{
 		const int limit = FrameLimiter::GetActiveLimit();
 		const std::string reason = FrameLimiter::GetActiveReason();

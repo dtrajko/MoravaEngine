@@ -163,7 +163,7 @@ if ($Exe)
 $lines = Get-Content $Log
 $validation = @($lines | Select-String "VulkanDebugCallback")
 # WebGPU's own messages (Dawn's validation), and the RHI's about it: every line but the one that names the adapter
-$webgpu = @($lines | Select-String -CaseSensitive "MORAVA: (RHI )?WebGPU: " | Where-Object { $_.Line -notmatch "sampled textures a stage" })
+$webgpu = @($lines | Select-String -CaseSensitive "MORAVA: (RHI )?WebGPU: " | Where-Object { $_.Line -notmatch "sampled textures a stage|validation off" })
 # DirectX 12's own (its debug layer, with --validation; not 1016, which only says that the checks on the GPU are on), and
 # the RHI's errors about it
 $d3d12 = @($lines | Select-String -CaseSensitive "MORAVA: DirectX 12 \((?!1016\))\d+\): |RHI DirectX 12: .*(failed|lost|not made|not yet|no more|without|outside|isn't|before it)")

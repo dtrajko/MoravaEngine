@@ -230,7 +230,7 @@ fix, none:</p>
 Vulkan, and the nearer half of that range is cut away. With a near limit of 0.05 m you hardly notice, since only the first 10 cm are missing.
 A map camera 200 m above a level, which drew only what was between 150 and 180 m away, lost everything nearer than 164 m, and the
 map stayed empty. The vertical axis differs too: in Vulkan y points down, in WebGPU
-up. Chapter 16 sorts this out.</p></div>
+up. Chapter 17 sorts this out.</p></div>
 <div class="box warn"><b>Relying on a format or a limit</b>
 <p>The light probes used an image with two 16-bit numbers per pixel that a shader both reads and writes. Vulkan on this desktop allows that, WebGPU
 doesn't, and the format had to change to four numbers. WebGPU promises only 16 textures per shader stage, while the engine's materials bind 18 to 26.

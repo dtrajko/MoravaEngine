@@ -12,6 +12,8 @@ namespace RHI::D3D12
 {
 	// This computer's GPUs for DirectX 12 (Windows' own software renderer among them)
 	std::vector<GpuDescription> ListGpus();
+	// From now on it has none (--no-d3d12: to test what happens then)
+	void PretendMissing();
 
 	Device* CreateDevice(const DeviceDesc& desc);
 

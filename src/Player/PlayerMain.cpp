@@ -174,17 +174,17 @@ int main(int argc, char** argv)
 		PlayerProduct::ShowFatalMessage("This game can't start with the graphics API '" + graphicsAPI + "'. Please install the game again.");
 		return 1;
 	}
-	// A pack for Vulkan has no shaders for WebGPU (one for WebGPU has both: PackBuilder)
-	if (AssetFiles::IsPackMounted() && RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU && !Project::GetOpen()->Build.UsesWebGPU())
+	// A pack has Vulkan's shaders, and those of one more API if it was built for that (PackBuilder)
+	if (AssetFiles::IsPackMounted())
 	{
-		PlayerProduct::ShowFatalMessage("--rhi webgpu: this game was built for Vulkan. Build it with WebGPU as its Graphics API (Build Game), or run it without the option.");
-		return 1;
-	}
-
-	if (AssetFiles::IsPackMounted() && RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::D3D12)
-	{
-		PlayerProduct::ShowFatalMessage("--rhi d3d12: a built game has no shaders for DirectX 12 yet. Run it without the option.");
-		return 1;
+		const ProjectBuild& build = Project::GetOpen()->Build;
+		const RHI::GraphicsAPI api = RHIContext::GetGraphicsAPI();
+		if ((api == RHI::GraphicsAPI::WEBGPU && !build.UsesWebGPU()) || (api == RHI::GraphicsAPI::D3D12 && !build.UsesD3D12()))
+		{
+			PlayerProduct::ShowFatalMessage("--rhi " + graphicsAPI + ": this game was built for " + build.GetGraphicsAPIName() + ". Build it with " +
+				(api == RHI::GraphicsAPI::D3D12 ? "DirectX 12" : "WebGPU") + " as its Graphics API (Build Game), or run it without the option.");
+			return 1;
+		}
 	}
 
 	if (commandLine.ListGpus)
@@ -195,7 +195,7 @@ int main(int argc, char** argv)
 	// Before a window: a machine that can't run the renderer is told so. A pack with both APIs' shaders goes on with the other
 	// API, unless --rhi asked for this one
 	std::string reason;
-	const bool hasBothAPIs = !AssetFiles::IsPackMounted() || Project::GetOpen()->Build.UsesWebGPU();
+	const bool hasBothAPIs = !AssetFiles::IsPackMounted() || Project::GetOpen()->Build.UsesWebGPU() || Project::GetOpen()->Build.UsesD3D12();
 	if (!RHIContext::FindGpu(commandLine.GraphicsAPI.empty() && hasBothAPIs, reason))
 	{
 		PlayerProduct::ShowFatalMessage(reason + "\n\nInstalling the latest driver for the graphics card may help.");

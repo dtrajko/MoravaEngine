@@ -38,6 +38,8 @@ namespace GameBuilder
 
 	// Whether this editor can build a game on WebGPU (ProjectBuild::GraphicsAPI): it makes the shaders and has Dawn beside it
 	bool CanBuildForWebGPU();
+	// The same for DirectX 12, whose player needs no more files: the backend is in it, and Windows has the rest
+	bool CanBuildForD3D12();
 
 	// The .NET SDK's dotnet: on the PATH, in DOTNET_ROOT, else the one the engine was built with. Empty: none
 	std::string FindDotNet();

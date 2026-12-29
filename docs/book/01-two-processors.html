@@ -72,7 +72,7 @@ return for a much greater total.</p>
 <p>The RTX 3070 Ti has 6,144 cores at up to 1.77 GHz. If each finished one multiply-and-add in every cycle, that would be 10.9
 trillion per second, or about 24,600 for every pixel of every frame of our 120. No real shader reaches that, but compare it
 with the 11 cycles above. That is why the pixels belong to the GPU. Other work of this kind belongs there too, from weather forecasts to language
-models: see <a href="25-compute-and-particles.html#not-only-games">Not only games</a> in chapter 25.</p>
+models: see <a href="26-compute-and-particles.html#not-only-games">Not only games</a> in chapter 26.</p>
 
 <h3 id="waiting">How a GPU hides its waiting</h3>
 <p>Memory is slow for both. One published test from 2021 measured 63 nanoseconds (ns, billionths of a second) for a trip to main
@@ -225,7 +225,7 @@ list keeps it until the GPU is done. Chapter 4 follows this path in detail.</p>
 
 <h3 id="many-threads">Work cut for a GPU</h3>
 <p>Here is a job in the shape a GPU likes. The renderer divides the camera's view into 24 × 14 × 32 = 10,752 cells and finds out which
-lights reach into each cell, so that a pixel later only looks at the lights of its own cell (chapter 22). On the CPU this would be
+lights reach into each cell, so that a pixel later only looks at the lights of its own cell (chapter 23). On the CPU this would be
 a loop over 10,752 cells. On the GPU there is no loop. The shader describes <i>one</i> cell, and the hardware starts it for all of
 them:</p>
 <pre data-source="Resources/Shaders/LightGrid.glsl">layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
@@ -304,7 +304,7 @@ instead of 13.5.</p></div>
 <p>A 2048 × 2048 texture with 4 bytes per pixel and its smaller versions takes 22.4 MB. Only 357 of them fit into 8 GB, and the images
 the renderer draws into need room too. Compressed in a format the GPU reads directly, the same texture takes 5.6 MB. Loading got faster as
 well: five such textures of one character took 45 ms instead of 1154 in a debug build, since the ready-made data is only read and
-copied (chapters 7 and 31).</p></div>
+copied (chapters 7 and 32).</p></div>
 <div class="box warn"><b>Waiting for the GPU by accident</b>
 <p>Some calls quietly wait until the GPU has finished everything, and the two processors then work one after the other instead of at the
 same time. This once cost the racing game nearly half of its frame rate. Chapter 2 tells that story.</p></div>
@@ -327,7 +327,7 @@ same time. This once cost the racing game nearly half of its frame rate. Chapter
 <ol>
   <li>76,000 × 56 = 4.26 MB, which takes 0.14 ms at 31.5 GB/s. In every frame that would be 511 MB per second. It is possible, but it
     would use 1.6% of each frame's time on the bus for one character that didn't change.</li>
-  <li>4,256,000 / 64 = 66,500 times less. (An animated character needs one matrix per bone, still only some kilobytes: chapter 32.)</li>
+  <li>4,256,000 / 64 = 66,500 times less. (An animated character needs one matrix per bone, still only some kilobytes: chapter 33.)</li>
   <li>(a) and (d): many equal, independent items. (b) depends on what came before at every character, and (c) is one item with many
     decisions: both are work for the CPU.</li>
 </ol></details>

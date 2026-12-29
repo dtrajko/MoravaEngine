@@ -92,7 +92,7 @@ answer?</i> If it can, nobody has to wait.</p>
 <h2 id="engine">In our engine</h2>
 
 <h3 id="probes">A texture comes back: where the light probes stand</h3>
-<p>Light probes are points in a room that store the light arriving there (chapter 27). They start on a regular grid, and some end
+<p>Light probes are points in a room that store the light arriving there (chapter 28). They start on a regular grid, and some end
 up inside a wall or a cupboard. A compute shader moves these away from the surface or switches them off. It writes four
 floats per probe into a small texture: the move along x, y and z, and whether the probe is in use. A volume of 576 probes
 makes 576 × 16 = 9,216 bytes.</p>
@@ -184,7 +184,7 @@ no frame ever waits. Such a ring of slots is the usual pattern for everything th
 <pre data-source="src/Renderer/Profiler.cpp">return query &amp;&amp; device-&gt;PollTimerQuery(query) ? (double)device-&gt;GetTimerQueryTime(query) * 1000.0 : 0.0;</pre>
 
 <h3 id="compaction">An answer that starts new work: smaller ray tracing structures</h3>
-<p>For ray tracing, the GPU builds a search tree over the triangles of each mesh (chapter 28). Before the build nobody knows
+<p>For ray tracing, the GPU builds a search tree over the triangles of each mesh (chapter 29). Before the build nobody knows
 exactly how large the tree will be, so the engine reserves enough for the worst case. After the build the GPU can say how
 much is really needed, and the tree can be copied into a smaller piece of memory. For static meshes that is about half.</p>
 <p>So the CPU needs a number from the GPU to be able to reserve the smaller memory. The engine used to wait for the GPU twice for
@@ -211,7 +211,7 @@ it, as here, or poll it.</p>
 <h3 id="not">What the engine doesn't read back</h3>
 <p>The best readback is none. When you click into the viewport, the editor has to find the object under the mouse. One known way is to
 draw every object with its number as the color and read back the pixel under the mouse. Our editor instead shoots a ray at the
-triangles, which it keeps in the CPU's memory as well (chapter 17). And the light grid of chapter 6 is written by one
+triangles, which it keeps in the CPU's memory as well (chapter 18). And the light grid of chapter 6 is written by one
 shader and read by others, so its 2.6 MB stay on the GPU.</p>
 </section>
 

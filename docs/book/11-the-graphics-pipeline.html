@@ -59,10 +59,10 @@ same one, and all of them work at the same time, each on another car. That is wh
 <p>Two of the stations are <b>programs that you write</b>, the shaders. The other four are <b>machines built into the GPU</b>. You can't write a program for them, but you can set their switches:</p>
 <div class="table"><table>
   <tr><th>Station</th><th>Its question</th><th>What you decide</th></tr>
-  <tr><td>1. Vertex input</td><td>What do the bytes of a vertex mean?</td><td>where the position is, where the texture coordinate, how long a vertex is (chapter 18)</td></tr>
-  <tr><td>2. Vertex shader</td><td>Where on the screen is this point?</td><td>your program: it runs once per vertex (chapter 16)</td></tr>
+  <tr><td>1. Vertex input</td><td>What do the bytes of a vertex mean?</td><td>where the position is, where the texture coordinate, how long a vertex is (chapter 19)</td></tr>
+  <tr><td>2. Vertex shader</td><td>Where on the screen is this point?</td><td>your program: it runs once per vertex (chapter 17)</td></tr>
   <tr><td>3. Rasterizer</td><td>Which pixels does the triangle cover?</td><td>are triangles drawn that show us their back? filled, or only their edges?</td></tr>
-  <tr><td>4. Fragment shader</td><td>What color does this pixel get?</td><td>your program: it runs for every covered pixel (chapter 20)</td></tr>
+  <tr><td>4. Fragment shader</td><td>What color does this pixel get?</td><td>your program: it runs for every covered pixel (chapter 21)</td></tr>
   <tr><td>5. Depth test</td><td>Is something nearer already there?</td><td>test or not, which comparison, and is the new depth written down?</td></tr>
   <tr><td>6. Blending</td><td>What becomes of the old color?</td><td>replace it, mix with it, add to it, multiply it</td></tr>
 </table></div>
@@ -108,7 +108,7 @@ opaque walls to transparent glass is a single command: "use that other pipeline 
 </table></div>
 <p>The left side changes the machine code, the right side only the data that it works on. That is the rule behind the table.</p>
 <p>There is a second, much simpler kind. A <b>compute pipeline</b> contains only a compute
-shader, a program that is started in groups and writes into buffers or textures (chapter 25). It has no triangles, so nearly all of
+shader, a program that is started in groups and writes into buffers or textures (chapter 26). It has no triangles, so nearly all of
 the settings fall away.</p>
 </section>
 
@@ -135,10 +135,10 @@ for 16-bit floats.</p>
 <p>The same crate goes through several pipelines in every frame, one for each pass that draws it. The vertices are the same. The settings aren't:</p>
 <div class="table"><table>
   <tr><th>Pass</th><th>Fragment shader</th><th>Depth test</th><th>Writes the depth?</th><th>Special</th></tr>
-  <tr><td>Shadow map</td><td>empty</td><td>nearer or equal</td><td>yes</td><td>pushed back a little (<i>depth bias</i>, chapter 22)</td></tr>
+  <tr><td>Shadow map</td><td>empty</td><td>nearer or equal</td><td>yes</td><td>pushed back a little (<i>depth bias</i>, chapter 23)</td></tr>
   <tr><td>G-buffer prepass</td><td>direction, roughness, motion</td><td>nearer or equal</td><td>yes</td><td>two color targets</td></tr>
   <tr><td>Scene</td><td>all the light</td><td>exactly equal</td><td>no</td><td></td></tr>
-  <tr><td>Outline, when it is selected in the editor</td><td>one color</td><td colspan="3">belongs to the editor's own pass (chapter 39)</td></tr>
+  <tr><td>Outline, when it is selected in the editor</td><td>one color</td><td colspan="3">belongs to the editor's own pass (chapter 40)</td></tr>
 </table></div>
 <p>Look at the third row. The scene's fragment shader is the most expensive of all, because it computes the light. It should run only once for each pixel, for the surface that is really seen. The prepass has
 already found out which one that is, and left its depth in the image. So the scene pass asks for exactly that depth, and doesn't write it again:</p>
