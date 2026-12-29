@@ -308,11 +308,11 @@ static void RenderScaleCombo()
 	}
 	if (ImGui::IsItemHovered())
 	{
-		ImGui::SetTooltip("The scene drawn at this share of the Viewport's width and height, then scaled up: 67 % is less than\n"
+		ImGui::SetTooltip("The scene drawn at this share of the Viewport's width and height, then scaled up: 67 %% is less than\n"
 			"half of the pixels, for weaker GPUs and 4K monitors. With TAA the picture is built up over many frames and comes\n"
 			"close to the full one; with the others it is enlarged along its edges and sharpened.\n"
 			"The UI, the outlines and the debug drawings keep the Viewport's size.\n"
-			"Automatic: 100 % in Edit, in Play the player's setting (Quality.RenderScale) or the quality level's.\n"
+			"Automatic: 100 %% in Edit, in Play the player's setting (Quality.RenderScale) or the quality level's.\n"
 			"A view setting: not saved with the scene. The Debug Overlay (F3) shows it and its cost.");
 	}
 }
