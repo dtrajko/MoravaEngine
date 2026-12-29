@@ -9,7 +9,7 @@
 # but its QualityTier.h, every path with "Vulkan", the scene in Scene/ and Scene/EditorAppScene): their functions aren't linked in that build.
 #
 # (from Git Bash: MSYS_NO_PATHCONV=1 wsl bash ...). Paths are relative to the repository root. Prints each file and its
-# errors; exit code 1 when any file has one. Warnings are left out (only "error:" lines): the old headers have many.
+# errors; exit code 1 when any file has one. GCC's default warnings are errors (-Werror), as in the CI build.
 
 cd "$(dirname "$0")/../.." || exit 2
 repo=$(pwd)
@@ -42,7 +42,7 @@ for file in "$@"; do
 	# No -w: it also hides the errors GCC only "permits" (-fpermissive), like a member named as its type ([-Wchanges-meaning])
 	# The precompiled header first, as CMake gives it to every source (it also brings the Vulkan calls' frames in flight
 	# shim, src/Platform/Vulkan/VulkanSyncShim.h)
-	errors=$(g++ -std=c++17 -fsyntax-only -DGRAPHICS_API_$api -DMORAVA_SCRIPTING -DDT_POLYREF64 -DMORAVA_BUILD_CONFIG=\"Release\" "${includes[@]}" 		-include "$repo/src/PrecompiledHeader.h" "$repo/$file" 2>&1 | grep -E "error:" | head -10)
+	errors=$(g++ -std=c++17 -fsyntax-only -Werror -DGRAPHICS_API_$api -DMORAVA_SCRIPTING -DDT_POLYREF64 -DMORAVA_BUILD_CONFIG=\"Release\" "${includes[@]}" 		-include "$repo/src/PrecompiledHeader.h" "$repo/$file" 2>&1 | grep -E "error:" | head -10)
 	# Built for another API, the Vulkan-only sources (every path with "Vulkan", Renderer/ without its Resources/, the scene and Scene/EditorAppScene, as
 	# CMakeLists.txt's MORAVA_SOURCES_OF_VULKAN sorts them) aren't
 	# compiled: a header of theirs included here compiles, but its functions are missing when the build links
