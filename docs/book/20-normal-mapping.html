@@ -185,7 +185,7 @@ into the surface, so z is the positive root.</p>
 	vec3 normal = normalize(vertexNormal);
 	if (u_MaterialUniforms.NormalTexToggle &gt; 0.5)
 	{
-		normal = DecodeNormalMap(texture(u_NormalTexture, texCoord).rg);
+		normal = DecodeNormalMap(texture(u_NormalTexture, texCoord, u_MapBias).rg);
 ...
 		normal = normalize(worldNormals * normal);
 	}

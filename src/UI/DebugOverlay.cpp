@@ -195,6 +195,10 @@ namespace
 		{
 			AddRow(rows, "Quality", frame.Quality);
 		}
+		if (!frame.RenderScale.empty())
+		{
+			AddRow(rows, "Render scale", frame.RenderScale);
+		}
 		if (!frame.VSync.empty())
 		{
 			AddRow(rows, "VSync", frame.VSync);

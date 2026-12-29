@@ -31,7 +31,7 @@ struct PlayerResolution
  * scene. A value never chosen is the project's (Auto, for the quality: the GPU's tier).
  *
  * C# sets them where they belong: Application.Fullscreen, Application.Resolution, Application.VSync,
- * Application.FrameRateLimit, Application.BatteryFrameRateLimit, Quality.Level,
+ * Application.FrameRateLimit, Application.BatteryFrameRateLimit, Quality.Level, Quality.RenderScale,
  * Audio.SetBusVolume, Input.Rebind.
  *
  *   Player:
@@ -42,6 +42,7 @@ struct PlayerResolution
  *     FrameRateLimit: 144
  *     BatteryFrameRateLimit: 60
  *     Quality: Medium
+ *     RenderScale: 0.67
  *     Volumes: {Master: 1, Music: 0.4}
  *     Bindings:
  *       Jump: [{Key: J}, {Gamepad: A}]   # all of an action's bindings, once one of them changed
@@ -57,6 +58,7 @@ struct PlayerSettings
 	std::optional<int> FrameRateLimit;          // frames a second at most, 0: none (FrameLimiter)
 	std::optional<int> BatteryFrameRateLimit;   // on battery, 0: as plugged in
 	std::optional<QualityTier> Quality;         // never Auto: no value is Auto
+	std::optional<float> RenderScale;           // 0.5 to 1 (Renderer::SetRenderScale); none: the quality tier's
 	std::optional<float> MasterVolume;
 	std::optional<float> BusVolumes[(int)AudioBus::Count];
 	std::map<std::string, std::vector<InputBinding>> Bindings; // the actions the player rebound

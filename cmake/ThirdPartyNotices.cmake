@@ -33,6 +33,7 @@ set(MORAVA_NOTICES
     "bc7enc|vendor/bc7enc/LICENSE"
     "LZ4|vendor/lz4/LICENSE"
     "SMAA|vendor/smaa/LICENSE.txt"
+    "FidelityFX Super Resolution 1.0|vendor/ffx-fsr1/LICENSE.txt"
 )
 
 if(WITH_D3D12)

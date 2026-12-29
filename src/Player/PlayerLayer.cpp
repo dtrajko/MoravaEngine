@@ -200,7 +200,22 @@ void PlayerLayer::SetQuality(QualityTier tier, const char* why)
 	Renderer::SetQualityTier(tier);
 }
 
+void PlayerLayer::SetRenderScale(float scale)
+{
+	// --render-scale holds for the run
+	const float option = Application::Get()->GetCommandLine().RenderScale;
+	Renderer::SetRenderScale(option > 0.0f ? option : scale);
+	Log::GetLogger()->info("Render scale: {0:.0f} %, {1}", Renderer::GetRenderScale() * 100.0f,
+		option > 0.0f ? "as --render-scale asks" : scale > 0.0f ? "the player's choice" : "the quality level's");
+}
+
 void PlayerLayer::StartQuality()
+{
+	StartQualityTier();
+	SetRenderScale(m_Systems.GetSettings().GetPlayer().RenderScale.value_or(0.0f)); // (after the tier: the log's number is its)
+}
+
+void PlayerLayer::StartQualityTier()
 {
 	const std::string& option = Application::Get()->GetCommandLine().Quality;
 	QualityTier tier = QualityTier::Auto;
@@ -384,7 +399,7 @@ void PlayerLayer::UpdateDisplayState(GLFWwindow* window)
 	const bool waitsForDisplay = swapchain && (swapchain->GetPresentMode() == RHI::PresentMode::VSync || swapchain->GetPresentMode() == RHI::PresentMode::VSyncRelaxed);
 	FrameLimiter::SetVSyncRate(waitsForDisplay && displayMode ? displayMode->refreshRate : 0);
 	m_Systems.SetDisplayState(m_Resolutions, resolution, Application::Get()->GetWindow()->IsVSync(), Renderer::GetQualityTier(),
-		Renderer::IsRayTracingSupported());
+		Renderer::GetRenderScale(), Renderer::IsRayTracingSupported());
 }
 
 void PlayerLayer::ApplyPlayerRequests(GLFWwindow* window)
@@ -423,6 +438,11 @@ void PlayerLayer::ApplyPlayerRequests(GLFWwindow* window)
 	if (m_Systems.TakeQualityRequest(tier))
 	{
 		SetQuality(tier, tier == QualityTier::Auto ? "the player chose automatic" : "the player's choice");
+	}
+	float renderScale = 0.0f;
+	if (m_Systems.TakeRenderScaleRequest(renderScale))
+	{
+		SetRenderScale(renderScale);
 	}
 }
 

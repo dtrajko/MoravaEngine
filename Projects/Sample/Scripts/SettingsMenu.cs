@@ -5,7 +5,7 @@ namespace Sample
 {
     /// <summary>
     /// The Settings screen (on its canvas; its Panel hidden until Open): sliders for the music's and the effects' volumes and
-    /// the mouse's sensitivity, drop-down lists of the quality, fullscreen or a window, fullscreen's resolution and VSync,
+    /// the mouse's sensitivity, drop-down lists of the quality, the render scale, fullscreen or a window, fullscreen's resolution and VSync,
     /// and a Controls screen where the keys and the gamepad's buttons are bound anew. The sliders count at once; the lists'
     /// choices wait for Apply (Back without it gives them up). The engine keeps the player's choices of the window, the
     /// quality, the volumes and the bindings for the next runs (GameOptions keeps the mouse's sensitivity), and Back saves
@@ -29,6 +29,8 @@ namespace Sample
 
         /// <summary>Drop-down lists of the settings (UIDropdown).</summary>
         public Entity? QualityDropdown;
+        /// <summary>The render scale: Automatic (the quality level's), 100, 85, 75, 67, 50 % (RenderScaleOptions).</summary>
+        public Entity? RenderScaleDropdown;
         public Entity? DisplayDropdown;
         public Entity? ResolutionDropdown;
         public Entity? VSyncDropdown;
@@ -80,6 +82,9 @@ namespace Sample
 
         // The quality list's options in order: automatic (the GPU's), then the levels
         static readonly QualityLevel?[] QualityOptions = { null, QualityLevel.Low, QualityLevel.Medium, QualityLevel.High, QualityLevel.Ultra };
+
+        // The render scale's choices (0: automatic, the quality level's)
+        static readonly float[] RenderScaleOptions = { 0.0f, 1.0f, 0.85f, 0.75f, 0.67f, 0.5f };
 
         Resolution[] resolutions = Array.Empty<Resolution>(); // the resolution list's options
         int settling; // frames until the lists show the engine's values again: an applied choice takes effect after its frame
@@ -172,13 +177,27 @@ namespace Sample
             then?.Invoke();
         }
 
-        Entity?[] Lists => new[] { QualityDropdown, DisplayDropdown, ResolutionDropdown, VSyncDropdown };
+        Entity?[] Lists => new[] { QualityDropdown, RenderScaleDropdown, DisplayDropdown, ResolutionDropdown, VSyncDropdown };
+
+        // The render scale in force as the list's entry (one the list doesn't have: the nearest)
+        static int RenderScaleIndex()
+        {
+            if (Quality.IsRenderScaleAutomatic)
+                return 0;
+            int nearest = 1;
+            for (int i = 2; i < RenderScaleOptions.Length; i++)
+                if (Math.Abs(RenderScaleOptions[i] - Quality.RenderScale) < Math.Abs(RenderScaleOptions[nearest] - Quality.RenderScale))
+                    nearest = i;
+            return nearest;
+        }
 
         // A list's choice differs from what is in place (a list set back to it: nothing to apply)
         bool Differs()
         {
             if (Dropdown(QualityDropdown) is UIDropdown quality &&
                 quality.Value != (Quality.IsAutomatic ? 0 : Math.Max(0, Array.IndexOf(QualityOptions, Quality.Level))))
+                return true;
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && renderScale.Value != RenderScaleIndex())
                 return true;
             if (Dropdown(DisplayDropdown) is UIDropdown display && (display.Value == 0) != Application.Fullscreen)
                 return true;
@@ -199,6 +218,12 @@ namespace Sample
                 QualityLevel? chosen = QualityOptions[Math.Clamp(quality.Value, 0, QualityOptions.Length - 1)];
                 if (chosen is QualityLevel level && (Quality.IsAutomatic || Quality.Level != level)) Quality.Level = level;
                 else if (chosen == null && !Quality.IsAutomatic) Quality.SetAutomatic();
+            }
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && renderScale.Value != RenderScaleIndex())
+            {
+                float chosen = RenderScaleOptions[Math.Clamp(renderScale.Value, 0, RenderScaleOptions.Length - 1)];
+                if (chosen > 0.0f) Quality.RenderScale = chosen;
+                else Quality.SetRenderScaleAutomatic();
             }
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && resolution.Value >= 0 && resolution.Value < resolutions.Length &&
                 !resolutions[resolution.Value].Equals(Application.Resolution))
@@ -224,6 +249,14 @@ namespace Sample
                 string automatic = Quality.IsAutomatic ? $"Automatic ({Quality.Level})" : "Automatic";
                 quality.Options = new[] { automatic, "Low", "Medium", "High", "Ultra" };
             }
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale)
+            {
+                string[] options = new string[RenderScaleOptions.Length];
+                options[0] = Quality.IsRenderScaleAutomatic ? $"Automatic ({MathF.Round(Quality.RenderScale * 100.0f)} %)" : "Automatic";
+                for (int i = 1; i < options.Length; i++)
+                    options[i] = $"{MathF.Round(RenderScaleOptions[i] * 100.0f)} %";
+                renderScale.Options = options;
+            }
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution)
             {
                 resolutions = Application.Resolutions;
@@ -242,6 +275,8 @@ namespace Sample
         {
             if (Dropdown(QualityDropdown) is UIDropdown quality && !quality.IsOpen)
                 quality.Value = Quality.IsAutomatic ? 0 : Math.Max(0, Array.IndexOf(QualityOptions, Quality.Level));
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && !renderScale.IsOpen)
+                renderScale.Value = RenderScaleIndex();
             if (Dropdown(DisplayDropdown) is UIDropdown display && !display.IsOpen)
                 display.Value = Application.Fullscreen ? 0 : 1;
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && !resolution.IsOpen && resolutions.Length > 0)

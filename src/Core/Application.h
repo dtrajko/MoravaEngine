@@ -57,6 +57,7 @@ struct ApplicationCommandLine
 	bool Verbose = false;          // --verbose: a shipped game logs everything, not from the info level up
 	std::string CrashTest;         // --crash-test <kind>: the player crashes, the check of crash reports: start (before its window), abort, terminate, overflow, frame (in its first frame)
 	std::string Quality;           // --quality <tier>: the player draws with this tier (Low, Medium, High, Ultra, Auto), whatever was chosen (the player's choice is kept)
+	float RenderScale = 0.0f;      // --render-scale <percent>: the scene drawn at this share of the view's width and height (0.5 to 1; 0: not given, the quality tier's or the player's)
 	std::string BuildGameProject;  // --build-game <file>: the editor builds this project's game and exits, without a window
 	std::string BuildGameOutput;   // --build-output <folder>: where --build-game writes (default: <Project>/Build/<platform>)
 	std::string BuildGamePlatform; // --build-platform <name>: win-x64, linux-x64, osx-arm64 (default: the editor's own)

@@ -171,7 +171,7 @@ void main()
 	vec4 color = decal.Color;
 	if (decal.Params.x > 0.5)
 	{
-		color *= texture(sampler2D(u_Texture, s_LinearRepeat), uv);
+		color *= texture(sampler2D(u_Texture, s_LinearRepeat), uv, u_MapBias);
 	}
 	else
 	{

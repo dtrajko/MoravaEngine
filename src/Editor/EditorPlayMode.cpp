@@ -296,7 +296,8 @@ static void UpdatePlayDisplayState()
 	const bool vsync = swapchain && WaitsForDisplay(swapchain->GetPresentMode());
 	FrameLimiter::SetVSyncRate(vsync ? Renderer::GetDisplayRefreshRate() : 0); // (a limit at or above it is left to VSync)
 	s_GameSystems.SetFullscreenState(s_ViewportFullscreen);
-	s_GameSystems.SetDisplayState({}, PlayerResolution(), vsync, Renderer::GetQualityTier(), Renderer::IsRayTracingSupported());
+	s_GameSystems.SetDisplayState({}, PlayerResolution(), vsync, Renderer::GetQualityTier(), Renderer::GetRenderScale(),
+		Renderer::IsRayTracingSupported());
 }
 
 static void StartPlay(Camera* camera, PlayState state)
@@ -345,6 +346,7 @@ static void StartPlay(Camera* camera, PlayState state)
 		s_GameSystems.OpenSettings(project ? GameSettings::GetEditorFile(*project, GameSettings::SettingsFile) : std::string(),
 			project ? GameSettings::GetEditorFile(*project, GameSettings::SaveDataFile) : std::string());
 		SetPlayQuality(s_GameSystems.GetSettings().GetPlayer().Quality.value_or(project ? project->Build.DefaultQuality : QualityTier::Auto));
+		Renderer::SetRenderScale(s_GameSystems.GetSettings().GetPlayer().RenderScale.value_or(0.0f));
 		KeepDisplay();
 		UpdatePlayDisplayState();
 		s_GameSystems.Begin(&s_Scene, &s_GameInput);
@@ -436,6 +438,12 @@ static void ProcessSceneLoad()
 	{
 		SetPlayQuality(tier);
 	}
+	float renderScale = 0.0f;
+	if (s_GameSystems.TakeRenderScaleRequest(renderScale))
+	{
+		Renderer::SetRenderScale(renderScale);
+		Log::GetLogger()->info("Play: render scale {0:.0f} %{1}", Renderer::GetRenderScale() * 100.0f, renderScale > 0.0f ? "" : " (the quality level's)");
+	}
 	if (s_GameSystems.TakeQuit())
 	{
 		s_PlayRequest = PlayRequest::Stop;
@@ -455,6 +463,7 @@ static void StopPlay()
 	s_GameSystems.Begin(nullptr, nullptr);
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
 	Renderer::SetQualityTier(QualityTier::High); // the scene as it was made
+	Renderer::SetRenderScale(0.0f);
 	if (s_PlayState == PlayState::Play)
 	{
 		RestoreDisplay();

@@ -149,7 +149,7 @@ noise, breaks up the border, which would otherwise run along the hill like a lin
 <p>The textures repeat every few meters, with x and z as texture coordinates, as if they were projected from straight above. On a cliff this fails: from above
 a cliff is a thin line, and its few pixels are stretched into streaks. So rock is projected <b>three times</b>, along each axis, and mixed
 by the direction the surface faces. This is <b>triplanar mapping</b>:</p>
-<pre data-source="Resources/Shaders/Include/TerrainMaterial.glslh">return texture(u_RockAlbedo, p.zy).rgb * w.x + texture(u_RockAlbedo, p.xz).rgb * w.y + texture(u_RockAlbedo, p.xy).rgb * w.z;</pre>
+<pre data-source="Resources/Shaders/Include/TerrainMaterial.glslh">return texture(u_RockAlbedo, p.zy, u_MapBias).rgb * w.x + texture(u_RockAlbedo, p.xz, u_MapBias).rgb * w.y + texture(u_RockAlbedo, p.xy, u_MapBias).rgb * w.z;</pre>
 <p>Three lookups instead of one, so only the rock gets them.</p>
 
 <h3 id="haze">The far edge</h3>

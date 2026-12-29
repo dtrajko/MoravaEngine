@@ -289,8 +289,8 @@ diagonal, and reads the covered area for this shape from a small texture that wa
 walked through is there ten times, each time as a pale ghost. That is this method's strength and its weakness, and most of its code is there for the man.</p>
 <p>FXAA and SMAA can't invent what isn't in the picture. A rail thinner than a pixel is hit by some pixel centers and missed by others, and no guess brings back the missing pieces. More samples would. <b>Temporal antialiasing</b> gets them
 from time: it takes one sample per pixel in each frame, always at another place, and averages the frames.</p>
-<p><b>The jitter.</b> Each frame the camera's whole picture is moved by less than a pixel. The offsets come from a <i>Halton sequence</i>, numbers that fill the pixel evenly without a visible pattern. After 8 frames they repeat:</p>
-<pre data-source="src/Renderer/Antialiasing.cpp">const uint32_t index = (uint32_t)(frame % 8) + 1; // from 1: the sequence's 0 is the same corner for both bases
+<p><b>The jitter.</b> Each frame the camera's whole picture is moved by less than a pixel. The offsets come from a <i>Halton sequence</i>, numbers that fill the pixel evenly without a visible pattern. After 8 frames (<code>length</code>) they repeat:</p>
+<pre data-source="src/Renderer/Antialiasing.cpp">const uint32_t index = (uint32_t)(frame % std::max(length, 1u)) + 1; // from 1: the sequence's 0 is the same corner for both bases
 const glm::vec2 pixels(Halton(index, 2) - 0.5f, Halton(index, 3) - 0.5f);
 return pixels * 2.0f / glm::vec2((float)std::max(width, 1u), (float)std::max(height, 1u)); // clip space is 2 wide</pre>
 <p><b>The history.</b> The engine doesn't keep 8 pictures. It keeps one, the result so far, and mixes a tenth of each new frame into it. Every old frame then counts a little less with every new one. After 7 frames half of the old picture is gone, after 22 all but a
@@ -301,11 +301,13 @@ there.</p>
 The shader looks at the 3 × 3 pixels around in the new frame, takes their mean and their spread (the standard deviation), and pulls the history towards the mean until it is within 1.25 times the spread:</p>
 <pre data-source="Resources/Shaders/AntialiasingTAAResolve.glsl">vec3 history = ToYCoCg(SampleHistory(previousUV));
 vec3 fromMean = history - mean;
-vec3 reach = max(deviation * ClipRange, vec3(0.0001));
+float moved = length(motion * vec2(size)) * u_Uniforms.Upscale;
+float clipRange = upscale ? mix(RestClipRange, ClipRange, clamp(moved, 0.0, 1.0)) : ClipRange;
+vec3 reach = max(deviation * clipRange, vec3(0.0001));
 float outside = max(max(abs(fromMean.x) / reach.x, abs(fromMean.y) / reach.y), abs(fromMean.z) / reach.z);
 vec3 clipped = outside &gt; 1.0 ? mean + fromMean / outside : history;</pre>
 <p>On the gray wall all nine pixels are gray, the spread is tiny, and the guard's green is pulled to gray at once. On a fence the nine pixels are dark and bright, the spread is large, and the history may stay. (<code>YCoCg</code> is another way to write a color: one number for the
-brightness, two for the tint. The limits fit better there.) The method is called <i>variance clipping</i>, from Marco Salvi of NVIDIA.</p>
+brightness, two for the tint. The limits fit better there.) The method is called <i>variance clipping</i>, from Marco Salvi of NVIDIA. (<code>upscale</code> belongs to the <a href="#render-scale">render scale</a> below.)</p>
 <p>Averages are soft, so a last pass sharpens the picture a little.</p>
 
 <h3 id="which">Which one when</h3>
@@ -320,6 +322,34 @@ brightness, two for the tint. The limits fit better there.) The method is called
 </table></div>
 <p class="meta">The times are from the engine's guide (November 2026, one test room, a Debug build). The Low quality setting replaces SMAA and TAA by FXAA. The racing game uses TAA, because fences and the edges of the track shimmer at speed.</p>
 <p>In the editor's Environment panel, the debug views <i>SMAA Edges</i>, <i>SMAA Weights</i> and <i>TAA Rejection</i> show what the methods found. In the last one, what the history lost is yellow.</p>
+</section>
+
+<section>
+<h2 id="render-scale">Render scale: fewer pixels, the same window</h2>
+<p>Walk past a fence of wooden boards and look through the gaps. Standing still, you see only narrow slices of the garden behind it. While you walk, each step shows other slices, and after a few steps you know the whole garden. Nobody showed you more at once; you
+put it together from many small looks.</p>
+<p>Most of a GPU's work is done once per pixel. A monitor with 3840 × 2160 pixels asks for four times the work of one with 1920 × 1080, and a weak GPU can't do it. The <b>render scale</b> is the way out: the scene is drawn smaller than the window, and the finished
+picture is scaled up. At 67 percent of the width and height only 45 percent of the pixels are left (0.67 × 0.67), at 50 percent a quarter. The game's UI is drawn after that, at the window's full size, so text stays sharp.</p>
+<p>Simply stretching the picture would make it soft everywhere. The engine has two better ways.</p>
+<p><b>With TAA: the walk past the fence.</b> TAA collects samples from many frames anyway. If the history has the window's size, each small frame fills in a part of it, and the jitter makes sure that it is another part each time. At 50 percent four times as many
+pixels wait for samples, so the sequence of offsets is four times as long:</p>
+<pre data-source="src/Renderer/Antialiasing.cpp">return (uint32_t)std::ceil(8.0f * std::max(upscale * upscale, 1.0f) - 0.01f);</pre>
+<p>A sample counts for a pixel by how close it fell to the pixel's center. If none is close in this frame, the pixel mostly keeps what it has and waits for a better one:</p>
+<pre data-source="Resources/Shaders/AntialiasingTAAResolve.glsl">vec2 away = (vec2(pixel + ivec2(x, y)) + 0.5 - place) * u_Uniforms.Upscale;
+float weight = exp(-SampleSharpness * dot(away, away));</pre>
+<p>What stands still becomes nearly as sharp as at full size. What has just come into view starts from one small frame and gets sharp within a few.</p>
+<p><b>Without TAA: one frame must do.</b> Think of somebody who enlarges a small drawing by hand. They don't make every dot bigger; they see that a row of dots is meant to be a line, and draw the line. The first pass does this: for each pixel of the window it looks at 12 pixels
+of the small picture, finds out which way an edge runs there, and averages <i>along</i> the edge, not across it. A second pass sharpens, only as much as the neighbors allow, so that no bright seams appear. Both follow AMD's <i>FidelityFX Super Resolution 1.0</i>. They can't bring back what the
+small picture never had: a wire thinner than its pixels stays broken.</p>
+<div class="table"><table>
+  <tr><th>Render scale</th><th>Pixels drawn</th><th>Racing, frames per second (TAA)</th><th>Outpost by night, GPU time (SMAA)</th></tr>
+  <tr><td>100 %</td><td>all</td><td>495</td><td>5.0 ms</td></tr>
+  <tr><td>67 %</td><td>45 %</td><td>729</td><td>3.4 ms</td></tr>
+  <tr><td>50 %</td><td>25 %</td><td>895</td><td>2.7 ms</td></tr>
+</table></div>
+<p class="meta">Measured in December 2026 on a GeForce RTX 3070 Ti at 2560 × 1369, High quality, at each scene's start, one run each.</p>
+<p>A quarter of the pixels doesn't make the frame four times as fast. Shadow maps, the bloom, the UI and the scaling itself cost the same as before, and so does the CPU. If the CPU is what the frame waits for, the render scale changes nothing (<a href="45-measuring-and-optimizing.html">chapter 45</a>).</p>
+<p>The textures need a hint too. The GPU chooses a smaller mip level when a surface covers fewer pixels (<a href="07-textures-and-samplers.html">chapter 7</a>), and for the small picture it would choose blurred ones. The shaders therefore ask for sharper levels than the small picture needs.</p>
 </section>
 
 <section>
@@ -384,6 +414,7 @@ bright pixel can't outweigh its neighbors.</p></div>
   <li><a href="https://www.iryoku.com/smaa/">SMAA: Enhanced Subpixel Morphological Antialiasing</a> (Jorge Jimenez and others, 2012): the paper and the source code.</li>
   <li><a href="https://research.nvidia.com/labs/rtr/publication/yang2020survey/">A Survey of Temporal Antialiasing Techniques</a> (Lei Yang, Shiqiu Liu, Marco Salvi, 2020): an overview of TAA and its faults.</li>
   <li><a href="https://developer.download.nvidia.com/gameworks/events/GDC2016/msalvi_temporal_supersampling.pdf">Slides on temporal supersampling</a> (Marco Salvi, NVIDIA, GDC 2016): ghosts, and variance clipping.</li>
+  <li><a href="https://github.com/GPUOpen-Effects/FidelityFX-FSR">FidelityFX Super Resolution 1.0</a> (AMD, 2021): the source code of the enlargement and the sharpening, with long comments.</li>
   <li><a href="https://docs.vulkan.org/spec/latest/chapters/primsrast.html">Vulkan Specification: Rasterization</a> (Khronos): multisampling.</li>
   <li><a href="https://docs.vulkan.org/spec/latest/chapters/copies.html">Vulkan Specification: Copy Commands</a> (Khronos): <code>vkCmdResolveImage</code>.</li>
   <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-resolvesubresource">ID3D12GraphicsCommandList::ResolveSubresource</a> (Microsoft) and <a href="https://developer.apple.com/documentation/metal/mtlstoreaction/multisampleresolve">MTLStoreAction.multisampleResolve</a> (Apple): resolving in DirectX 12 and Metal.</li>

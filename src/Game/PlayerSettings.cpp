@@ -14,7 +14,7 @@ bool PlayerSettings::IsEmpty() const
 	{
 		volumes |= bus.has_value();
 	}
-	return !Fullscreen && !Resolution && !Gpu && !VSync && !FrameRateLimit && !BatteryFrameRateLimit && !Quality && !volumes && Bindings.empty();
+	return !Fullscreen && !Resolution && !Gpu && !VSync && !FrameRateLimit && !BatteryFrameRateLimit && !Quality && !RenderScale && !volumes && Bindings.empty();
 }
 
 PlayerSettings PlayerSettings::Read(const YAML::Node& node)
@@ -60,6 +60,7 @@ PlayerSettings PlayerSettings::Read(const YAML::Node& node)
 			settings.Quality = tier;
 		}
 	});
+	read("RenderScale", [&](const YAML::Node& value) { settings.RenderScale = std::clamp(value.as<float>(), 0.5f, 1.0f); });
 	read("Volumes", [&](const YAML::Node& volumes)
 	{
 		if (volumes["Master"])
@@ -129,6 +130,10 @@ void PlayerSettings::Write(YAML::Emitter& out) const
 	if (Quality)
 	{
 		out << YAML::Key << "Quality" << YAML::Value << GetQualityTierName(*Quality);
+	}
+	if (RenderScale)
+	{
+		out << YAML::Key << "RenderScale" << YAML::Value << *RenderScale;
 	}
 	bool volumes = MasterVolume.has_value();
 	for (const std::optional<float>& bus : BusVolumes)

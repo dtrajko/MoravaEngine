@@ -24,6 +24,9 @@ class Texture2D;
  * KeepInitialState), its passes RHI render passes on the command list given. One object serves the main view and the
  * texture views (a pipeline for each target format, made the first time). TAA only serves the main view: it needs a
  * G-buffer and a history.
+ *
+ * With a render scale under 100 % (G2.1) the picture is smaller than the view. TAA makes it as large as the view (its history has
+ * the view's size); SMAA and FXAA smooth it at its own size, and the Upscaler enlarges it after them.
  */
 class Antialiasing
 {
@@ -61,17 +64,23 @@ public:
 	{
 		glm::mat4 CurrentToPrevious = glm::mat4(1.0f); // clip space, the camera alone, without jitter
 		glm::vec2 JitterMotion = glm::vec2(0.0f);      // what the jitter adds to the G-buffer's motion
+		glm::vec2 Jitter = glm::vec2(0.0f);            // how far the frame's picture was moved, in its pixels
 	};
 
-	// The sub-pixel offset of a frame (clip space): a Halton (2, 3) sequence of 8
-	static glm::vec2 GetJitter(uint64_t frame, uint32_t width, uint32_t height);
+	// How many frames the jitter's sequence has: 8, more when the frame is smaller than the view (upscale: the view's size / the
+	// frame's), so that every pixel of the view gets as many samples
+	static uint32_t GetJitterLength(float upscale);
+	// The sub-pixel offset of a frame of this size (clip space): a Halton (2, 3) sequence of length
+	static glm::vec2 GetJitter(uint64_t frame, uint32_t width, uint32_t height, uint32_t length = 8);
 
 	// Its shaders' passes and the SMAA lookup textures (PassHelpers::Init first: the quad)
 	void Create();
 	void Destroy();
 
-	// The images for this mode and size (made, remade or released). temporal: needed only with TAA
-	void Prepare(Target& target, AntialiasingMode mode, uint32_t width, uint32_t height, const TemporalImages* temporal = nullptr);
+	// The images for this mode and size (made, remade or released). temporal: needed only with TAA. outputWidth, outputHeight:
+	// the size TAA makes of it (0: the same)
+	void Prepare(Target& target, AntialiasingMode mode, uint32_t width, uint32_t height, const TemporalImages* temporal = nullptr,
+		uint32_t outputWidth = 0, uint32_t outputHeight = 0);
 	void Release(Target& target);
 	// The picture starts over (a new scene: what the history shows is gone)
 	static void ResetHistory(Target& target) { target.HasHistory = false; }
@@ -80,7 +89,7 @@ public:
 	void RecordPrepasses(RHI::CommandList* commandList, Target& target, AntialiasingMode mode, const TemporalFrame* temporal = nullptr);
 	// Before the render pass RecordResolve draws in: the images it reads in their states
 	void PrepareResolve(RHI::CommandList* commandList, Target& target, AntialiasingMode mode);
-	// Inside a render pass of the picture's usual target (its format), width x height
+	// Inside a render pass of the picture's usual target (its format), width x height (TAA: the output's size)
 	void RecordResolve(RHI::CommandList* commandList, Target& target, AntialiasingMode mode, RHI::Format format, uint32_t width, uint32_t height,
 		Output output = Output::Picture);
 

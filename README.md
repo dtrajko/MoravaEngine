@@ -14,12 +14,16 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 **Rendering**
 
-* Vulkan with hardware ray tracing: reflections, ambient occlusion and global illumination, with raster fallbacks for GPUs without it, and a path tracer as the reference
-* WebGPU, running on Vulkan or Direct3D 12 (Windows): the same renderer without ray tracing (reflections in screen space), through one graphics API layer
+* One renderer on three modern graphics APIs, through the engine's own graphics API layer: Vulkan, DirectX 12 and WebGPU show the same picture
+* Hardware ray tracing on Vulkan and DirectX 12: reflections, ambient occlusion and global illumination, with raster fallbacks for GPUs without it, and a path tracer as the reference
+* Vulkan: the main API, on Windows and Linux
+* DirectX 12 (Windows): a native backend with everything the Vulkan one draws, ray tracing included, and within 0 to 6 % of its frame rates (measured on an RTX 3070 Ti)
+* WebGPU (Windows), running on Vulkan or Direct3D 12: without ray tracing, with reflections in screen space
 * Physically based materials, image based lighting, glass, water and cutout materials
 * Sun, point and spot lights with shadows
 * Terrain, foliage with impostors, particles, decals and levels of detail
 * Volumetric light: the beams of lamps and of the sun in the air
+* Render scale: the scene drawn at 50 to 100 % of the resolution and scaled up, by TAA over many frames or along the edges, with the game's UI always sharp
 * SMAA and TAA antialiasing, bloom, auto exposure, eye adaptation and tonemapping
 
 **Gameplay**
@@ -33,10 +37,10 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 * Scene hierarchy, inspector, content browser, material library and editor, prefabs
 * Play, pause and step a game right in the viewport
-* Build Game: a finished game in its own folder, for Vulkan or WebGPU, with its assets packed
+* Build Game: a finished game in its own folder, for Vulkan, DirectX 12 or WebGPU, with its assets packed
 * A debug overlay (F3) with CPU and GPU times, and debug views of the renderer's passes
 
-**Platforms**: Windows 10 and 11, and Linux (built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
+**Platforms**: Windows 10 and 11 (Vulkan, DirectX 12, WebGPU), and Linux (Vulkan; built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
 
 **Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
 
@@ -44,7 +48,15 @@ The engine started as a set of experiments, and those older scenes are still her
 
 ## Screenshots
 
-The shooter Outpost in the editor with the debug overlay (F3), on WebGPU (running on Direct3D 12):
+The shooter Outpost by night in the editor, on DirectX 12 with ray tracing: volumetric light from the rotating searchlight on the southeast watchtower and from a floodlight, and the debug overlay (F3):
+
+![Outpost by night on DirectX 12: the searchlight's beam from the southeast watchtower](Screenshots/2026-12-29_21-03-40.png)
+
+The racing game on DirectX 12, drawn at 67 % of the resolution and scaled up by TAA:
+
+![Racing on DirectX 12 at a render scale of 67 %](Screenshots/2026-12-29_21-04-05.png)
+
+Outpost in the editor on WebGPU (running on Direct3D 12):
 
 ![Outpost in the editor with the debug overlay, on WebGPU over Direct3D 12](Screenshots/2026-12-24_16-42-24.png)
 
@@ -202,6 +214,7 @@ In WSL2 the window opens on the Windows desktop (WSLg). There the engine uses X1
 The graphics APIs are selected when CMake configures the project, with `-D` settings. The scene is selected in `src/config.h`, among the scenes of the compiled APIs.
 
 * `MORAVA_VULKAN`, `MORAVA_OPENGL` and `MORAVA_DIRECTX11` select which graphics APIs are compiled. They are independent: any combination works. All the scenes of a compiled API are compiled.
+* `MORAVA_D3D12` and `MORAVA_WEBGPU` add DirectX 12 and WebGPU to the Vulkan editor and player. These run the same scenes as Vulkan, and the API is chosen at the start, with `--rhi`.
 * In `src/config.h`, the block `#if !defined(MORAVA_SCENE_FROM_CMAKE)` has one line per API with the scene it runs, by default the first scene of that API in the list above it (`SCENE_ENV_MAP_VULKAN`, `SCENE_COTTAGE`, `SCENE_DX11`). Change the line to run another scene. When several APIs are compiled, the first in the order Vulkan, OpenGL, DirectX 11 runs its scene.
 * `MORAVA_SCENE` (optional) selects the scene in CMake instead, and then `src/config.h`'s choice is ignored. The graphics API of that scene is compiled automatically.
 
@@ -222,6 +235,17 @@ cmake --build build --config Debug --parallel
 ```
 
 EditorAppScene runs (`#define SCENE_ENV_MAP_VULKAN`). A plain `cmake -S . -B build` gives the same: with no API switched on and no `MORAVA_SCENE`, Vulkan is compiled.
+
+**Example: the editor and the games on DirectX 12** (64-bit Windows only; Vulkan stays beside it).
+
+```
+cmake -S . -B build -DMORAVA_D3D12=ON
+cmake --build build --config RelWithDebInfo --parallel
+build\RelWithDebInfo\MoravaEngine.exe --rhi d3d12 --project Outpost
+build\RelWithDebInfo\MoravaPlayer.exe --rhi d3d12 --project Racing
+```
+
+Without `--rhi d3d12` both run on Vulkan. A finished game for DirectX 12: Build Game's Graphics API setting.
 
 **Example: SceneDX11 with the DirectX 11 API** (Windows only).
 
@@ -294,10 +318,12 @@ The scenes:
 
 ### Command line options
 
-For the Vulkan editor (`ENV_MAP_VULKAN`):
+For the editor (`ENV_MAP_VULKAN`), on every graphics API:
 
 | Option | Meaning |
 |---|---|
+| `--rhi <vulkan, d3d12 or webgpu>` | The graphics API: Vulkan (default), DirectX 12 (a build with `MORAVA_D3D12`) or WebGPU (`MORAVA_WEBGPU`); also MoravaPlayer and finished games |
+| `--render-scale <50 to 100>` | Draw the scene at this percentage of the resolution and scale it up (also MoravaPlayer) |
 | `--project <file or name>` | Open this project and its start scene at startup, e.g. `--project Projects/Sample/Sample.mproject` or `--project Sample` (also MoravaPlayer: plays it) |
 | `--scene <file>` | Open this scene at startup, e.g. `--scene Scenes/Old_Stove_Corner.mscene` (also MoravaPlayer: plays it) |
 | `--select <name>` | Select the entity of this name in that scene |

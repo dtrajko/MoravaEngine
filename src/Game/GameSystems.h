@@ -76,16 +76,18 @@ public:
 	GameSettings& EditSettings() { return m_Settings; }
 	const GameSettings& GetSaveData() const { return m_SaveData; }
 
-	// What a script asked of the owner in the frame (Application.Resolution, Application.VSync, Quality.Level), true once
+	// What a script asked of the owner in the frame (Application.Resolution, Application.VSync, Quality.Level, Quality.RenderScale), true once
 	// each. The choices are in the player's settings already
 	bool TakeResolutionRequest(PlayerResolution& resolution);
 	bool TakeVSyncRequest(bool& vsync);
 	// Application.FrameRateLimit or BatteryFrameRateLimit set: the limits to use now (the player's choice, else the project's)
 	bool TakeFrameRateLimitRequest(int& limit, int& batteryLimit);
 	bool TakeQualityRequest(QualityTier& tier);
+	bool TakeRenderScaleRequest(float& scale); // 0: the quality tier's
 	// The owner's view of what the scripts read (Application.Resolutions, Application.Resolution, Application.VSync,
-	// Quality.Level), each frame before the game loop
-	void SetDisplayState(const std::vector<PlayerResolution>& resolutions, PlayerResolution resolution, bool vsync, QualityTier tier, bool rayTracing);
+	// Quality.Level, Quality.RenderScale), each frame before the game loop
+	void SetDisplayState(const std::vector<PlayerResolution>& resolutions, PlayerResolution resolution, bool vsync, QualityTier tier, float renderScale,
+		bool rayTracing);
 
 	// The mouse over the game's view (view: its size in pixels), each frame before the input is sampled: the mouse buttons
 	// the game's UI holds, for InputSystem::SetBlockedMouseButtons (0 without a game, or in Simulate)

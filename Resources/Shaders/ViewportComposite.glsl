@@ -69,59 +69,14 @@ DRAW_CONSTANTS Uniforms
 	float DebugView;          // a G-buffer view instead of the scene: 1 normals, 2 roughness, 3 linear depth, 4 motion;
 	                          // 5 the ray-traced view's image (0: off); 6: the path tracer's image in the scene's place;
 	                          // 7: the reflection image, likewise
+	float WithoutOverlay;     // 1: the overlay and the outline come later, over the upscaled picture (ViewportOverlay.glsl)
 	vec4 DebugParams;         // xy = the projection matrix's [2][2] and [3][2] (depth -> distance), z = the distance shown as
 	                          // white (linear depth), w = the motion shown at full color, in pixels
 } u_Uniforms;
 
 #include "Include/Tonemap.glslh"
 
-// How much of its strength the outline keeps along a border of the selection that is hidden (behind a model, under the water)
-const float HiddenOutlineStrength = 0.3;
-
-// The selection's outline on this pixel (0: none, 1: full): the pixels just outside its silhouette, within OutlineWidth
-// pixels of it. Only the silhouette's outer border: what stands in front of the selection gets no line where it covers it
-// (with a floor selected, everything on it would look selected too). Where the border itself is hidden the line is faint,
-// so a hidden model can still be found, but doesn't look as if it were in front of what hides it.
-float SelectionOutline()
-{
-	int radius = int(ceil(u_Uniforms.OutlineWidth));
-	if (radius <= 0)
-	{
-		return 0.0;
-	}
-
-	ivec2 size = textureSize(u_SelectionMask, 0);
-	ivec2 pixel = ivec2(Input.TexCoord * vec2(size));
-	if (texelFetch(u_SelectionMask, clamp(pixel, ivec2(0), size - 1), 0).r > 0.5)
-	{
-		return 0.0; // inside the silhouette, hidden or not
-	}
-
-	float visible = 0.0;
-	float hidden = 0.0;
-	for (int y = -radius; y <= radius; y++)
-	{
-		for (int x = -radius; x <= radius; x++)
-		{
-			ivec2 neighbor = clamp(pixel + ivec2(x, y), ivec2(0), size - 1);
-			vec2 mask = texelFetch(u_SelectionMask, neighbor, 0).rg;
-			if (mask.r > 0.5)
-			{
-				// Round outline with a soft (anti-aliased) edge
-				float coverage = clamp(u_Uniforms.OutlineWidth + 0.5 - length(vec2(x, y)), 0.0, 1.0);
-				if (mask.g > 0.5)
-				{
-					visible = max(visible, coverage);
-				}
-				else
-				{
-					hidden = max(hidden, coverage);
-				}
-			}
-		}
-	}
-	return max(visible, hidden * HiddenOutlineStrength);
-}
+#include "Include/SelectionOutline.glslh"
 
 // The G-buffer as a display color (shown as it is: no exposure, tonemapping or gamma, so the values can be read off the
 // screen). Where there is no surface (the sky): black, white in the depth view.
@@ -195,11 +150,17 @@ void main()
 		displayColor = GBufferView(int(u_Uniforms.DebugView + 0.5));
 	}
 
+	if (u_Uniforms.WithoutOverlay > 0.5)
+	{
+		o_Color = vec4(displayColor, 1.0);
+		return;
+	}
+
 	vec4 overlay = texture(sampler2D(u_OverlayTexture, s_LinearClamp), Input.TexCoord);
 	// Premultiplied: the overlay's pipelines blend into a cleared image (Renderer's RecordEditorOverlayPasses,
 	// DebugDraw), so its color is already times its coverage
 	displayColor = displayColor * (1.0 - overlay.a) + overlay.rgb;
-	displayColor = mix(displayColor, u_Uniforms.OutlineColor.rgb, SelectionOutline() * u_Uniforms.OutlineColor.a);
+	displayColor = mix(displayColor, u_Uniforms.OutlineColor.rgb, SelectionOutline(Input.TexCoord, u_Uniforms.OutlineWidth) * u_Uniforms.OutlineColor.a);
 
 	o_Color = vec4(displayColor, 1.0);
 }

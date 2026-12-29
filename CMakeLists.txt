@@ -65,8 +65,8 @@ if(MORAVA_WEBGPU AND NOT (WIN32 AND MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8))
     message(FATAL_ERROR "MORAVA_WEBGPU: 64-bit Windows with Visual Studio only so far")
 endif()
 
-# DirectX 12, the RHI's third backend (docs/rendering/RHI_Plan.html, phase D): so far its shaders. Its DXC is the Vulkan SDK's
-option(MORAVA_D3D12 "Compile the RHI's DirectX 12 backend (in work)" OFF)
+# DirectX 12, the RHI's third backend (docs/rendering/RHI_Plan.html, phase D). Its DXC is the Vulkan SDK's
+option(MORAVA_D3D12 "Compile the RHI's DirectX 12 backend, beside Vulkan" OFF)
 if(MORAVA_D3D12 AND NOT (WIN32 AND MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8))
     message(FATAL_ERROR "MORAVA_D3D12: 64-bit Windows with Visual Studio only")
 endif()

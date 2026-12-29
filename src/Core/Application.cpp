@@ -110,6 +110,8 @@ Application* Application::Get()
 //   --frames-in-flight 1|2  Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU
 //                           after each frame, as before 2026-11-14 (to compare, or if a frame shows another's data)
 //   --quality <tier>        the player draws with this quality tier: Low, Medium, High, Ultra, or Auto (the GPU's)
+//   --render-scale <percent>  the scene drawn at this share of the view's width and height, 50 to 100, and scaled up, whatever
+//                           the quality tier, the player or the editor's panel says (67: G2.1 of docs/rendering/RHI_Plan.html)
 //   --fps-limit <n>         the player's frame rate limit for this run (0: none), whatever the player chose
 //   --on-battery            the player acts as if the computer ran on its battery: its battery frame rate limit applies
 //   --select <name>        select the entity of this name in the scene opened with --scene (EditorAppScene: a name of
@@ -344,6 +346,20 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--quality" && hasValue)
 		{
 			commandLine.Quality = argv[++i];
+		}
+		else if (option == "--render-scale" && hasValue)
+		{
+			const std::string value = argv[++i];
+			char* end = nullptr;
+			const float percent = std::strtof(value.c_str(), &end);
+			if (end != value.c_str() && *end == '\0' && percent >= 50.0f && percent <= 100.0f)
+			{
+				commandLine.RenderScale = percent / 100.0f;
+			}
+			else
+			{
+				Log::GetLogger()->warn("Command line: --render-scale takes a percentage from 50 to 100, got '{0}' (ignored)", value);
+			}
 		}
 		else if (option == "--crash-test" && hasValue)
 		{

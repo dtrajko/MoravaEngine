@@ -42,6 +42,7 @@
 #include "TerrainRenderer.h"
 #include "TextureViews.h"
 #include "UIRenderer.h"
+#include "Upscaler.h"
 #include "VolumetricLight.h"
 #include "Water.h"
 #include "Scene/Scene.h"
@@ -134,6 +135,11 @@ static PresentRHI s_PresentRHI;
 static Antialiasing s_Antialiasing;
 static Antialiasing::Target s_AntialiasingTarget;
 static Antialiasing::TemporalFrame s_TemporalFrame; // TAA, this frame's (UpdateFrameUniforms)
+// The render scale (docs/rendering/RHI_Plan.html, G2.1): the scene's own size, s_Framebuffer's, at most the view's (UpdateRenderSize),
+// and what makes the finished picture as large as the view. The composite's framebuffer, the bloom, the overlay, the selection mask
+// and the UI have the view's size
+static Upscaler s_Upscaler;
+static float s_RenderScale = 0.0f; // the player's (SetRenderScale); 0: the quality tier's
 
 // How the scene is drawn: shadows, ray tracing, reflections, ambient occlusion, bloom (see RenderSettings).
 // This frame's copy of the scene owner's settings, as the quality tier draws them (Quality).
@@ -169,6 +175,7 @@ static ViewOptions s_ViewOptions;
 
 static Ref<Framebuffer> s_OverlayFramebuffer;
 static Ref<Framebuffer> s_SelectionMaskFramebuffer;
+static bool s_DebugDrawingsDrawn = false; // in the overlay, this frame
 // The overlay's and the selection mask's pipelines and their passes (R3.4: through the RHI)
 static OverlayPass s_OverlayPass;
 
@@ -187,6 +194,7 @@ static uint64_t GetUIImage(RHI::Texture* texture, uint32_t arraySlice = 0, RHI::
 }
 static uint32_t s_ViewportWidth = 1280;              // to be removed from VulkanRenderer
 static uint32_t s_ViewportHeight = 720;              // to be removed from VulkanRenderer
+static glm::uvec2 s_RenderSize(1280, 720);           // the scene's: the viewport's times the render scale
 // Models submitted for this frame, with their transforms and the material of each mesh
 struct SubmittedModel
 {
@@ -997,6 +1005,7 @@ static glm::vec4 GetDisplayTone()
 
 // Per-frame constant buffers of the mesh shaders (set 0): written once per frame, read by every mesh (s_FrameConstants).
 static AntialiasingMode GetViewAntialiasing();
+static bool IsUpscaling();
 
 static void UpdateFrameUniforms()
 {
@@ -1013,7 +1022,8 @@ static void UpdateFrameUniforms()
 	static bool s_HasPreviousViewProjection = false;
 	const glm::mat4 viewProjection = camera.GetViewProjection();
 	const glm::vec2 jitter = GetViewAntialiasing() == AntialiasingMode::TAA ?
-		Antialiasing::GetJitter(s_JitterFrame++, s_ViewportWidth, s_ViewportHeight) : glm::vec2(0.0f);
+		Antialiasing::GetJitter(s_JitterFrame++, s_RenderSize.x, s_RenderSize.y, Antialiasing::GetJitterLength((float)s_ViewportHeight / (float)s_RenderSize.y)) :
+		glm::vec2(0.0f);
 	glm::mat4 jitterOffset(1.0f);
 	jitterOffset[3][0] = jitter.x;
 	jitterOffset[3][1] = jitter.y;
@@ -1023,6 +1033,7 @@ static void UpdateFrameUniforms()
 	glm::mat4 cameraMatrices[2] = { drawnViewProjection, s_HasPreviousViewProjection ? s_PreviousDrawnViewProjection : drawnViewProjection };
 	s_TemporalFrame.CurrentToPrevious = (s_HasPreviousViewProjection ? s_PreviousViewProjection : viewProjection) * glm::inverse(viewProjection);
 	s_TemporalFrame.JitterMotion = s_HasPreviousViewProjection ? (jitter - s_PreviousJitter) * 0.5f : glm::vec2(0.0f); // in UV
+	s_TemporalFrame.Jitter = jitter * 0.5f * glm::vec2(s_RenderSize);
 	s_PreviousViewProjection = viewProjection;
 	s_PreviousDrawnViewProjection = drawnViewProjection;
 	s_PreviousJitter = jitter;
@@ -1066,6 +1077,9 @@ static void UpdateFrameUniforms()
 	ub.CameraPosition = camera.GetPosition();
 	ub.EnvMapRotation = s_EnvMapRotation;
 	ub.DisplayTone = GetDisplayTone();
+	// u_MapBias: the maps as detailed as at the view's size, for TAA, which averages the frames. The others show what one frame
+	// has, and that much detail would shimmer: half way
+	ub.DisplayTone.z = std::log2((float)s_RenderSize.y / (float)s_ViewportHeight) * (GetViewAntialiasing() == AntialiasingMode::TAA ? 1.0f : 0.5f);
 	ub.HazeParams = s_HazeParams;
 	FillWaterSceneData(s_WaterSettings, camera.GetPosition(), GetWaterSunDirection(), ub);
 	// The light grid this frame's is built for (s_LightGrid.Record, with the same camera)
@@ -1173,6 +1187,7 @@ static float GetModelWorldSize(EntityID entry)
 static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 {
 	const glm::mat4 viewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
+	s_OverlayPass.ResetDrawn();
 	// The models, when an overlay draws them (the player's view draws none: no walk through the scene each frame)
 	const OverlaySettings& overlays = s_ViewOptions.Overlays;
 	const bool drawsModels = !s_ViewOptions.Selection.empty() || overlays.Wireframe != OverlayScopeOff || overlays.BoundingBoxes != OverlayScopeOff ||
@@ -1391,11 +1406,13 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 	// The debug views' drawings (the Navigation view) over it, through the RHI, hidden by the scene: they test against its
 	// depth themselves
 	DebugDraw::RecordInfo debugDrawInfo; // (none: lets go of what wasn't set for this frame)
-	if (DebugDraw::HasDrawings() && s_GBuffer.IsValid())
+	s_DebugDrawingsDrawn = DebugDraw::HasDrawings() && s_GBuffer.IsValid();
+	if (s_DebugDrawingsDrawn)
 	{
 		debugDrawInfo.Target = overlayColor;
 		debugDrawInfo.SceneDepth = s_GBuffer.GetDepthTexture();
-		debugDrawInfo.ViewProjection = s_DrawnViewProjection;
+		// (With TAA's jitter, as TAA smooths them too; upscaling, they go over its result)
+		debugDrawInfo.ViewProjection = IsUpscaling() ? viewProjection : s_DrawnViewProjection;
 		debugDrawInfo.Projection = s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix();
 		debugDrawInfo.CameraPosition = s_Data.SceneData.SceneCamera.Camera.GetPosition();
 		debugDrawInfo.FrameSlot = FrameSlot();
@@ -1739,8 +1756,8 @@ void Renderer::Init()
 		framebufferSpec.CopySource = true; // the water copies its color and depth (see GeometryPass)
 		framebufferSpec.LoadDepth = true;  // the G-buffer prepass writes the depth (see s_GBuffer)
 		framebufferSpec.DebugName = "Viewport";
-		framebufferSpec.Width = s_ViewportWidth;
-		framebufferSpec.Height = s_ViewportHeight;
+		framebufferSpec.Width = s_RenderSize.x;
+		framebufferSpec.Height = s_RenderSize.y;
 		s_Framebuffer = Framebuffer::Create(framebufferSpec);
 		s_Framebuffer->AddResizeCallback([](Ref<Framebuffer> framebuffer)
 		{
@@ -1842,6 +1859,7 @@ void Renderer::Init()
 	PassHelpers::Init(s_Data.QuadVertexBuffer->GetRHIBuffer(), s_Data.QuadIndexBuffer->GetRHIBuffer(),
 		s_Data.QuadIndexBuffer->GetCount()); // the passes drawn through the RHI share it
 	s_Antialiasing.Create();
+	s_Upscaler.Create();
 	s_UI.Create();
 	s_TextureViews.Create(&s_Antialiasing); // their composite draws the quad
 
@@ -1929,6 +1947,7 @@ void Renderer::Shutdown()
 	s_TextureViews.Destroy();
 	s_Antialiasing.Release(s_AntialiasingTarget);
 	s_Antialiasing.Destroy();
+	s_Upscaler.Destroy();
 	s_UI.Destroy();
 	s_UIDrawList.Clear();
 	UILayout::ClearImageCache();
@@ -4200,15 +4219,10 @@ static std::string DescribeVSync(const RHI::Swapchain* swapchain, int refreshRat
 	}
 }
 
-// The main view's antialiasing in words, with what its passes cost: inside the viewport composite's scope (the texture
-// cameras' passes of the same names are inside their own scopes)
-static std::string DescribeAntialiasing(const Profiler::FrameResults& results)
+// What the passes whose names start with one of prefixes cost inside the viewport composite's scope (the texture cameras' passes
+// of the same names are inside their own scopes)
+static double GetCompositePassesMs(const Profiler::FrameResults& results, std::initializer_list<const char*> prefixes)
 {
-	const AntialiasingMode mode = GetViewAntialiasing();
-	if (mode == AntialiasingMode::Off || !results.Valid)
-	{
-		return GetAntialiasingModeName(mode);
-	}
 	double ms = 0.0;
 	int compositeDepth = -1;
 	for (const Profiler::ScopeResult& scope : results.Scopes)
@@ -4221,15 +4235,47 @@ static std::string DescribeAntialiasing(const Profiler::FrameResults& results)
 		{
 			break;
 		}
-		else if (scope.Name == "FXAA" || scope.Name.rfind("SMAA ", 0) == 0 || scope.Name.rfind("TAA ", 0) == 0)
+		else if (std::any_of(prefixes.begin(), prefixes.end(), [&](const char* prefix) { return scope.Name.rfind(prefix, 0) == 0; }))
 		{
 			ms += scope.SmoothedGpuMs;
 		}
 	}
+	return ms;
+}
+
+// The main view's antialiasing in words, with what its passes cost
+static std::string DescribeAntialiasing(const Profiler::FrameResults& results)
+{
+	const AntialiasingMode mode = GetViewAntialiasing();
+	if (mode == AntialiasingMode::Off || !results.Valid)
+	{
+		return GetAntialiasingModeName(mode);
+	}
+	const double ms = GetCompositePassesMs(results, { "FXAA", "SMAA ", "TAA " });
 	// Its share of the whole frame: the time the FPS row shows
 	const double frameMs = Profiler::GetSmoothedCpuFrameMs();
 	char text[64];
 	snprintf(text, sizeof(text), "%s, %.2f ms  %.1f %%", GetAntialiasingModeName(mode), ms, frameMs > 0.0 ? 100.0 * ms / frameMs : 0.0);
+	return text;
+}
+
+// The render scale in words: "100 %", "75 %, 1920 x 1080 scaled up by TAA", with the Upscaler's cost when it does it
+static std::string DescribeRenderScale(const Profiler::FrameResults& results)
+{
+	char text[96];
+	int length = snprintf(text, sizeof(text), "%.0f %%", s_RenderSettings.RenderScale * 100.0f);
+	if (s_RenderSize != glm::uvec2(s_ViewportWidth, s_ViewportHeight))
+	{
+		length += snprintf(text + length, sizeof(text) - length, ", %u x %u scaled up", s_RenderSize.x, s_RenderSize.y);
+		if (GetViewAntialiasing() == AntialiasingMode::TAA)
+		{
+			snprintf(text + length, sizeof(text) - length, " by TAA");
+		}
+		else if (IsUpscaling() && results.Valid)
+		{
+			snprintf(text + length, sizeof(text) - length, ", %.2f ms", GetCompositePassesMs(results, { "Upscale" }));
+		}
+	}
 	return text;
 }
 
@@ -4311,6 +4357,7 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 	frame.Fps = Profiler::GetFps();
 	frame.CpuMs = Profiler::GetSmoothedCpuFrameMs();
 	frame.Antialiasing = DescribeAntialiasing(results);
+	frame.RenderScale = DescribeRenderScale(results);
 	frame.GpuValid = results.Valid;
 	frame.GpuMs = results.SmoothedGpuMs;
 	frame.History = Profiler::GetCpuHistory().data();
@@ -4391,6 +4438,33 @@ static AntialiasingMode GetViewAntialiasing()
 		return AntialiasingMode::TAA;
 	}
 	return s_ViewOptions.DebugView == DebugViewOff ? s_RenderSettings.Antialiasing : AntialiasingMode::Off;
+}
+
+// The scene's picture is smaller than the view and gets a pass that enlarges it well. The debug views that show data as it is
+// don't: the composite draws them straight at the view's size
+static bool IsUpscaling()
+{
+	return s_RenderSize != glm::uvec2(s_ViewportWidth, s_ViewportHeight) &&
+		(s_ViewOptions.DebugView == DebugViewOff || GetViewAntialiasing() != AntialiasingMode::Off);
+}
+
+// The render scale to draw with: the view's (to compare), else the player's, else the quality tier's
+static float ChooseRenderScale(float tierScale)
+{
+	const float scale = s_ViewOptions.RenderScale > 0.0f ? s_ViewOptions.RenderScale : s_RenderScale > 0.0f ? s_RenderScale : tierScale;
+	return std::clamp(scale, Upscaler::MinScale, 1.0f);
+}
+
+// The scene's size this frame, before anything of the frame uses it; another one: its images are made again (as for a resize)
+static void UpdateRenderSize()
+{
+	const float scale = s_RenderSettings.RenderScale = ChooseRenderScale(s_RenderSettings.RenderScale);
+	const glm::uvec2 size = glm::max(glm::uvec2(glm::round(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight) * scale)), glm::uvec2(1));
+	if (size != s_RenderSize)
+	{
+		s_RenderSize = size;
+		Renderer::s_ViewportFBNeedsResize = true;
+	}
 }
 
 // The bindings of Include/Samplers.glslh's shared samplers (set 0 of the shaders that read textures)
@@ -4527,7 +4601,16 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 	const uint32_t height = framebuffer->GetHeight();
 	const AntialiasingMode antialiasing = s_AntialiasingTarget.Input ? GetViewAntialiasing() : AntialiasingMode::Off;
 	RHI::Texture* pictureColor = framebuffer->GetRHIColorTexture();
-	RHI::Texture* targetColor = antialiasing != AntialiasingMode::Off ? s_AntialiasingTarget.Input.Get() : pictureColor;
+	// A render scale under 100 %: the composite and SMAA or FXAA at the scene's size, then the enlargement (spatial), or TAA's;
+	// the overlay and the selection's outline after it
+	const bool upscale = IsUpscaling();
+	const bool spatial = upscale && antialiasing != AntialiasingMode::TAA;
+	if (spatial && !s_Upscaler.GetInput())
+	{
+		return; // (not made: logged)
+	}
+	const glm::uvec2 sceneSize = upscale ? s_RenderSize : glm::uvec2(width, height);
+	RHI::Texture* targetColor = antialiasing != AntialiasingMode::Off ? s_AntialiasingTarget.Input.Get() : spatial ? s_Upscaler.GetInput() : pictureColor;
 
 	// The tone mapping's textures, its binding set and pipeline
 	const std::array<RHI::Texture*, ViewportCompositeRHI::TextureCount> textures = GetViewportCompositeTextures();
@@ -4597,15 +4680,15 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 	s_UI.Prepare(commandList, s_UIDrawList);
 
 	PassHelpers::BeginRenderPass(commandList, targetColor, RHI::LoadOp::Clear, RHI::Color(0.1f, 0.1f, 0.1f, 1.0f), nullptr, "Viewport composite");
-	Profiler::CountRenderPass(width, height);
+	Profiler::CountRenderPass(sceneSize.x, sceneSize.y);
 	RHI::GraphicsState state;
 	state.Pipeline = pipeline;
 	state.Bindings = { bindings };
 	state.VertexBuffers = { { s_Data.QuadVertexBuffer->GetRHIBuffer(), 0, 0 } };
 	state.IndexBuffer = { s_Data.QuadIndexBuffer->GetRHIBuffer(), RHI::Format::R32_UINT, 0 };
 	RHI::Viewport viewport;
-	viewport.MaxX = (float)width;
-	viewport.MaxY = (float)height;
+	viewport.MaxX = (float)sceneSize.x;
+	viewport.MaxY = (float)sceneSize.y;
 	state.Viewport.Viewports = { viewport };
 	commandList->SetGraphicsState(state);
 
@@ -4619,7 +4702,7 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 		float HuePreservation;
 		float RawScene;
 		float DebugView;
-		float Padding;
+		float WithoutOverlay;
 		glm::vec4 DebugParams;
 	} uniforms;
 	static_assert(sizeof(CompositeUniforms) == 64, "layout mismatch with the Uniforms block of ViewportComposite.glsl");
@@ -4650,7 +4733,7 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 	{
 		uniforms.DebugView = 7.0f; // the reflection image, likewise
 	}
-	uniforms.Padding = 0.0f;
+	uniforms.WithoutOverlay = upscale ? 1.0f : 0.0f;
 	uniforms.DebugParams = glm::vec4(projection[2][2], projection[3][2], s_ViewOptions.DebugViewDepthRange, s_ViewOptions.DebugViewMotionScale);
 	commandList->SetDrawConstants(uniforms);
 
@@ -4659,20 +4742,53 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 	commandList->DrawIndexed(draw);
 	Profiler::CountDraw(s_Data.QuadIndexBuffer->GetCount() / 3);
 
-	if (antialiasing != AntialiasingMode::Off)
+	if (targetColor != pictureColor)
 	{
-		// The picture smoothed into the composite's target, where the UI goes on
+		// The picture smoothed and enlarged into the composite's target, where the UI goes on
 		commandList->EndRenderPass();
 		commandList->SetTextureState(targetColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 		commandList->CommitBarriers();
-		s_Antialiasing.RecordPrepasses(commandList, s_AntialiasingTarget, antialiasing, &s_TemporalFrame);
-		s_Antialiasing.PrepareResolve(commandList, s_AntialiasingTarget, antialiasing);
-		PassHelpers::BeginRenderPass(commandList, pictureColor, RHI::LoadOp::Clear, RHI::Color(0.1f, 0.1f, 0.1f, 1.0f), nullptr, "Antialiasing");
-		Profiler::CountRenderPass(width, height);
-		s_Antialiasing.RecordResolve(commandList, s_AntialiasingTarget, antialiasing, pictureColor->GetDesc().Format, width, height,
-			s_ViewOptions.DebugView == DebugViewSMAAEdges ? Antialiasing::Output::Edges :
+		const RHI::Color clearColor(0.1f, 0.1f, 0.1f, 1.0f);
+		const Antialiasing::Output output = s_ViewOptions.DebugView == DebugViewSMAAEdges ? Antialiasing::Output::Edges :
 			s_ViewOptions.DebugView == DebugViewSMAAWeights ? Antialiasing::Output::Weights :
-			s_ViewOptions.DebugView == DebugViewTAARejection ? Antialiasing::Output::TAARejection : Antialiasing::Output::Picture);
+			s_ViewOptions.DebugView == DebugViewTAARejection ? Antialiasing::Output::TAARejection : Antialiasing::Output::Picture;
+		if (antialiasing != AntialiasingMode::Off)
+		{
+			s_Antialiasing.RecordPrepasses(commandList, s_AntialiasingTarget, antialiasing, &s_TemporalFrame);
+			s_Antialiasing.PrepareResolve(commandList, s_AntialiasingTarget, antialiasing);
+		}
+		if (spatial)
+		{
+			if (antialiasing != AntialiasingMode::Off)
+			{
+				RHI::Texture* small = s_Upscaler.GetInput();
+				PassHelpers::BeginRenderPass(commandList, small, RHI::LoadOp::Clear, clearColor, nullptr, "Antialiasing");
+				Profiler::CountRenderPass(sceneSize.x, sceneSize.y);
+				s_Antialiasing.RecordResolve(commandList, s_AntialiasingTarget, antialiasing, small->GetDesc().Format, sceneSize.x, sceneSize.y, output);
+				commandList->EndRenderPass();
+				commandList->SetTextureState(small, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+			}
+			s_Upscaler.RecordUpscale(commandList);
+		}
+		const bool overlay = upscale && (s_OverlayPass.HasDrawn() || s_DebugDrawingsDrawn);
+		if (overlay)
+		{
+			s_Upscaler.PrepareOverlay(commandList, s_OverlayFramebuffer->GetRHIColorTexture(), s_SelectionMaskFramebuffer->GetRHIColorTexture());
+		}
+		PassHelpers::BeginRenderPass(commandList, pictureColor, RHI::LoadOp::Clear, clearColor, nullptr, spatial ? "Upscale sharpen" : "Antialiasing");
+		Profiler::CountRenderPass(width, height);
+		if (spatial)
+		{
+			s_Upscaler.RecordSharpen(commandList, pictureColor->GetDesc().Format);
+		}
+		else
+		{
+			s_Antialiasing.RecordResolve(commandList, s_AntialiasingTarget, antialiasing, pictureColor->GetDesc().Format, width, height, output);
+		}
+		if (overlay)
+		{
+			s_Upscaler.RecordOverlay(commandList, pictureColor->GetDesc().Format, glm::uvec2(width, height), uniforms.OutlineColor, uniforms.OutlineWidth);
+		}
 	}
 
 	if (!s_UIDrawList.IsEmpty())
@@ -4857,6 +4973,7 @@ void Renderer::Draw(::Camera* camera)
 	s_FrameList->Open();
 	s_RenderSettings = Quality::Apply(s_QualityTier, s_OwnerRenderSettings ? *s_OwnerRenderSettings : RenderSettings());
 	s_ViewOptions = s_OwnerViewOptions ? *s_OwnerViewOptions : ViewOptions();
+	UpdateRenderSize();
 	CpuStats::Timer stages(CpuStats::ParentDraw); // where Draw's time goes (the Stats panel, F3, --frame-stats)
 
 	// This frame's environment, lights, water and probe volume, from the scene (see ExtractEnvironment, ExtractLights,
@@ -5143,7 +5260,7 @@ void Renderer::Draw(::Camera* camera)
 
 	if (s_ViewportFBNeedsResize)
 	{
-		s_Framebuffer->Resize(s_ViewportWidth, s_ViewportHeight);
+		s_Framebuffer->Resize(s_RenderSize.x, s_RenderSize.y);
 		s_HasLastSceneColor = false; // a new texture
 		s_Water.Resize(s_Framebuffer->GetWidth(), s_Framebuffer->GetHeight());
 		s_Glass.Resize(s_Framebuffer->GetWidth(), s_Framebuffer->GetHeight());
@@ -5177,7 +5294,8 @@ void Renderer::Draw(::Camera* camera)
 	Antialiasing::TemporalImages temporalImages;
 	temporalImages.Motion = s_GBuffer.GetMotionTexture();
 	temporalImages.Depth = s_GBuffer.GetDepthTexture();
-	s_Antialiasing.Prepare(s_AntialiasingTarget, GetViewAntialiasing(), s_ViewportCompositeFramebuffer->GetWidth(), s_ViewportCompositeFramebuffer->GetHeight(), &temporalImages);
+	s_Antialiasing.Prepare(s_AntialiasingTarget, GetViewAntialiasing(), s_RenderSize.x, s_RenderSize.y, &temporalImages, s_ViewportWidth, s_ViewportHeight);
+	s_Upscaler.Prepare(IsUpscaling() && GetViewAntialiasing() != AntialiasingMode::TAA, s_RenderSize, glm::uvec2(s_ViewportWidth, s_ViewportHeight));
 
 	// The per-frame set of what the renderer holds now (after everything above that may have replaced a part of it), and
 	// the water reflection's
@@ -5560,6 +5678,21 @@ void Renderer::SetQualityTier(QualityTier tier)
 QualityTier Renderer::GetQualityTier()
 {
 	return s_QualityTier;
+}
+
+void Renderer::SetRenderScale(float scale)
+{
+	s_RenderScale = scale > 0.0f ? std::clamp(scale, Upscaler::MinScale, 1.0f) : 0.0f;
+}
+
+float Renderer::GetRenderScale()
+{
+	return ChooseRenderScale(Quality::Apply(s_QualityTier, RenderSettings()).RenderScale);
+}
+
+glm::uvec2 Renderer::GetRenderSize()
+{
+	return s_RenderSize;
 }
 
 void Renderer::SetGameTime(bool running, float timeScale)

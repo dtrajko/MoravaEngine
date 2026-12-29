@@ -470,6 +470,11 @@ struct ScriptNativeApi
 	void (*Quality_SetLevel)(int32_t level);
 	int32_t (*Quality_IsAutomatic)();
 	int32_t (*Quality_IsRayTracingSupported)();
+	// The render scale: the share of the view's width and height the scene is drawn at (0.5 to 1). Set: from the next frame on; 0 is
+	// automatic (the tier's, no choice kept). IsAutomatic: 1 when the player chose none
+	float (*Quality_GetRenderScale)();
+	void (*Quality_SetRenderScale)(float scale);
+	int32_t (*Quality_IsRenderScaleAutomatic)();
 	// Input's bindings (11.4): how many an action has (-1: no such action); one as a player reads it ("Space", "Gamepad A"),
 	// as Entity_GetName (-2: no such binding or part), with its InputDevice in device (part: InputBindingPart). Rebind: the
 	// next press replaces it (InputSystem::StartRebind): 1 started, 0 not. The rebind's InputRebindState; Cancel gives it

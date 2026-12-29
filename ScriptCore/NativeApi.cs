@@ -149,6 +149,9 @@ namespace Morava
         public delegate* unmanaged<int, void> Quality_SetLevel;
         public delegate* unmanaged<int> Quality_IsAutomatic;
         public delegate* unmanaged<int> Quality_IsRayTracingSupported;
+        public delegate* unmanaged<float> Quality_GetRenderScale;
+        public delegate* unmanaged<float, void> Quality_SetRenderScale;
+        public delegate* unmanaged<int> Quality_IsRenderScaleAutomatic;
         public delegate* unmanaged<char*, int, int> Input_GetBindingCount;
         public delegate* unmanaged<char*, int, int, int, int*, char*, int, int> Input_GetBinding;
         public delegate* unmanaged<char*, int, int, int, int> Input_Rebind;

@@ -95,13 +95,25 @@ bool GameSystems::TakeQualityRequest(QualityTier& tier)
 	return true;
 }
 
+bool GameSystems::TakeRenderScaleRequest(float& scale)
+{
+	if (!m_ScriptContext.RenderScaleRequest)
+	{
+		return false;
+	}
+	scale = *m_ScriptContext.RenderScaleRequest;
+	m_ScriptContext.RenderScaleRequest.reset();
+	return true;
+}
+
 void GameSystems::SetDisplayState(const std::vector<PlayerResolution>& resolutions, PlayerResolution resolution, bool vsync, QualityTier tier,
-	bool rayTracing)
+	float renderScale, bool rayTracing)
 {
 	m_ScriptContext.Resolutions = resolutions;
 	m_ScriptContext.Resolution = resolution;
 	m_ScriptContext.VSync = vsync;
 	m_ScriptContext.Quality = tier;
+	m_ScriptContext.RenderScale = renderScale;
 	m_ScriptContext.RayTracingSupported = rayTracing;
 }
 
@@ -190,6 +202,7 @@ void GameSystems::Start(bool keepClock)
 	m_ScriptContext.Resolution = previous.Resolution;
 	m_ScriptContext.VSync = previous.VSync;
 	m_ScriptContext.Quality = previous.Quality;
+	m_ScriptContext.RenderScale = previous.RenderScale;
 	m_ScriptContext.RayTracingSupported = previous.RayTracingSupported;
 	m_ScriptContext.Drawings.Shown = previous.Drawings.Shown; // (the editor's view, not the scene's)
 	if (keepClock)

@@ -66,31 +66,31 @@ vec2 MaterialTexCoord(vec2 texCoord)
 
 vec3 MaterialAlbedo(vec2 texCoord)
 {
-	return u_MaterialUniforms.AlbedoTexToggle > 0.5 ? texture(u_AlbedoTexture, texCoord).rgb : u_MaterialUniforms.AlbedoColor;
+	return u_MaterialUniforms.AlbedoTexToggle > 0.5 ? texture(u_AlbedoTexture, texCoord, u_MapBias).rgb : u_MaterialUniforms.AlbedoColor;
 }
 
 float MaterialMetalness(vec2 texCoord)
 {
 	bool packed = u_MaterialUniforms.MetalRoughPacked > 0.5;
-	return u_MaterialUniforms.MetalnessTexToggle > 0.5 ? (packed ? texture(u_MetalnessTexture, texCoord).b : texture(u_MetalnessTexture, texCoord).r) : u_MaterialUniforms.Metalness;
+	return u_MaterialUniforms.MetalnessTexToggle > 0.5 ? (packed ? texture(u_MetalnessTexture, texCoord, u_MapBias).b : texture(u_MetalnessTexture, texCoord, u_MapBias).r) : u_MaterialUniforms.Metalness;
 }
 
 float MaterialRoughness(vec2 texCoord)
 {
 	bool packed = u_MaterialUniforms.MetalRoughPacked > 0.5;
-	float roughness = u_MaterialUniforms.RoughnessTexToggle > 0.5 ? (packed ? texture(u_RoughnessTexture, texCoord).g : texture(u_RoughnessTexture, texCoord).r) : u_MaterialUniforms.Roughness;
+	float roughness = u_MaterialUniforms.RoughnessTexToggle > 0.5 ? (packed ? texture(u_RoughnessTexture, texCoord, u_MapBias).g : texture(u_RoughnessTexture, texCoord, u_MapBias).r) : u_MaterialUniforms.Roughness;
 	return max(roughness, 0.05); // Minimum roughness of 0.05 to keep specular highlight
 }
 
 // The ambient occlusion map (1: none), and the emission (its map times the intensity; black: none)
 float MaterialAmbientOcclusion(vec2 texCoord)
 {
-	return u_MaterialUniforms.AOTexToggle > 0.5 ? texture(u_AOTexture, texCoord).r : 1.0;
+	return u_MaterialUniforms.AOTexToggle > 0.5 ? texture(u_AOTexture, texCoord, u_MapBias).r : 1.0;
 }
 
 vec3 MaterialEmissive(vec2 texCoord)
 {
-	return u_MaterialUniforms.EmissiveTexToggle > 0.5 ? texture(u_EmissiveTexture, texCoord).rgb * u_MaterialUniforms.EmissiveIntensity : vec3(0.0);
+	return u_MaterialUniforms.EmissiveTexToggle > 0.5 ? texture(u_EmissiveTexture, texCoord, u_MapBias).rgb * u_MaterialUniforms.EmissiveIntensity : vec3(0.0);
 }
 
 // The world-space shading normal: the vertex normal, or the normal map turned into world space by the tangent frame
@@ -99,7 +99,7 @@ vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
 	vec3 normal = normalize(vertexNormal);
 	if (u_MaterialUniforms.NormalTexToggle > 0.5)
 	{
-		normal = DecodeNormalMap(texture(u_NormalTexture, texCoord).rg);
+		normal = DecodeNormalMap(texture(u_NormalTexture, texCoord, u_MapBias).rg);
 		if (MaterialFlipsHorizontally())
 		{
 			normal.x = -normal.x; // the map is read mirrored: its slopes along u turn the other way
@@ -114,7 +114,7 @@ vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
 // surface where the albedo map's alpha is below the material's cutoff. Without the map nothing is cut away.
 void MaterialCutAway(vec2 texCoord)
 {
-	if (u_MaterialUniforms.AlbedoTexToggle > 0.5 && texture(u_AlbedoTexture, texCoord).a < u_Materials[uint(u_MaterialUniforms.MaterialIndex + 0.5)].Cutoff)
+	if (u_MaterialUniforms.AlbedoTexToggle > 0.5 && texture(u_AlbedoTexture, texCoord, u_MapBias).a < u_Materials[uint(u_MaterialUniforms.MaterialIndex + 0.5)].Cutoff)
 	{
 		discard;
 	}

@@ -185,8 +185,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
   (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
-  D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, built 2026-12-29 on branch <code>d3d12-d3.2-build-game</code>
-  (<a href="#d32-built">as built</a>): D is complete. Next <a href="#phase-g2">G2</a>.
+  D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, merged
+  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less, in work: G2.1, the render scale, built 2026-12-29 on branch <code>g2.1-render-scale</code> (<a href="#g21-built">as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -244,6 +244,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#phase-g1">G1 choosing the GPU</a></li>
     <li class="sub2"><a href="#g1-built">G1 as built</a></li>
     <li class="sub2"><a href="#phase-g2">G2 living with less</a></li>
+    <li class="sub2"><a href="#g21-built">G2.1 render scale, as built</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (in work)</a></li>
     <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
@@ -1690,6 +1691,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   </div>
   <div class="box note" id="phase-g2"><b>G2 living with less <a class="permalink" href="#phase-g2" aria-label="Permalink to this section">#</a></b>
     <ul>
+      <li><b>In four PRs</b> (2026-12-29): <b>G2.1</b> the render scale (<a href="#g21-built">as built</a>); <b>G2.2</b> the table and the switches; <b>G2.3</b> smaller textures at Low, the speed test and the
+        better guess of the quality level; <b>G2.4</b> the Basic level.</li>
       <li><b>One table</b> of everything the renderer uses, for each API: required, optional with its replacement, or never needed.</li>
       <li><b>Pretending</b> to be a weaker GPU: each optional feature can be switched off by an option, as <code>--no-ray-tracing</code> does
         today, and the comparison scenes run without it.</li>
@@ -1708,6 +1711,30 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>After it</b>: Android (its <a href="../android/Android_Export_Plan.html">own plan</a>). GPUs that only have an older OpenGL or
         DirectX 11 are decided once the Basic level exists, with the cost and the number of devices side by side. Consoles need
         their makers' programs first.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="g21-built"><b>As built: G2.1 the render scale (branch g2.1-render-scale, 2026-12-29) <a class="permalink" href="#g21-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>What it is</b>: the scene is drawn at 50 to 100 % of the view's width and height, then scaled up. The bloom, the editor's overlays, the selection's outline and the UI keep the view's size.</li>
+      <li><b>With TAA</b> the antialiasing does it: its history has the view's size, and each frame's samples go to the pixels they are close to. The jitter's sequence is longer (8 frames at 100 %, 18 at 67 %, 32 at 50 %),
+        so every pixel of the view still gets its samples.</li>
+      <li><b>With SMAA, FXAA or none</b> two passes of their own (<code>Upscaler</code>): an enlargement along the edges, then sharpening. Both after AMD's FidelityFX Super Resolution 1.0 (MIT license, in the games'
+        notices), written again in GLSL, so they run on every API and GPU.</li>
+      <li><b>Material maps</b> are read as sharp as at the view's size with TAA, half way there without it, where they would shimmer.</li>
+      <li><b>Who decides</b>: <code>--render-scale</code> or the Environment panel's Render Scale, else the player's setting (<code>Quality.RenderScale</code> in C#, a list in the Settings of all three games), else the quality level: 75 % at Low, 100 % at the others.
+        F3 shows it.</li>
+      <li><b>Measured</b> (RTX 3070 Ti, 2560 &times; 1369, High, Vulkan, one run each):
+        <div class="table-wrap"><table>
+          <tr><th>Scene</th><th>100 %</th><th>67 %</th><th>50 %</th></tr>
+          <tr><td>Racing's Circuit, at the start (TAA), frames per second</td><td>495</td><td>729</td><td>895</td></tr>
+          <tr><td>Outpost's BaseNight, at the start (SMAA), the GPU's frame</td><td>5.0 ms</td><td>3.4 ms</td><td>2.7 ms</td></tr>
+        </table></div>
+        The two passes without TAA take 0.20 to 0.25 ms. BaseNight ran with VSync (180 Hz), so its frame rate says nothing here.</li>
+      <li><b>Checked</b>: at 100 % a still scene looks as before (0.01 of 255 apart); at 67 % DirectX 12 and WebGPU draw what Vulkan draws (0.4 and 0.3 of 255); the outline, a debug view, the Low level; the setting chosen in Outpost's Settings by a test.</li>
+      <li><b>Debug views</b> that show raw data are drawn straight at the view's size, without the two passes, so their values can be read.</li>
+      <li><b>Not in it</b>: a scale that changes by itself with the frame rate, and scales over 100 %.</li>
+      <li><b>Not checked yet</b>: AMD's and Intel's GPUs, and a weak GPU, for which it is made.</li>
     </ul>
   </div>
 

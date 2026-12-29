@@ -44,6 +44,7 @@ RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 			{
 				settings.Antialiasing = AntialiasingMode::FXAA;
 			}
+			settings.RenderScale = 0.75f; // a little over half the pixels
 			settings.ProbeUpdateScale = 0.25f;
 			settings.ParticleScale = 0.5f;
 			settings.ModelLodScale = 0.4f;
@@ -62,7 +63,7 @@ const char* Quality::Describe(QualityTier tier)
 		case QualityTier::Ultra:  return "larger shadow maps, full-resolution ray-traced effects";
 		case QualityTier::High:   return "the scenes as they were made";
 		case QualityTier::Medium: return "no ray tracing (screen-space reflections), smaller shadow maps, fewer lamps' shadows";
-		case QualityTier::Low:    return "no ray tracing, the sky's reflections only, small shadow maps, the nearest lamps' shadows, no ambient occlusion, no light beams in the air, FXAA, half the particles";
+		case QualityTier::Low:    return "drawn at 75 % of the size, no ray tracing, the sky's reflections only, small shadow maps, the nearest lamps' shadows, no ambient occlusion, no light beams in the air, FXAA, half the particles";
 		case QualityTier::Auto:   return "the scenes as they were made";
 	}
 	return "";

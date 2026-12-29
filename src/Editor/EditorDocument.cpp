@@ -660,6 +660,8 @@ void ProcessSceneOperations()
 		{
 			s_ViewOptions.Overlays.Wireframe = OverlayScopeAll;
 		}
+		// --render-scale: the Environment panel's Render Scale
+		s_ViewOptions.RenderScale = Application::Get()->GetCommandLine().RenderScale;
 		// --model-lod, --show-model-lod: the Renderer Stats panel's Model LOD and Show Model LOD
 		s_ViewOptions.ModelLod = Application::Get()->GetCommandLine().ModelLod;
 		s_ViewOptions.ShowModelLod = Application::Get()->GetCommandLine().ShowModelLod;
