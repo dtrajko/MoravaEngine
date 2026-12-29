@@ -182,7 +182,7 @@ namespace RHI
 		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
 		bool PreferDiscreteGpu = true;
 		bool EnableRayTracing = true;    // false: as on a GPU without it (--no-ray-tracing)
-		std::string PipelineCacheFolder; // compiled pipelines are kept here between runs (empty: not kept; Vulkan: its driver keeps them)
+		std::string PipelineCacheFolder; // compiled pipelines are kept here between runs (empty: not kept; Vulkan, DirectX 12: their drivers keep them)
 	};
 
 	class Device

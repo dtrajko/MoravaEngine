@@ -290,7 +290,7 @@ too: Jolt (chapter 33) runs on the CPU.</p>
   <tr><th>Metal</th><td>given with the dispatch, by the CPU</td><td><code>dispatchThreadgroups</code></td><td>depends on the device</td></tr>
   <tr><th>WebGPU</th><td><code>@workgroup_size(64)</code> in the shader</td><td><code>dispatchWorkgroups</code></td><td>256 by default</td></tr>
 </table></div>
-<p class="meta">The Vulkan and WebGPU rows run in this engine. DirectX 12 and Metal are from their documentation and not tested here.</p>
+<p class="meta">The Vulkan, WebGPU and DirectX 12 rows run in this engine. Metal's is from its documentation and not tested here.</p>
 <p>All of them can start only whole groups with these commands. Metal also has <code>dispatchThreads</code>, which takes the exact number of
 threads and makes the last group smaller. Apple recommends it where the GPU supports it.</p>
 <p>They differ in what happens between two dispatches. In Vulkan and DirectX 12 the second one may start before the first is done, unless a

@@ -181,9 +181,9 @@ length, or written by a shader: SSBO.</b></p>
   <tr><th>WebGPU</th><td>immediates, where supported</td><td>uniform buffer</td><td>storage buffer</td></tr>
   <tr><th>OpenGL 4.3</th><td>plain uniforms (<code>glUniform*</code>)</td><td>uniform buffer</td><td>shader storage buffer</td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are tested with this engine's renderer, except for WebGPU's immediates, which it doesn't use.</p>
+<p class="meta">Vulkan's, WebGPU's and DirectX 12's rows are tested with this engine's renderer, with two exceptions: it doesn't use WebGPU's immediates, and on DirectX 12 it binds storage buffers as raw bytes, not as structured buffers.</p>
 <p>Because WebGPU doesn't have draw constants everywhere, our shaders never write <code>push_constant</code> themselves, but
-<code>DRAW_CONSTANTS</code>. On Vulkan this macro is a push constant block; on WebGPU it is a small uniform buffer, which the engine
+<code>DRAW_CONSTANTS</code>. On Vulkan this macro is a push constant block, on DirectX 12 it becomes root constants; on WebGPU it is a small uniform buffer, which the engine
 fills before each draw.</p>
 </section>
 

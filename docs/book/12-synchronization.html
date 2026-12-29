@@ -150,14 +150,13 @@ if (reached &lt; s_InFlight)
 	waitInfo.pSemaphores = &amp;s_Timeline;
 	waitInfo.pValues = &amp;s_InFlight;
 	vkWaitSemaphores(s_Device, &amp;waitInfo, UINT64_MAX);</pre>
-<p>The same in DirectX 12 (an example, not from our engine):</p>
-<pre>queue-&gt;ExecuteCommandLists(1, &amp;list);
-queue-&gt;Signal(fence, 812);                    // carried out by the GPU, after the list
-
-if (fence-&gt;GetCompletedValue() &lt; 812)         // look
+<p>The same in our DirectX 12 backend. After each submission, the queue gets one more order: when you are done with everything before this, set the fence to the submission's number.</p>
+<pre data-source="src/RHI/D3D12/D3D12Device.cpp">m_LastSubmission++;
+CheckResult(m_Queue-&gt;Signal(m_Fence.Get(), m_LastSubmission), "a submission");</pre>
+<p>Whoever needs a result looks at the number first, and sleeps only if it isn't reached yet:</p>
+<pre data-source="src/RHI/D3D12/D3D12Device.cpp">if (GetCompletedSubmission() &lt; submission)
 {
-	fence-&gt;SetEventOnCompletion(812, event);  // or sleep until it rings
-	WaitForSingleObject(event, INFINITE);
+	CheckResult(m_Fence-&gt;SetEventOnCompletion(submission, nullptr), "waiting for the GPU"); // (null: returns when it is reached)
 }</pre>
 <p>Vulkan's older <code>VkFence</code> knows only "signaled" and "not signaled". It has to be reset before it is used again, and each submission that
 somebody wants to wait for needs its own. That is why a counter is easier: one object answers for all submissions, past and future.</p>
@@ -228,7 +227,7 @@ This is useful, because a pass that draws shadow maps leaves many of the GPU's c
 <figcaption>Without the second queue, ambient occlusion would come after the shadow maps, and the frame would be longer. (A drawing, not a measurement.)</figcaption>
 </figure>
 <p>A barrier can't help between queues. It is a line in <i>one</i> queue's recipe. Here one queue gives a signal and the other waits for it, and the CPU isn't involved. In Vulkan
-that is a semaphore, best a timeline. In DirectX 12 it is the same fence object as before, used in another way (an example, not from our engine):</p>
+that is a semaphore, best a timeline. In DirectX 12 it is the same fence object as before, used in another way (an example, not from our engine, which has only one queue):</p>
 <pre>graphicsQueue-&gt;ExecuteCommandLists(1, &amp;gbufferList);
 graphicsQueue-&gt;Signal(fence, 1);
 
@@ -512,7 +511,7 @@ only one it needs. When a new frame begins, it first asks for a signal for the f
 m_FrameNumber++;</pre>
 <p>The last line moves on to the other slot. Then <code>WaitForFrameSlot</code> waits for the signal that this slot got two frames ago:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUDevice.cpp">Wait(m_FrameDone[GetFrameIndex()]);   // the frame that had this slot last</pre>
-<p>It is the same rule as on Vulkan, only with another kind of signal. DirectX 12 and Metal have their own (see the table below).</p>
+<p>It is the same rule as on Vulkan, only with another kind of signal. On DirectX 12 the backend remembers for each slot the number of the last submission, and waits until the fence has reached it. Metal has its own way (see the table below).</p>
 </section>
 
 <section>
@@ -524,7 +523,7 @@ m_FrameNumber++;</pre>
   <tr><th>DirectX 12</th><td><code>ResourceBarrier</code> with the state before and after; the newer <i>enhanced barriers</i> name stages, accesses and layouts, much like Vulkan</td><td><code>ID3D12Fence</code>: a 64-bit counter</td></tr>
   <tr><th>Metal</th><td>automatic for tracked resources (before Metal 4); else fences and events set by the app</td><td>a handler that is called when a command buffer is completed, or waiting for it</td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p class="meta">Vulkan's, WebGPU's and DirectX 12's rows are used by this engine, DirectX 12's without the enhanced barriers. Those and Metal's row come from the documentation and are not tested here.</p>
 <p>The same word means different things. A <code>VkFence</code> and an <code>ID3D12Fence</code> tell the CPU about the GPU. A
 <code>MTLFence</code> puts the GPU's own passes in order, a job Vulkan gives to barriers.</p>
 </section>
@@ -558,6 +557,13 @@ the GPU offers this.</p></div>
 <p>The buffers of the water's reflection were written straight into their mapped memory, although there was only one of each. The GPU could
 still be drawing the last frame with them. Two frames in flight make this an error in every place that has a pointer into the GPU's memory. The rule
 is simple: through <code>WriteBuffer</code>, or into the slot's own buffer.</p></div>
+<div class="box warn"><b>A wait in the middle of the work</b>
+<p>A cook who needs the big pot can wait at the sink until it is washed, and do nothing until then. Or go on with everything else, and
+take the pot when the soup really has to go in. The pot is ready at the same time in both kitchens. The dinner isn't.</p>
+<p>Our DirectX 12 backend was the first cook. In each frame the renderer writes the list of visible plants into a buffer, early, long before anything is drawn with it.
+The GPU was still reading that buffer for the last frame, so the backend waited, correctly, and the CPU stood still: in Racing for 64% of its
+time. The Vulkan backend keeps the bytes and copies them just before the first list that reads them is submitted. Now DirectX 12 does the same. Outpost's
+base at night (no ray tracing) went from 180 to 205 frames per second. No picture was wrong before, and no validation layer could have said anything: a wait in the wrong place isn't an error, only slow.</p></div>
 <div class="box warn"><b>Too many barriers</b>
 <p>After the scene pass the depth image is both tested and read by shaders. For a time each pass that only read it asked for "read by shaders", and
 the next one asked for both again: a barrier each time, though nobody wrote anything. The backend now leaves a texture as it is when its state already

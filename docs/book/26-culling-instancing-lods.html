@@ -268,7 +268,7 @@ number of instances and a first instance, and the vertex layout says which buffe
   <tr><th>Metal</th><td><code>drawIndexedPrimitives</code> with <code>instanceCount</code></td><td><code>MTLVertexStepFunction.perInstance</code></td></tr>
   <tr><th>WebGPU</th><td><code>drawIndexed</code></td><td><code>stepMode: "instance"</code></td></tr>
 </table></div>
-<p class="meta">The Vulkan and WebGPU rows run in this engine. DirectX 12 and Metal are from their documentation and not tested here.</p>
+<p class="meta">The Vulkan, WebGPU and DirectX 12 rows run in this engine. Metal's is from its documentation and not tested here.</p>
 <p>The other way is to have no such buffer and let the vertex shader fetch its data by the instance's number. The particles of chapter 25 do this.</p>
 <p>Large engines go a step further: a compute shader does the culling and writes the draw commands into a buffer, and the GPU draws from there. This is an <i>indirect draw</i>.
 The engine's RHI has it (<code>DrawIndexedIndirect</code>), but the renderer doesn't use it.</p>

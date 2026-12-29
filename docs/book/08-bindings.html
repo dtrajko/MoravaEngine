@@ -225,7 +225,7 @@ const VkDescriptorBindingFlags flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT
   <tr><th>Metal</th><td>a struct in the shader</td><td>argument buffer</td><td>arrays in an argument buffer (tier 2)</td></tr>
   <tr><th>WebGPU</th><td>bind group layouts, together a pipeline layout</td><td>bind group</td><td>none</td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal are described from their documentation and not tested here: the engine has no backend for them.</p>
+<p class="meta">Vulkan's, WebGPU's and DirectX 12's rows are used by this engine. Metal is described from its documentation and not tested here: the engine has no backend for it.</p>
 
 <h3 id="root-signature">DirectX 12: the root signature</h3>
 <p>Microsoft compares a root signature with the signature of a function: it says which parameters the shaders expect, and the command list then sets their values. There are three kinds of parameters, and
@@ -236,9 +236,9 @@ together they may take 64 units of 4 bytes:</p>
   <tr><td>Root descriptor: the address of a buffer</td><td>2</td><td>1</td></tr>
   <tr><td>Descriptor table: a place in the descriptor heap</td><td>1, however long the table is</td><td>2</td></tr>
 </table></div>
-<p>The <b>descriptor heap</b> is one large array of descriptors that the application manages itself. A table is just a position in it. Our mesh shader would need three tables (frame, material, bones) and 128 bytes
-of root constants: 3 + 32 = 35 of 64 units. The four shared samplers could be <i>static</i>: written into the root signature, where they cost nothing. This is a calculation, not
-something we have built.</p>
+<p>The <b>descriptor heap</b> is one large array of descriptors that the application manages itself. A table is just a position in it. Our mesh shader needs four tables: the frame's resources, its samplers, which must be in a heap of their own, the material and the bones. The draw constants
+are up to 128 bytes of root constants, and the backend adds three numbers itself: the draw's first vertex and first instance, and the direction of y. Together that is 4 + 32 + 3 = 39 of 64 units. The shared samplers could
+also be <i>static</i>: written into the root signature, where they cost nothing. We don't use that yet.</p>
 <p>In this model bindless is almost the normal case. One table can cover a large part of the heap. How large depends on the GPU's <i>resource binding tier</i>: on tier 1, 128 textures for each shader stage; from tier 2 on, the
 whole heap, with up to a million descriptors.</p>
 

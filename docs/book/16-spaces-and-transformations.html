@@ -228,13 +228,13 @@ differ in two points, the direction of y and the range of the depth.</p>
   <tr><th></th><th>y = 1 in NDC</th><th>Depth in NDC</th><th>Flipped viewport</th></tr>
   <tr><th>Vulkan</th><td>bottom of the image</td><td>0 to 1</td><td>yes, a negative height</td></tr>
   <tr><th>WebGPU</th><td>top</td><td>0 to 1</td><td>no</td></tr>
-  <tr><th>DirectX</th><td>top</td><td>0 to 1</td><td>not described in the pages below</td></tr>
+  <tr><th>DirectX</th><td>top</td><td>0 to 1</td><td>we don't use one</td></tr>
   <tr><th>OpenGL</th><td>top</td><td>-1 to 1</td><td>not needed</td></tr>
 </table></div>
-<p class="meta">Tested here: Vulkan and WebGPU. The DirectX row comes from Microsoft's documentation; the engine reaches Direct3D 12 only through WebGPU. Metal, from
+<p class="meta">Tested here: Vulkan, WebGPU and DirectX 12. Metal, from
 Apple's documentation: its viewport also starts at the top left, and its depth limits are 0 and 1 unless you change them. Not tested here with Metal directly.</p>
 <p>To draw the same upside-down image on WebGPU, the engine multiplies y by a constant that is fixed when the pipeline is made. The WebGPU backend makes a second pipeline
-with the other sign when a pass uses a flipped viewport.</p>
+with the other sign when a pass uses a flipped viewport. On DirectX 12 the constant is a root constant (chapter 8), set in the command list, so one pipeline is enough.</p>
 </section>
 
 <section>

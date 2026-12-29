@@ -290,7 +290,7 @@ here, and the number is the window's size:</p>
   <tr><th>Metal, Apple's chips</th><td>shared storage mode</td><td>private storage mode</td><td>the shared mode: there is only one memory</td></tr>
   <tr><th>WebGPU</th><td><code>MAP_WRITE</code> with <code>COPY_SRC</code></td><td>any buffer without a map usage</td><td>not offered</td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12's and Metal's come from their documentation and are not tested here.</p>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine, and ways A and B of DirectX 12's. Its GPU upload heaps and Metal's row come from the documentation and are not tested here.</p>
 <ul>
   <li><b>DirectX 12</b> had no way C for a long time. Microsoft's specification gives the reasons: 256 MB weren't very useful, and one program could
     have taken all of it. GPU upload heaps came with Resizable BAR and exist only where the CPU can see the <i>whole</i>

@@ -274,8 +274,7 @@ compares them. All the modern ones let you say where memory lives; the words dif
   <tr><th>Metal (Apple's chips)</th><td>private storage mode</td><td colspan="2">shared storage mode</td></tr>
   <tr><th>WebGPU</th><td>a buffer without a map usage</td><td><code>MAP_WRITE</code> with <code>COPY_SRC</code></td><td><code>MAP_READ</code> with <code>COPY_DST</code></td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are used by this engine. The rows for DirectX 12 and Metal come from their documentation and
-are not tested here.</p>
+<p class="meta">Vulkan's, WebGPU's and DirectX 12's rows are used by this engine. Metal's comes from its documentation and is not tested here.</p>
 <p>Vulkan describes memory by properties, and one kind of memory can have several. On a computer with unified memory the same memory is
 both <code>DEVICE_LOCAL</code> and <code>HOST_VISIBLE</code>. A desktop graphics card can also let the CPU write directly into its video
 memory, through a window that is 256 MB large by default. A computer with <i>Resizable BAR</i> switched on opens more of it.</p>

@@ -639,6 +639,24 @@ pipelines and render passes came from chapter 9, some about the swapchain from c
 Done: the sentence at the top of chapter 3 now says "graphics driver" and asks how much it does for the program, and how much the program must do itself.
 The rally car isn't an example for the book.
 
+### The book must keep up with the engine: DirectX 12 (chapters 3 and 15)
+
+*December 29, 2026*
+
+> The book seems to be outdated now. For example, the first diagram, with the caption that starts with "The ways from the renderer to a GPU", shows only
+> the Vulkan and WebGPU backends. The DirectX 12 backend is still missing. The same in chapter 15.
+
+Done: both diagrams and their texts show three backends, and every chapter that said DirectX 12 "is not tested here" was checked against the backend.
+
+### An unclear exercise: 133 and 93 frames per second (chapter 15)
+
+*December 29, 2026*
+
+> This question is unclear: "Outpost's base ran at 133 and 93 frames per second. How many milliseconds per frame does WebGPU cost more? What would the
+> frame rate be on WebGPU if a frame took 20 ms on Vulkan and the extra time stayed the same?" I can't figure out the difference between 133 and 93 FPS.
+
+Done: the question says which number is Vulkan's and which is WebGPU's, and asks in two steps. The answer shows each step.
+
 ### The present modes, seen (chapter 13)
 
 > I really like how this test works. It shows how each present mode feels, and what the eyes see, for each mode and each frame rate.

@@ -135,6 +135,18 @@ namespace RHI::D3D12
 		}
 	}
 
+	void D3D12CommandList::KeepRead(Buffer* buffer)
+	{
+		if (buffer && m_Kept.insert(buffer).second)
+		{
+			m_Held.References.push_back(ResourceHandle(buffer));
+		}
+		if (buffer && buffer->GetDesc().CpuAccess == CpuAccess::Write)
+		{
+			m_WrittenBuffers.insert(static_cast<D3D12Buffer*>(buffer));
+		}
+	}
+
 	void D3D12CommandList::KeepSet(D3D12BindingSet* set)
 	{
 		if (set && m_Kept.insert(set).second)
@@ -1003,7 +1015,9 @@ namespace RHI::D3D12
 		m_ComputeIndirectParams = nullptr;
 	}
 
-	void D3D12CommandList::SetBindings(const std::vector<BindingSet*>& bindings, const RootLayout& layout, bool compute)
+	// Only the tables of the sets that changed: from one draw to the next it is mostly the material's alone. before: the sets this
+	// root signature has now (each is at the same place in every list of a pipeline's sets, and has a register space of its own)
+	void D3D12CommandList::SetBindings(const std::vector<BindingSet*>& bindings, const std::vector<BindingSet*>& before, const RootLayout& layout, bool compute)
 	{
 		ID3D12GraphicsCommandList4* list = List();
 		auto setTable = [&](int parameter, DescriptorHeap& heap, uint32_t first)
@@ -1013,9 +1027,10 @@ namespace RHI::D3D12
 				compute ? list->SetComputeRootDescriptorTable((UINT)parameter, heap.GetGpu(first)) : list->SetGraphicsRootDescriptorTable((UINT)parameter, heap.GetGpu(first));
 			}
 		};
-		for (BindingSet* bindingSet : bindings)
+		for (size_t i = 0; i < bindings.size(); i++)
 		{
-			if (!bindingSet)
+			BindingSet* bindingSet = bindings[i];
+			if (!bindingSet || (i < before.size() && before[i] == bindingSet))
 			{
 				continue;
 			}
@@ -1077,7 +1092,7 @@ namespace RHI::D3D12
 		}
 		if (state.Bindings != m_GraphicsBindings)
 		{
-			SetBindings(state.Bindings, *m_GraphicsLayout, false);
+			SetBindings(state.Bindings, m_GraphicsBindings, *m_GraphicsLayout, false);
 			m_GraphicsBindings = state.Bindings;
 		}
 		if (!AreSame(state.VertexBuffers, m_VertexBuffers))
@@ -1089,11 +1104,7 @@ namespace RHI::D3D12
 					continue;
 				}
 				const D3D12Buffer* buffer = static_cast<D3D12Buffer*>(binding.Buffer);
-				Keep(binding.Buffer);
-				if (buffer->GetDesc().CpuAccess == CpuAccess::Write)
-				{
-					m_WrittenBuffers.insert(static_cast<D3D12Buffer*>(binding.Buffer));
-				}
+				KeepRead(binding.Buffer);
 				const uint64_t size = buffer->GetDesc().ByteSize;
 				const D3D12_VERTEX_BUFFER_VIEW view = { buffer->GetAddress() + binding.Offset, (UINT)(size - std::min(binding.Offset, size)), pipeline->GetVertexStride(binding.Slot) };
 				list->IASetVertexBuffers(binding.Slot, 1, &view);
@@ -1103,11 +1114,7 @@ namespace RHI::D3D12
 		if (state.IndexBuffer.Buffer && (state.IndexBuffer.Buffer != m_IndexBuffer.Buffer || state.IndexBuffer.Offset != m_IndexBuffer.Offset || state.IndexBuffer.Format != m_IndexBuffer.Format))
 		{
 			const D3D12Buffer* buffer = static_cast<D3D12Buffer*>(state.IndexBuffer.Buffer);
-			Keep(state.IndexBuffer.Buffer);
-			if (buffer->GetDesc().CpuAccess == CpuAccess::Write)
-			{
-				m_WrittenBuffers.insert(static_cast<D3D12Buffer*>(state.IndexBuffer.Buffer));
-			}
+			KeepRead(state.IndexBuffer.Buffer);
 			const uint64_t size = buffer->GetDesc().ByteSize;
 			const D3D12_INDEX_BUFFER_VIEW view = { buffer->GetAddress() + state.IndexBuffer.Offset, (UINT)(size - std::min<uint64_t>(state.IndexBuffer.Offset, size)),
 				state.IndexBuffer.Format == Format::R16_UINT ? DXGI_FORMAT_R16_UINT : DXGI_FORMAT_R32_UINT };
@@ -1167,7 +1174,7 @@ namespace RHI::D3D12
 			list->OMSetStencilRef(depth.DynamicStencilRef ? state.DynamicStencilRefValue : depth.StencilRefValue);
 		}
 		m_IndirectParams = state.IndirectParams;
-		Keep(state.IndirectParams);
+		KeepRead(state.IndirectParams);
 	}
 
 	// SV_VertexID and SV_InstanceID begin at 0 whatever the draw's first vertex and instance are, Vulkan's don't: the shaders add these
@@ -1264,11 +1271,11 @@ namespace RHI::D3D12
 		}
 		if (state.Bindings != m_ComputeBindings)
 		{
-			SetBindings(state.Bindings, *m_ComputeLayout, true);
+			SetBindings(state.Bindings, m_ComputeBindings, *m_ComputeLayout, true);
 			m_ComputeBindings = state.Bindings;
 		}
 		m_ComputeIndirectParams = state.IndirectParams;
-		Keep(state.IndirectParams);
+		KeepRead(state.IndirectParams);
 	}
 
 	void D3D12CommandList::Dispatch(uint32_t groupsX, uint32_t groupsY, uint32_t groupsZ)

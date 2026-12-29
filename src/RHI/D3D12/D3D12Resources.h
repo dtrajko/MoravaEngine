@@ -38,7 +38,7 @@ namespace RHI::D3D12
 		bool HasStates() const { return m_Desc.CpuAccess == CpuAccess::None; }
 		bool IsStorage() const { return m_Desc.IsStorageBuffer && HasStates(); }
 
-		uint64_t LastUse = 0;   // (CpuAccess::Write) the last submission that reads it: written again after it (D3D12Device::Execute)
+		uint64_t LastUse = 0;   // (CpuAccess::Write) the last submission that reads it: written again after it (D3D12Device::MakeWrites)
 
 	private:
 		BufferDesc m_Desc;

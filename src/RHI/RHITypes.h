@@ -13,7 +13,7 @@ namespace RHI
 	{
 		VULKAN,
 		WEBGPU,
-		D3D12, // (in work: docs/rendering/RHI_Plan.html, phase D)
+		D3D12,
 	};
 
 	// Texture, buffer and vertex formats: the ones the renderer uses today. Each backend says what it can do with each

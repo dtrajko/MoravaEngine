@@ -183,9 +183,9 @@ draws: UBO. Veliko, nepoznate dužine, ili ga upisuje shader: SSBO.</b></p>
   <tr><th>WebGPU</th><td>immediates, gde su podržane</td><td>uniform buffer</td><td>storage buffer</td></tr>
   <tr><th>OpenGL 4.3</th><td>obični uniforms (<code>glUniform*</code>)</td><td>uniform buffer</td><td>shader storage buffer</td></tr>
 </table></div>
-<p class="meta">Redovi za Vulkan i WebGPU isprobani su sa renderer-om ovog engine-a, osim WebGPU immediates, koje on ne koristi.</p>
+<p class="meta">Redovi za Vulkan, WebGPU i DirectX 12 isprobani su sa renderer-om ovog engine-a, uz dva izuzetka: WebGPU immediates on ne koristi, a na DirectX-u 12 storage buffers vezuje kao obične bajtove, ne kao structured buffers.</p>
 <p>Pošto WebGPU nema svuda draw constants, naši shaders nikada sami ne pišu <code>push_constant</code>, nego
-<code>DRAW_CONSTANTS</code>. Na Vulkan-u je ovaj makro push constant blok, a na WebGPU mali uniform buffer koji engine popuni pre
+<code>DRAW_CONSTANTS</code>. Na Vulkan-u je ovaj makro push constant blok, na DirectX-u 12 postaje root constants, a na WebGPU je mali uniform buffer koji engine popuni pre
 svakog draw-a.</p>
 </section>
 

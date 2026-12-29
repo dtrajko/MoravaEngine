@@ -184,8 +184,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
-  (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, built 2026-12-29 on branch
-  <code>d3d12-d2.2-raytracing</code> (<a href="#d22-built">as built</a>). Next D3, then <a href="#phase-g2">G2</a>.
+  (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
+  D3.1, speed, built 2026-12-29 on branch <code>d3d12-d3.1-speed</code> (<a href="#d31-built">as built</a>). Next D3.2, then <a href="#phase-g2">G2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -253,6 +253,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#d21-built">D2.1 every scene compared, as built</a></li>
     <li class="sub2"><a href="#d22-built">D2.2 ray tracing, as built</a></li>
     <li class="sub2"><a href="#phase-d3">D3 speed and games</a></li>
+    <li class="sub2"><a href="#d31-built">D3.1 speed, as built</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
     <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
@@ -1880,6 +1881,39 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <ul>
       <li><b>D3.1</b>: frame times beside Vulkan's and Dawn's Direct3D 12, pipelines kept between runs, PIX markers.</li>
       <li><b>D3.2</b>: Build Game makes games for DirectX 12, and the differences as a chapter of the book.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="d31-built"><b>As built: D3.1 speed (branch d3d12-d3.1-speed, 2026-12-29) <a class="permalink" href="#d31-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The result</b>, frames per second in the player (RTX 3070 Ti, a 180 Hz screen, no VSync, no validation; averages of three alternating runs, WebGPU over Direct3D 12 one run):
+        <div class="table-wrap"><table>
+          <tr><th>Scene</th><th>Vulkan</th><th>DirectX 12</th><th>Behind</th><th>WebGPU</th></tr>
+          <tr><td>Racing's Circuit, Medium</td><td>364</td><td>353</td><td>3%</td><td>225</td></tr>
+          <tr><td>Racing's Circuit, Ultra</td><td>251</td><td>251</td><td>0%</td><td>(no ray tracing)</td></tr>
+          <tr><td>Outpost's BaseNight, Medium</td><td>292</td><td>274</td><td>6%</td><td>159</td></tr>
+          <tr><td>Outpost's BaseNight, Ultra</td><td>192</td><td>186</td><td>3%</td><td>(no ray tracing)</td></tr>
+        </table></div>
+        Before this step DirectX 12 was behind by 27%, 10%, 7% and 17% (measured without ray tracing on both, see below).</li>
+      <li><b>A wait in the middle of the frame</b> was the largest part. The list of visible plants goes into a buffer the CPU writes, in a command list of writes alone, while the GPU
+        still reads it for the last frame. The backend waited there; Vulkan's keeps the bytes until the frame is submitted. Now a list waits only if it reads such a buffer itself
+        (<code>D3D12Device::MakeWrites</code>). <code>--d3d12-resources</code> has a check for it: 24 rounds of writes and copies. With the rule broken on purpose, 23 of them are wrong on the software renderer
+        (GitHub's); the graphics card is too fast to show it.</li>
+      <li><b>Back buffers</b>: six without VSync instead of three (with VSync still three). With three the screen's refresh set the pace: Circuit on Medium ran at 270 with the GPU a third of the time idle. Each costs 14 MB
+        at 2560 &times; 1440.</li>
+      <li><b>Recording</b>: only the tables of the binding sets that changed are set. It costs about 0.1 ms a frame more than Vulkan's.</li>
+      <li><b>The start</b>: the GPUs' devices are kept from the first look to the device's making, so the driver starts once and not three times, and finished command lists are used again while loading
+        (443 made, 105 ms; now 9 ms). Start and exit of BaseNight together take 0.6 s longer than Vulkan's (before: 0.8 s).</li>
+      <li><b>Pipelines kept between runs: not built.</b> All pipelines take 0.23 s, 0.2 of them the five shaders with ray queries. Given back their saved forms (<code>GetCachedBlob</code>), those take
+        exactly as long; the driver's own cache is enough for the rest.</li>
+      <li><b>What is left</b>: 0.1 to 0.15 ms of GPU time a frame, in Circuit in three passes (ambient occlusion 0.06, the viewport's composite 0.03, the window 0.04; the scene itself is as fast). Ray-traced reflections and ambient occlusion
+        cost the same as Vulkan's within 0.04 ms.</li>
+      <li><b>A trap for measurements</b>: the first ones had no ray tracing at all, on both APIs. A pull had made <code>RayTracing.glslh</code> newer than the compiled shaders; a player doesn't compile any, logs
+        an error and draws without them. Run the editor once with each API first.</li>
+      <li><b>Checked</b>: every test without a window, on the graphics card (also with GPU validation) and the software renderer; eight comparisons with Vulkan, four with and
+        four without ray tracing; VSync switched every 40 frames under the debug layer.</li>
+      <li><b>Corrected</b>: since D2.2 <code>Compare-APIs.ps1</code> gave Vulkan one unknown word instead of <code>--no-ray-tracing --clean-view</code> when it compared without ray tracing.</li>
+      <li><b>Not checked yet</b>: the pass names in a PIX capture (the command lists carry them; PIX isn't installed here); AMD's and Intel's GPUs.</li>
     </ul>
   </div>
 

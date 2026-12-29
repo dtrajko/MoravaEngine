@@ -241,7 +241,7 @@ auto store = [](StoreOp op) { return op == StoreOp::Store ? wgpu::StoreOp::Store
   <tr><th>DirectX 12</th><td><code>BeginRenderPass</code>, or without a pass: <code>OMSetRenderTargets</code> and a clear command</td><td><code>PRESERVE</code>, <code>CLEAR</code>, <code>DISCARD</code></td><td><code>PRESERVE</code>, <code>DISCARD</code></td></tr>
   <tr><th>Metal</th><td>a render command encoder, made from a render pass descriptor</td><td><code>load</code>, <code>clear</code>, <code>dontCare</code></td><td><code>store</code>, <code>dontCare</code></td></tr>
 </table></div>
-<p class="meta">Vulkan's row (with objects) and WebGPU's are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p class="meta">Vulkan's row (with objects), WebGPU's and DirectX 12's (with <code>BeginRenderPass</code>) are used by this engine. Metal's comes from its documentation and is not tested here.</p>
 <p>In Vulkan, Metal and WebGPU, every draw is inside a render pass. DirectX 12 got its render passes later, for GPUs that draw in tiles.</p>
 <p>In OpenGL the program says "draw into this framebuffer from now on" and may change its mind at any time. There is no beginning and no end, so the driver has to guess what is still needed.</p>
 </section>

@@ -161,7 +161,7 @@ chapter 12.</p>
   <tr><th>DirectX 12</th><td>command list</td><td><code>ExecuteCommandLists</code></td></tr>
   <tr><th>Metal</th><td>command buffer, filled by encoders</td><td><code>commit</code></td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p class="meta">Vulkan's, WebGPU's and DirectX 12's rows are used by this engine. Metal's comes from its documentation and is not tested here.</p>
 <p>WebGPU is stricter about compute work. It has to be inside a <i>compute pass</i>, which Vulkan doesn't have. Our interface has no such thing either: the
 WebGPU backend begins a compute pass at the first <code>SetComputeState</code>, and ends it when something else is recorded.</p>
 <p>OpenGL, the oldest API this engine has used, has no lists that the program can see. The driver collects the calls behind the scenes and decides by itself when it hands them over.</p>
