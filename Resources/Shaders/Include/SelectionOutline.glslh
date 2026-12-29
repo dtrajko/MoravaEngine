@@ -1,0 +1,54 @@
+// The selection's outline, from its silhouette (u_SelectionMask, declared before this: the viewport composite, and the
+// viewport overlay when the scene is drawn smaller than the view)
+#ifndef SELECTION_OUTLINE_GLSLH
+#define SELECTION_OUTLINE_GLSLH
+
+// How much of its strength the outline keeps along a border of the selection that is hidden (behind a model, under the water)
+const float HiddenOutlineStrength = 0.3;
+
+// The selection's outline on this pixel (0: none, 1: full): the pixels just outside its silhouette, within outlineWidth
+// pixels of it. Only the silhouette's outer border: what stands in front of the selection gets no line where it covers it
+// (with a floor selected, everything on it would look selected too). Where the border itself is hidden the line is faint,
+// so a hidden model can still be found, but doesn't look as if it were in front of what hides it.
+float SelectionOutline(vec2 texCoord, float outlineWidth)
+{
+	int radius = int(ceil(outlineWidth));
+	if (radius <= 0)
+	{
+		return 0.0;
+	}
+
+	ivec2 size = textureSize(u_SelectionMask, 0);
+	ivec2 pixel = ivec2(texCoord * vec2(size));
+	if (texelFetch(u_SelectionMask, clamp(pixel, ivec2(0), size - 1), 0).r > 0.5)
+	{
+		return 0.0; // inside the silhouette, hidden or not
+	}
+
+	float visible = 0.0;
+	float hidden = 0.0;
+	for (int y = -radius; y <= radius; y++)
+	{
+		for (int x = -radius; x <= radius; x++)
+		{
+			ivec2 neighbor = clamp(pixel + ivec2(x, y), ivec2(0), size - 1);
+			vec2 mask = texelFetch(u_SelectionMask, neighbor, 0).rg;
+			if (mask.r > 0.5)
+			{
+				// Round outline with a soft (anti-aliased) edge
+				float coverage = clamp(outlineWidth + 0.5 - length(vec2(x, y)), 0.0, 1.0);
+				if (mask.g > 0.5)
+				{
+					visible = max(visible, coverage);
+				}
+				else
+				{
+					hidden = max(hidden, coverage);
+				}
+			}
+		}
+	}
+	return max(visible, hidden * HiddenOutlineStrength);
+}
+
+#endif

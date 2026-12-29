@@ -140,7 +140,7 @@ vec3 TerrainRockAlbedo()
 {
 	vec3 w = TerrainTriplanarWeights();
 	vec3 p = t_Position * TerrainRockTiling();
-	return texture(u_RockAlbedo, p.zy).rgb * w.x + texture(u_RockAlbedo, p.xz).rgb * w.y + texture(u_RockAlbedo, p.xy).rgb * w.z;
+	return texture(u_RockAlbedo, p.zy, u_MapBias).rgb * w.x + texture(u_RockAlbedo, p.xz, u_MapBias).rgb * w.y + texture(u_RockAlbedo, p.xy, u_MapBias).rgb * w.z;
 }
 
 // The rock's normal map read triplanar, in the world (whiteout-style: each projection's bumps added to the ground's normal
@@ -151,9 +151,9 @@ vec3 TerrainRockNormal()
 	vec3 p = t_Position * TerrainRockTiling();
 	vec3 n = t_Normal;
 	vec3 s = sign(n + vec3(1e-5));
-	vec3 tx = DecodeNormalMap(texture(u_RockNormal, p.zy).rg);
-	vec3 ty = DecodeNormalMap(texture(u_RockNormal, p.xz).rg);
-	vec3 tz = DecodeNormalMap(texture(u_RockNormal, p.xy).rg);
+	vec3 tx = DecodeNormalMap(texture(u_RockNormal, p.zy, u_MapBias).rg);
+	vec3 ty = DecodeNormalMap(texture(u_RockNormal, p.xz, u_MapBias).rg);
+	vec3 tz = DecodeNormalMap(texture(u_RockNormal, p.xy, u_MapBias).rg);
 	vec3 alongX = vec3(n.x, tx.y + n.y, tx.x * s.x + n.z);
 	vec3 alongY = vec3(ty.x * s.y + n.x, n.y, ty.y + n.z);
 	vec3 alongZ = vec3(tz.x * s.z + n.x, tz.y + n.y, n.z);
@@ -178,7 +178,7 @@ vec3 TerrainAlbedo(uint layer, vec2 texCoord)
 			return TerrainRockAlbedo();
 		}
 		vec2 uv = TerrainLayerCoord(layer, texCoord);
-		return layer == 0u ? texture(u_SandAlbedo, uv).rgb : layer == 1u ? texture(u_GrassAlbedo, uv).rgb : texture(u_RockAlbedo, uv).rgb;
+		return layer == 0u ? texture(u_SandAlbedo, uv, u_MapBias).rgb : layer == 1u ? texture(u_GrassAlbedo, uv, u_MapBias).rgb : texture(u_RockAlbedo, uv, u_MapBias).rgb;
 	}
 	return TerrainLayer(layer).AlbedoColor.rgb;
 }
@@ -245,7 +245,7 @@ vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
 		if (TerrainHasMap(layer, 1u))
 		{
 			vec2 uv = TerrainLayerCoord(layer, texCoord);
-			n = DecodeNormalMap((layer == 0u ? texture(u_SandNormal, uv) : layer == 1u ? texture(u_GrassNormal, uv) : texture(u_RockNormal, uv)).rg);
+			n = DecodeNormalMap((layer == 0u ? texture(u_SandNormal, uv, u_MapBias) : layer == 1u ? texture(u_GrassNormal, uv, u_MapBias) : texture(u_RockNormal, uv, u_MapBias)).rg);
 			anyMap = true;
 		}
 		tangentNormal += n * t_Weights[layer];

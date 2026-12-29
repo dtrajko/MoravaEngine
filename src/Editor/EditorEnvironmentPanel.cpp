@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <array>
 #include <cfloat>
+#include <cmath>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -283,6 +284,39 @@ void EnvironmentControls()
 	ImGui::Columns(1);
 }
 
+// The Render Scale of the view (ViewOptions::RenderScale): to see and measure what a game's setting does
+static void RenderScaleCombo()
+{
+	const int percentages[] = { 100, 85, 75, 67, 59, 50 };
+	const int current = (int)std::lround(s_ViewOptions.RenderScale * 100.0f);
+	const std::string automatic = "Automatic (" + std::to_string((int)std::lround(Renderer::GetRenderScale() * 100.0f)) + " %)";
+	ImGui::SetNextItemWidth(160.0f);
+	if (ImGui::BeginCombo("Render Scale", current > 0 ? (std::to_string(current) + " %").c_str() : current == 0 ? automatic.c_str() : ""))
+	{
+		if (ImGui::Selectable("Automatic", current == 0))
+		{
+			s_ViewOptions.RenderScale = 0.0f;
+		}
+		for (const int percentage : percentages)
+		{
+			if (ImGui::Selectable((std::to_string(percentage) + " %").c_str(), percentage == current))
+			{
+				s_ViewOptions.RenderScale = (float)percentage / 100.0f;
+			}
+		}
+		ImGui::EndCombo();
+	}
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The scene drawn at this share of the Viewport's width and height, then scaled up: 67 % is less than\n"
+			"half of the pixels, for weaker GPUs and 4K monitors. With TAA the picture is built up over many frames and comes\n"
+			"close to the full one; with the others it is enlarged along its edges and sharpened.\n"
+			"The UI, the outlines and the debug drawings keep the Viewport's size.\n"
+			"Automatic: 100 % in Edit, in Play the player's setting (Quality.RenderScale) or the quality level's.\n"
+			"A view setting: not saved with the scene. The Debug Overlay (F3) shows it and its cost.");
+	}
+}
+
 // The Environment panel: the environment map and display, the debug views, the selection overlays, ray tracing, the
 // reflections, the ambient occlusion and the bloom
 void OnImGuiRenderEnvironment()
@@ -351,6 +385,9 @@ void OnImGuiRenderEnvironment()
 					? "The Debug View below shows TAA's pass." : "Not applied while a Debug View is on.");
 			}
 			ImGui::PopID();
+
+			// The render scale, beside it: TAA scales up better than the others
+			RenderScaleCombo();
 		}
 
 		// What the viewport shows instead of the finished image: the G-buffer's contents, or one part of the lighting

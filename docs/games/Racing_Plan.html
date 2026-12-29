@@ -204,7 +204,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><b>Known costs, fixed early:</b> the terrain had no level of detail and took about 6.6 ms of the frame; it got levels of detail in Phase 1 (done 2026-11-08). The track is exported in chunks of about 100 m, so it is culled chunk by chunk in the view and in each shadow cascade.</li>
     <li><b>The foliage is built for the budget</b> (Phase 8): instancing, billboards (impostors) at a distance, culling per instance, and a density and draw distance per tier.</li>
     <li><b>Frame pacing:</b> an FPS cap in Settings (60, 120, 144, 180, none) with VSync on or off, if Settings lacks it. Physics stays at a fixed 60 Hz, and the drawing is interpolated between the steps (the game loop does this already).</li>
-    <li><b>Render scale</b> (drawing smaller and upscaling with TAA, planned in the quality tiers) only if Medium can't reach the target without it.</li>
+    <li><b>Render scale</b> (drawing smaller and upscaling with TAA, planned in the quality tiers) only if Medium can't reach the target without it. Built 2026-12-29 for weaker GPUs (<a href="../rendering/RHI_Plan.html#g21-built">G2.1</a>): a list in Settings.</li>
   </ul>
 </section>
 

@@ -88,12 +88,14 @@ struct ScriptContext
 	PlayerResolution Resolution;               // fullscreen's
 	bool VSync = false;
 	QualityTier Quality = QualityTier::High;
+	float RenderScale = 1.0f; // in use
 	bool RayTracingSupported = false;
 	bool ResolutionRequested = false, VSyncRequested = false, QualityRequested = false;
 	PlayerResolution ResolutionRequest;
 	bool VSyncRequest = false;
 	std::optional<int> FrameRateLimitRequest, BatteryFrameRateLimitRequest; // Application.FrameRateLimit, BatteryFrameRateLimit set: the owner applies them
 	QualityTier QualityRequest = QualityTier::Auto;
+	std::optional<float> RenderScaleRequest; // 0: the quality tier's
 
 	bool InFixedStep = false;       // in OnFixedUpdate: Input's edges and Time.DeltaTime are the fixed step's
 	float DeltaTime = 0.0f;         // the current update's

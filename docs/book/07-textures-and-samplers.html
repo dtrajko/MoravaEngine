@@ -189,7 +189,7 @@ in another place.</p>
 <pre data-source="Resources/Shaders/Include/MaterialMaps.glslh">layout (set = 1, binding = 0) uniform texture2D u_AlbedoTexture;
 #define u_AlbedoTexture sampler2D(u_AlbedoTexture, s_LinearRepeat)</pre>
 <p>The rest of the code stays as short as before:</p>
-<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">return u_MaterialUniforms.AlbedoTexToggle &gt; 0.5 ? texture(u_AlbedoTexture, texCoord).rgb : u_MaterialUniforms.AlbedoColor;</pre>
+<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">return u_MaterialUniforms.AlbedoTexToggle &gt; 0.5 ? texture(u_AlbedoTexture, texCoord, u_MapBias).rgb : u_MaterialUniforms.AlbedoColor;</pre>
 <p>There are two reasons for the split. WebGPU's shader language has no combined type, and Metal allows 16 samplers in a shader stage: 18 textures with a sampler
 each would be too many, 18 textures with four samplers are fine.</p>
 

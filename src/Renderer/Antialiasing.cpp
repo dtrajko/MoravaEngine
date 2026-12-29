@@ -9,6 +9,7 @@
 #include "smaa/SearchTex.h"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 
@@ -77,7 +78,7 @@ static RHI::BindingSetHandle PassSet(const RHIPass& pass, std::initializer_list<
 }
 
 static constexpr uint32_t ViewConstantsSize = 16;    // SMAA blend, TAA sharpen: the output (a float)
-static constexpr uint32_t ResolveConstantsSize = 80; // TAA resolve: ResolvePush
+static constexpr uint32_t ResolveConstantsSize = 96; // TAA resolve: ResolvePush
 
 static RHI::Texture* GetTexture(const Ref<Texture2D>& texture)
 {
@@ -98,9 +99,14 @@ static float Halton(uint32_t index, uint32_t base)
 	return result;
 }
 
-glm::vec2 Antialiasing::GetJitter(uint64_t frame, uint32_t width, uint32_t height)
+uint32_t Antialiasing::GetJitterLength(float upscale)
 {
-	const uint32_t index = (uint32_t)(frame % 8) + 1; // from 1: the sequence's 0 is the same corner for both bases
+	return (uint32_t)std::ceil(8.0f * std::max(upscale * upscale, 1.0f) - 0.01f);
+}
+
+glm::vec2 Antialiasing::GetJitter(uint64_t frame, uint32_t width, uint32_t height, uint32_t length)
+{
+	const uint32_t index = (uint32_t)(frame % std::max(length, 1u)) + 1; // from 1: the sequence's 0 is the same corner for both bases
 	const glm::vec2 pixels(Halton(index, 2) - 0.5f, Halton(index, 3) - 0.5f);
 	return pixels * 2.0f / glm::vec2((float)std::max(width, 1u), (float)std::max(height, 1u)); // clip space is 2 wide
 }
@@ -153,8 +159,11 @@ void Antialiasing::ReleaseTemporal(Target& target)
 	target.HasHistory = false;
 }
 
-void Antialiasing::Prepare(Target& target, AntialiasingMode mode, uint32_t width, uint32_t height, const TemporalImages* temporal)
+void Antialiasing::Prepare(Target& target, AntialiasingMode mode, uint32_t width, uint32_t height, const TemporalImages* temporal,
+	uint32_t outputWidth, uint32_t outputHeight)
 {
+	outputWidth = outputWidth > 0 ? outputWidth : width;
+	outputHeight = outputHeight > 0 ? outputHeight : height;
 	if (mode == AntialiasingMode::Off)
 	{
 		Release(target);
@@ -164,7 +173,8 @@ void Antialiasing::Prepare(Target& target, AntialiasingMode mode, uint32_t width
 	const bool smaa = mode == AntialiasingMode::SMAA;
 	const bool taa = mode == AntialiasingMode::TAA && temporal;
 	const bool resize = target.Input && (target.Input->GetDesc().Width != width || target.Input->GetDesc().Height != height);
-	if (target.Input && !resize && smaa == (bool)target.Edges && taa == (bool)target.History[0])
+	const bool resizeHistory = target.History[0] && (target.History[0]->GetDesc().Width != outputWidth || target.History[0]->GetDesc().Height != outputHeight);
+	if (target.Input && !resize && !(taa && resizeHistory) && smaa == (bool)target.Edges && taa == (bool)target.History[0])
 	{
 		if (taa && (target.Motion != temporal->Motion || target.Depth != temporal->Depth))
 		{
@@ -187,10 +197,10 @@ void Antialiasing::Prepare(Target& target, AntialiasingMode mode, uint32_t width
 		target.Edges = nullptr;
 		target.Weights = nullptr;
 	}
-	if (taa && (resize || !target.History[0]))
+	if (taa && (resizeHistory || !target.History[0]))
 	{
-		target.History[0] = CreateTexture(width, height, "TAAHistory0", RHI::Format::RGBA16_FLOAT);
-		target.History[1] = CreateTexture(width, height, "TAAHistory1", RHI::Format::RGBA16_FLOAT);
+		target.History[0] = CreateTexture(outputWidth, outputHeight, "TAAHistory0", RHI::Format::RGBA16_FLOAT);
+		target.History[1] = CreateTexture(outputWidth, outputHeight, "TAAHistory1", RHI::Format::RGBA16_FLOAT);
 	}
 	else if (!taa && target.History[0])
 	{
@@ -261,15 +271,19 @@ void Antialiasing::RecordPrepasses(RHI::CommandList* commandList, Target& target
 		}
 		Profiler::Scope scope(commandList, "TAA Resolve", "Antialiasing over the frames: this frame's picture mixed with "
 			"the result of the frames before, read where each surface point was in the previous frame (the G-buffer's motion), and "
-			"limited to the colors around the pixel in this frame, so that what changed leaves no ghost.");
+			"limited to the colors around the pixel in this frame, so that what changed leaves no ghost. With a render scale under 100 % "
+			"it also makes the picture as large as the view.");
 		// Must match the Uniforms block of AntialiasingTAAResolve.glsl
 		struct ResolvePush
 		{
 			glm::mat4 CurrentToPrevious;
 			glm::vec2 JitterMotion;
 			float HasHistory;
-			float Padding;
-		} push = { temporal->CurrentToPrevious, temporal->JitterMotion, target.HasHistory ? 1.0f : 0.0f, 0.0f };
+			float Upscale;
+			glm::vec2 Jitter;
+			glm::vec2 Padding;
+		} push = { temporal->CurrentToPrevious, temporal->JitterMotion, target.HasHistory ? 1.0f : 0.0f,
+			(float)target.History[0]->GetDesc().Width / (float)target.Input->GetDesc().Width, temporal->Jitter, glm::vec2(0.0f) };
 		static_assert(sizeof(ResolvePush) == ResolveConstantsSize, "layout mismatch with the Uniforms block of AntialiasingTAAResolve.glsl");
 		// (Without a history the shader doesn't read it: its texture, cleared or not, is only bound)
 		const uint32_t written = 1 - target.HistoryWritten;

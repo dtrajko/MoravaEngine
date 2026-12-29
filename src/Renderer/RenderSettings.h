@@ -43,6 +43,9 @@ struct RenderSettings
 	float ParticleScale = 1.0f;
 	// Not saved: the quality tier's. The distances where the models' coarser levels of detail start, times this
 	float ModelLodScale = 1.0f;
+	// Not saved: the quality tier's, or the player's (Renderer::SetRenderScale). The scene is drawn at this share of the view's
+	// width and height and scaled up to it (Upscaler, TAA): 0.5 to 1. The UI is always drawn at the view's size
+	float RenderScale = 1.0f;
 	// Not saved: the quality tier's. The volumetric light's steps along each pixel's ray (0: no volumetric light)
 	int VolumetricLightSteps = 32;
 	// Not saved: the quality tier's. How many spot lights and how many point lights get shadow maps at once (of those that

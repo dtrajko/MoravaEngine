@@ -3,7 +3,7 @@ namespace Morava
     /// <summary>
     /// How much of the renderer's work the game asks of the computer: a Settings menu's Quality. High is the scenes as they
     /// were made in the editor; Ultra asks more (larger shadow maps, ray-traced effects at full resolution), Medium and Low
-    /// less (no ray tracing, smaller shadow maps; Low also without ambient occlusion). Until the player chooses, the game
+    /// less (no ray tracing, smaller shadow maps; Low also without ambient occlusion, and drawn at 75 % of the size). Until the player chooses, the game
     /// picks a tier for the GPU (automatic: High on a graphics card with ray tracing, Medium on one without, Low on a GPU in
     /// the processor), or the project's default.
     /// </summary>
@@ -25,6 +25,24 @@ namespace Morava
         /// <summary>Forgets the player's choice: the game picks again (from the next frame on).</summary>
         public static void SetAutomatic() => Interop.Game->Quality_SetLevel(-1);
 
+        /// <summary>
+        /// The render scale: the share of the view's width and height the scene is drawn at, 0.5 to 1. The picture is then
+        /// scaled up to the view; the UI is always drawn at the view's own size, so text stays sharp. At 0.67 the GPU draws less than half
+        /// of the pixels. Set: from the next frame on, and the player's choice is kept for the next runs too. Until the player
+        /// chooses, the quality tier's (0.75 for Low, 1 for the others).
+        /// </summary>
+        public static float RenderScale
+        {
+            get => Interop.Game->Quality_GetRenderScale();
+            set => Interop.Game->Quality_SetRenderScale(System.Math.Clamp(value, 0.5f, 1.0f));
+        }
+
+        /// <summary>The player chose no render scale: the quality tier's draws.</summary>
+        public static bool IsRenderScaleAutomatic => Interop.Game->Quality_IsRenderScaleAutomatic() != 0;
+
+        /// <summary>Forgets the player's render scale: the quality tier's again (from the next frame on).</summary>
+        public static void SetRenderScaleAutomatic() => Interop.Game->Quality_SetRenderScale(0.0f);
+
         /// <summary>The GPU traces rays: High and Ultra use it for reflections and ambient occlusion.</summary>
         public static bool RayTracingSupported => Interop.Game->Quality_IsRayTracingSupported() != 0;
     }
@@ -32,7 +50,7 @@ namespace Morava
     /// <summary>A quality tier (Quality.Level).</summary>
     public enum QualityLevel
     {
-        /// <summary>No ray tracing, small shadow maps, no ambient occlusion, FXAA.</summary>
+        /// <summary>Drawn at 75 % of the size, no ray tracing, small shadow maps, no ambient occlusion, FXAA.</summary>
         Low = 0,
         /// <summary>No ray tracing, smaller shadow maps.</summary>
         Medium = 1,

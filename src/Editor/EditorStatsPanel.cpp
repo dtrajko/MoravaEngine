@@ -832,6 +832,11 @@ void OnImGuiRenderRendererStats()
 	ImGui::Text("%zu point lights (%u with shadows), %zu spot lights (%u with shadows)", s_Lights.PointLights.size(), shadowedPointLights,
 		s_Lights.SpotLights.size(), shadowedSpotLights);
 	ImGui::Text("Viewport: %u x %u", Renderer::GetViewportWidth(), Renderer::GetViewportHeight());
+	if (const glm::uvec2 size = Renderer::GetRenderSize(); size.x != Renderer::GetViewportWidth() || size.y != Renderer::GetViewportHeight())
+	{
+		ImGui::SameLine();
+		ImGui::Text("(the scene drawn at %u x %u: render scale %.0f %%)", size.x, size.y, Renderer::GetRenderScale() * 100.0f);
+	}
 
 	// The GPU
 	ImGui::Spacing();

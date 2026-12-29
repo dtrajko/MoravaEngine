@@ -195,6 +195,7 @@ void OverlayPass::DrawModel(Ref<::Model> model, const glm::mat4& world, int only
 	{
 		return;
 	}
+	m_Drawn = true;
 	const bool skinned = model->IsSkinned();
 	RHI::BindingSet* bones = skinned ? model->GetObjectBindingSet() : nullptr;
 	if (skinned && !bones)
@@ -236,6 +237,7 @@ void OverlayPass::DrawVectors(Ref<::Model> model, const glm::mat4& world, int on
 	{
 		return;
 	}
+	m_Drawn = true;
 	const bool skinned = model->IsSkinned();
 	RHI::BindingSet* bones = skinned ? model->GetObjectBindingSet() : nullptr;
 	if (skinned && !bones)
@@ -292,6 +294,7 @@ void OverlayPass::DrawBox(const glm::mat4& mvp, const glm::vec4& color)
 	{
 		return;
 	}
+	m_Drawn = true;
 	m_State.State.LineWidth = m_LineWidth;
 	if (!m_State.Set(m_BoxPipeline.Get(), {}, m_BoxVertices.Get(), nullptr))
 	{

@@ -47,6 +47,10 @@ public:
 
 	void SetLineWidth(float width) { m_LineWidth = width; }
 
+	// Something was drawn since ResetDrawn (false: both images are empty)
+	bool HasDrawn() const { return m_Drawn; }
+	void ResetDrawn() { m_Drawn = false; }
+
 	// A loaded model (all meshes, or only mesh onlyMesh), in one color (draw constants: mvp, then the color at byte 64)
 	void DrawModel(Ref<::Model> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
 		const glm::mat4& viewProjection);
@@ -79,4 +83,5 @@ private:
 	RHI::Texture* m_Color = nullptr;
 	PassHelpers::DrawState m_State;
 	float m_LineWidth = 1.0f;
+	bool m_Drawn = false;
 };

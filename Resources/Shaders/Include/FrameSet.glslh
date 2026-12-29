@@ -27,7 +27,8 @@ layout (std140, set = 0, binding = 1) uniform SceneData
 	vec4 u_WaterVolumeScatter;    // offset 64: rgb, the water's scatter color
 	vec4 u_CausticsRegion;        // offset 80: the caustics map (u_CausticsMap): xy = its corner (min x, min z), z = 1 / its size, w = 1 / fade width (map units)
 	vec4 u_CausticsParams;        // offset 96: x = strength (0 = no caustics this frame), y = the focus depth (meters)
-	vec4 u_DisplayTone;           // offset 112: x = the exposure the view's composite applies, y = its hue preservation (Display surfaces)
+	vec4 u_DisplayTone;           // offset 112: x = the exposure the view's composite applies, y = its hue preservation (Display surfaces),
+	                              // z = the material maps' mip bias (u_MapBias below)
 	vec4 u_HazeParams;            // offset 128: the distance haze (Include/Haze.glslh): x = density per meter at the base (0: none),
 	                              // y = start distance, z = height falloff (per meter), w = base height
 	// The light grid (u_LightGrid) of this pass's camera: the main view's. A pass of another camera (the water's reflection, a
@@ -35,6 +36,9 @@ layout (std140, set = 0, binding = 1) uniform SceneData
 	mat4 u_LightGridView;         // offset 144: world -> the camera's view space (it looks down -z)
 	vec4 u_LightGridParams;       // offset 208: x, y = the projection's [0][0] and [1][1], z = its far plane, w = 1 when the grid is on
 };
+// Added to the mip level the material maps are read at: 0, or below it (sharper) when the scene is drawn smaller than the view
+// (the render scale): the maps as detailed as at the view's size, for the upscaling to bring out
+#define u_MapBias (u_DisplayTone.z)
 layout (set = 0, binding = 2) uniform textureCube u_EnvRadianceTex;
 #define u_EnvRadianceTex samplerCube(u_EnvRadianceTex, s_LinearRepeat)
 layout (set = 0, binding = 3) uniform textureCube u_EnvIrradianceTex;

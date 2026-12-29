@@ -91,16 +91,16 @@ void main()
 	float tiling = u_Glass.TilingFactor > 0.0 ? u_Glass.TilingFactor : 1.0;
 	vec2 texCoord = Input.TexCoord * tiling;
 
-	vec3 tint = u_Glass.AlbedoTexToggle > 0.5 ? texture(u_AlbedoTexture, texCoord).rgb : u_Glass.TintColor;
+	vec3 tint = u_Glass.AlbedoTexToggle > 0.5 ? texture(u_AlbedoTexture, texCoord, u_MapBias).rgb : u_Glass.TintColor;
 	float roughness = u_Glass.RoughnessTexToggle > 0.5
-		? (u_Glass.MetalRoughPacked > 0.5 ? texture(u_RoughnessTexture, texCoord).g : texture(u_RoughnessTexture, texCoord).r)
+		? (u_Glass.MetalRoughPacked > 0.5 ? texture(u_RoughnessTexture, texCoord, u_MapBias).g : texture(u_RoughnessTexture, texCoord, u_MapBias).r)
 		: u_Glass.Roughness;
 	roughness = clamp(roughness, 0.0, 1.0);
 
 	vec3 N = normalize(Input.Normal);
 	if (u_Glass.NormalTexToggle > 0.5)
 	{
-		N = normalize(Input.WorldNormals * DecodeNormalMap(texture(u_NormalTexture, texCoord).rg));
+		N = normalize(Input.WorldNormals * DecodeNormalMap(texture(u_NormalTexture, texCoord, u_MapBias).rg));
 	}
 	vec3 V = normalize(u_CameraPosition - Input.WorldPosition);
 	if (dot(N, V) < 0.0)
@@ -212,7 +212,7 @@ void main()
 	vec3 reflected = environment * (F0 * brdf.x + brdf.y) * WaterSkylightAt(Input.WorldPosition);
 	vec3 highlights = Lighting(F0);
 
-	vec3 emissive = u_Glass.EmissiveTexToggle > 0.5 ? texture(u_EmissiveTexture, texCoord).rgb * u_Glass.EmissiveIntensity : vec3(0.0);
+	vec3 emissive = u_Glass.EmissiveTexToggle > 0.5 ? texture(u_EmissiveTexture, texCoord, u_MapBias).rgb * u_Glass.EmissiveIntensity : vec3(0.0);
 
 	color = vec4(transmitted * (1.0 - F) + reflected + highlights + emissive, 1.0);
 	// The distance haze in front of the glass (what's behind it has its own already, in the scene copy)

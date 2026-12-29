@@ -7,6 +7,11 @@
 //
 // On the composite: gamma encoded and tonemapped, so a bright highlight can't outweigh its neighbors. The output's alpha
 // holds how far the history was pulled, for the TAA Rejection debug view.
+//
+// With a render scale under 100 % it also upscales (docs/rendering/RHI_Plan.html, G2.1): the history and the result are as
+// large as the view, the frame is smaller. Each frame's pixels lie at other places of the view (the jitter), and every
+// pixel of the result takes most from the frames that had a sample close to it: after a few frames it knows more than any
+// one of them. Hence the longer jitter sequence (Antialiasing::GetJitterLength).
 #type vertex
 #version 450 core
 #extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
@@ -44,13 +49,19 @@ DRAW_CONSTANTS Uniforms
 	mat4 CurrentToPrevious; // from this frame's clip space to the previous frame's, the camera alone and without the jitter
 	vec2 JitterMotion;      // what the jitter adds to the G-buffer's motion: the two frames' offsets differ
 	float HasHistory;       // 0: the first frame, after a resize or a new scene
-	float Padding;
+	float Upscale;          // the result's size / the frame's; 1: the same size
+	vec2 Jitter;            // upscaling: how far this frame's picture was moved, in its pixels
+	vec2 Padding;
 } u_Uniforms;
 
 const float NewFrameWeight = 0.1;       // of a pixel at rest; the rest comes from the history
 const float MovingNewFrameWeight = 0.2; // of a pixel moving fast, whose history is resampled and so softer
 const float MovingPixels = 8.0;         // how many pixels per frame count as fast
 const float ClipRange = 1.25;           // standard deviations of the neighborhood the history may be from its mean
+// Upscaling
+const float SampleSharpness = 2.0;      // how fast a sample's weight falls with its distance (in the result's pixels)
+const float LeastSampleShare = 0.15;    // of the new frame's weight, for a pixel no sample of the frame is close to
+const float RestClipRange = 2.0;        // ClipRange at rest: a detail thinner than the frame's pixels is missing in some frames
 
 vec3 ToYCoCg(vec3 c)
 {
@@ -91,7 +102,16 @@ void main()
 {
 	ivec2 size = textureSize(u_ColorTexture, 0);
 	ivec2 pixel = ivec2(gl_FragCoord.xy);
+	// Upscaling: this pixel's place in the frame, in the frame's pixels, and the frame's pixel there
+	bool upscale = u_Uniforms.Upscale > 1.0;
+	vec2 place = v_TexCoord * vec2(size) + u_Uniforms.Jitter;
+	if (upscale)
+	{
+		pixel = clamp(ivec2(floor(place)), ivec2(0), size - 1);
+	}
 	vec3 current = texelFetch(u_ColorTexture, pixel, 0).rgb;
+	vec3 samples = vec3(0.0);
+	float weights = 0.0, closest = 0.0;
 
 	// The 3x3 neighborhood: its colors' mean and spread, and its nearest surface, whose motion this pixel takes (else an
 	// edge pixel showing the background would lose the moving edge's history and stay jagged)
@@ -103,7 +123,16 @@ void main()
 		for (int x = -1; x <= 1; x++)
 		{
 			ivec2 neighbor = clamp(pixel + ivec2(x, y), ivec2(0), size - 1);
-			vec3 color = ToYCoCg(texelFetch(u_ColorTexture, neighbor, 0).rgb);
+			vec3 fetched = texelFetch(u_ColorTexture, neighbor, 0).rgb;
+			if (upscale)
+			{
+				vec2 away = (vec2(pixel + ivec2(x, y)) + 0.5 - place) * u_Uniforms.Upscale;
+				float weight = exp(-SampleSharpness * dot(away, away));
+				samples += fetched * weight;
+				weights += weight;
+				closest = max(closest, weight);
+			}
+			vec3 color = ToYCoCg(fetched);
 			mean += color;
 			squares += color * color;
 			float depth = texelFetch(u_DepthTexture, neighbor, 0).r;
@@ -131,21 +160,28 @@ void main()
 	}
 
 	vec2 previousUV = v_TexCoord - motion;
+	vec3 alone = upscale ? textureLod(sampler2D(u_ColorTexture, s_LinearClamp), place / vec2(size), 0.0).rgb : current;
 	if (u_Uniforms.HasHistory < 0.5 || any(lessThan(previousUV, vec2(0.0))) || any(greaterThan(previousUV, vec2(1.0))))
 	{
-		o_Color = vec4(current, 1.0); // nothing to mix with: the pixel starts over
+		o_Color = vec4(alone, 1.0); // nothing to mix with: the pixel starts over
 		return;
 	}
 
 	// The history pulled toward the neighborhood's mean until it is inside its range
 	vec3 history = ToYCoCg(SampleHistory(previousUV));
 	vec3 fromMean = history - mean;
-	vec3 reach = max(deviation * ClipRange, vec3(0.0001));
+	float moved = length(motion * vec2(size)) * u_Uniforms.Upscale;
+	float clipRange = upscale ? mix(RestClipRange, ClipRange, clamp(moved, 0.0, 1.0)) : ClipRange;
+	vec3 reach = max(deviation * clipRange, vec3(0.0001));
 	float outside = max(max(abs(fromMean.x) / reach.x, abs(fromMean.y) / reach.y), abs(fromMean.z) / reach.z);
 	vec3 clipped = outside > 1.0 ? mean + fromMean / outside : history;
 
-	float moved = length(motion * vec2(size));
 	float newFrame = mix(NewFrameWeight, MovingNewFrameWeight, clamp(moved / MovingPixels, 0.0, 1.0));
+	if (upscale)
+	{
+		current = samples / max(weights, 1e-6);
+		newFrame *= mix(LeastSampleShare, 1.0, closest);
+	}
 	vec3 result = mix(FromYCoCg(clipped), current, newFrame);
 	o_Color = vec4(clamp(result, 0.0, 1.0), clamp(length(history - clipped) * 4.0, 0.0, 1.0));
 }

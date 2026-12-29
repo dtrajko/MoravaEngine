@@ -115,6 +115,10 @@ struct ViewOptions
 	FoliageLodMode FoliageLod = FoliageLodMode::Distance;
 	bool ShowImpostors = false; // the impostors' cards tinted magenta: which copies are cards
 
+	// The share of the view's size the scene is drawn at (RenderSettings::RenderScale), to compare: 0.5 to 1. 0: as the quality
+	// tier or the player's setting has it
+	float RenderScale = 0.0f;
+
 	bool EyeAdaptation = false; // the scene's eye adaptation while no game runs too (a changing picture is hard to edit in)
 
 	bool Grid = false;

@@ -102,6 +102,11 @@ public:
 	// the scene as it was made, as the editor shows it
 	static void SetQualityTier(QualityTier tier);
 	static QualityTier GetQualityTier();
+	// The render scale (RenderSettings::RenderScale), from the next frame on: the scene is drawn at this share of the view's width
+	// and height (0.5 to 1) and scaled up; the UI stays at the view's size. 0 (the start): the quality tier's. ViewOptions' wins
+	static void SetRenderScale(float scale);
+	static float GetRenderScale(); // in use: never 0
+	static glm::uvec2 GetRenderSize(); // the scene's size in the last frame (GetViewportWidth, GetViewportHeight: the view's)
 	// The game's clock for what moves on its own (the particles: Particles), each frame while a game runs: its
 	// time scale (0 while it is paused). Not running (the editor's Edit, the start): only the selected emitters emit, on
 	// real time

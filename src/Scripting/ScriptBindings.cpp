@@ -2633,6 +2633,32 @@ static int32_t QualityIsAutomatic()
 	return !settings || !settings->GetPlayer().Quality ? 1 : 0;
 }
 
+static float QualityGetRenderScale()
+{
+	return s_Context ? s_Context->RenderScale : 1.0f;
+}
+
+static void QualitySetRenderScale(float scale)
+{
+	if (!s_Context || !std::isfinite(scale))
+	{
+		return;
+	}
+	const bool automatic = scale <= 0.0f;
+	scale = automatic ? 0.0f : std::clamp(scale, 0.5f, 1.0f);
+	s_Context->RenderScaleRequest = scale;
+	if (GameSettings* settings = GetSettings())
+	{
+		settings->EditPlayer().RenderScale = automatic ? std::nullopt : std::optional<float>(scale);
+	}
+}
+
+static int32_t QualityIsRenderScaleAutomatic()
+{
+	const GameSettings* settings = GetSettings();
+	return !settings || !settings->GetPlayer().RenderScale ? 1 : 0;
+}
+
 static int32_t QualityIsRayTracingSupported()
 {
 	return s_Context && s_Context->RayTracingSupported ? 1 : 0;
@@ -2918,6 +2944,9 @@ namespace ScriptBindings
 		api.Quality_SetLevel = QualitySetLevel;
 		api.Quality_IsAutomatic = QualityIsAutomatic;
 		api.Quality_IsRayTracingSupported = QualityIsRayTracingSupported;
+		api.Quality_GetRenderScale = QualityGetRenderScale;
+		api.Quality_SetRenderScale = QualitySetRenderScale;
+		api.Quality_IsRenderScaleAutomatic = QualityIsRenderScaleAutomatic;
 		api.Input_GetBindingCount = InputGetBindingCount;
 		api.Input_GetBinding = InputGetBinding;
 		api.Input_Rebind = InputRebind;

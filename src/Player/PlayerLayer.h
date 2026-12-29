@@ -63,6 +63,8 @@ private:
 	// The player's settings (11.4): the quality tier at the start (--quality, the player's choice, the project's default, the
 	// GPU's), and what the game asked for in the frame (the window, the quality), put in place after it
 	void StartQuality();
+	void StartQualityTier();
+	void SetRenderScale(float scale); // the player's (0: the quality tier's)
 	void SetQuality(QualityTier tier, const char* why);
 	void ApplyPlayerRequests(GLFWwindow* window);
 	// The scripts' view of the display: the sizes (fullscreen's, or in a window those that fit), the one in use, VSync, the tier

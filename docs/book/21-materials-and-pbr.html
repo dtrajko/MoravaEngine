@@ -98,7 +98,7 @@ enum Map : uint32_t { Albedo = 0, Normal, Metalness, Roughness, Emissive, Ambien
 <pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">float MaterialRoughness(vec2 texCoord)
 {
 	bool packed = u_MaterialUniforms.MetalRoughPacked &gt; 0.5;
-	float roughness = u_MaterialUniforms.RoughnessTexToggle &gt; 0.5 ? (packed ? texture(u_RoughnessTexture, texCoord).g : texture(u_RoughnessTexture, texCoord).r) : u_MaterialUniforms.Roughness;
+	float roughness = u_MaterialUniforms.RoughnessTexToggle &gt; 0.5 ? (packed ? texture(u_RoughnessTexture, texCoord, u_MapBias).g : texture(u_RoughnessTexture, texCoord, u_MapBias).r) : u_MaterialUniforms.Roughness;
 	return max(roughness, 0.05); // Minimum roughness of 0.05 to keep specular highlight
 }</pre>
 <p><code>packed</code> is for glTF files, which keep roughness in the green channel and metalness in the blue channel of one image.</p>

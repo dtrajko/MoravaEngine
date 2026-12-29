@@ -10,7 +10,7 @@ namespace Outpost
     /// 5.5: a list that counts at once, a line under the rows describing it), sliders for the music's
     /// and the effects' volumes, the mouse's and the scope's sensitivity, the field of view and (Phase 8.3) the camera's
     /// shake; drop-down lists of the
-    /// quality, fullscreen or a window, fullscreen's resolution, VSync, the frame rate limit and the limit on a laptop's
+    /// quality, the render scale, fullscreen or a window, fullscreen's resolution, VSync, the frame rate limit and the limit on a laptop's
     /// battery; and a Controls screen where every action the player uses is bound anew, the keyboard's (and the mouse's
     /// buttons) and the gamepad's, in two columns of rows. The sliders count at once; the lists' choices wait for Apply
     /// (Back without it gives them up). The engine keeps the window, the quality, the volumes and the bindings for the next
@@ -51,6 +51,8 @@ namespace Outpost
 
         /// <summary>Drop-down lists of the settings (UIDropdown).</summary>
         public Entity? QualityDropdown;
+        /// <summary>The render scale: Automatic (the quality level's), 100, 85, 75, 67, 50 % (RenderScaleOptions).</summary>
+        public Entity? RenderScaleDropdown;
         public Entity? DisplayDropdown;
         public Entity? ResolutionDropdown;
         public Entity? VSyncDropdown;
@@ -79,6 +81,9 @@ namespace Outpost
 
         // The quality list's options in order: automatic (the GPU's), then the levels
         static readonly QualityLevel?[] QualityOptions = { null, QualityLevel.Low, QualityLevel.Medium, QualityLevel.High, QualityLevel.Ultra };
+
+        // The render scale's choices (0: automatic, the quality level's)
+        static readonly float[] RenderScaleOptions = { 0.0f, 1.0f, 0.85f, 0.75f, 0.67f, 0.5f };
 
         /// <summary>The Controls screen's rows in order: the title, the action and, for a composite (WASD), which of its keys.</summary>
         public static readonly (string Title, string Action, BindingPart Part)[] Rows =
@@ -237,7 +242,7 @@ namespace Outpost
             then?.Invoke();
         }
 
-        Entity?[] Lists => new[] { QualityDropdown, DisplayDropdown, ResolutionDropdown, VSyncDropdown, FrameRateDropdown, BatteryDropdown };
+        Entity?[] Lists => new[] { QualityDropdown, RenderScaleDropdown, DisplayDropdown, ResolutionDropdown, VSyncDropdown, FrameRateDropdown, BatteryDropdown };
 
         // The frame rate limit in force as the list's entry (a limit the list doesn't have: the nearest above it, else Off)
         static int FrameRateIndex()
@@ -253,6 +258,18 @@ namespace Outpost
 
         static int BatteryIndex() => Application.BatteryFrameRateLimit > 0 ? 0 : 1;
 
+        // The render scale in force as the list's entry (one the list doesn't have: the nearest)
+        static int RenderScaleIndex()
+        {
+            if (Quality.IsRenderScaleAutomatic)
+                return 0;
+            int nearest = 1;
+            for (int i = 2; i < RenderScaleOptions.Length; i++)
+                if (Math.Abs(RenderScaleOptions[i] - Quality.RenderScale) < Math.Abs(RenderScaleOptions[nearest] - Quality.RenderScale))
+                    nearest = i;
+            return nearest;
+        }
+
         // A list's choice differs from what is in place (a list set back to it: nothing to apply)
         bool Differs()
         {
@@ -260,6 +277,8 @@ namespace Outpost
                 return true;
             if (Dropdown(QualityDropdown) is UIDropdown quality &&
                 quality.Value != (Quality.IsAutomatic ? 0 : Math.Max(0, Array.IndexOf(QualityOptions, Quality.Level))))
+                return true;
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && renderScale.Value != RenderScaleIndex())
                 return true;
             if (Dropdown(DisplayDropdown) is UIDropdown display && (display.Value == 0) != Application.Fullscreen)
                 return true;
@@ -286,6 +305,12 @@ namespace Outpost
                 QualityLevel? chosen = QualityOptions[Math.Clamp(quality.Value, 0, QualityOptions.Length - 1)];
                 if (chosen is QualityLevel level && (Quality.IsAutomatic || Quality.Level != level)) Quality.Level = level;
                 else if (chosen == null && !Quality.IsAutomatic) Quality.SetAutomatic();
+            }
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && renderScale.Value != RenderScaleIndex())
+            {
+                float chosen = RenderScaleOptions[Math.Clamp(renderScale.Value, 0, RenderScaleOptions.Length - 1)];
+                if (chosen > 0.0f) Quality.RenderScale = chosen;
+                else Quality.SetRenderScaleAutomatic();
             }
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && resolution.Value >= 0 && resolution.Value < resolutions.Length &&
                 !resolutions[resolution.Value].Equals(Application.Resolution))
@@ -322,6 +347,14 @@ namespace Outpost
                 string automatic = Quality.IsAutomatic ? $"Automatic ({Quality.Level})" : "Automatic";
                 quality.Options = new[] { automatic, "Low", "Medium", "High", "Ultra" };
             }
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale)
+            {
+                string[] options = new string[RenderScaleOptions.Length];
+                options[0] = Quality.IsRenderScaleAutomatic ? $"Automatic ({MathF.Round(Quality.RenderScale * 100.0f)} %)" : "Automatic";
+                for (int i = 1; i < options.Length; i++)
+                    options[i] = $"{MathF.Round(RenderScaleOptions[i] * 100.0f)} %";
+                renderScale.Options = options;
+            }
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution)
             {
                 resolutions = Application.Resolutions;
@@ -343,6 +376,8 @@ namespace Outpost
             ShowDifficulty();
             if (Dropdown(QualityDropdown) is UIDropdown quality && !quality.IsOpen)
                 quality.Value = Quality.IsAutomatic ? 0 : Math.Max(0, Array.IndexOf(QualityOptions, Quality.Level));
+            if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && !renderScale.IsOpen)
+                renderScale.Value = RenderScaleIndex();
             if (Dropdown(DisplayDropdown) is UIDropdown display && !display.IsOpen)
                 display.Value = Application.Fullscreen ? 0 : 1;
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && !resolution.IsOpen && resolutions.Length > 0)
