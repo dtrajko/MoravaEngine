@@ -182,7 +182,7 @@ material it has.</p>
 <pre data-source="src/Renderer/RayTracing.h">// An entry of the instance table. std430, 24 bytes: must match RayTracingInstance in Include/RayTracing.glslh
 struct GPUInstance
 {
-	uint64_t VertexAddress = 0; // the mesh's first vertex (56 bytes each: Vertex)
+	uint64_t VertexAddress = 0; // the mesh's first vertex (56 bytes each: Vertex), by RHI::Buffer::GetShaderAddress
 	uint64_t IndexAddress = 0;  // the mesh's first index
 	uint32_t MaterialIndex = 0; // the mesh's entry in the material buffer
 	uint32_t Flags = 0;

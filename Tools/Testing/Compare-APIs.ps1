@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Compares scenes and debug views on WebGPU or DirectX 12 with Vulkan (without ray tracing), by screenshots of the editor's viewport.
+    Compares scenes and debug views on WebGPU or DirectX 12 with Vulkan, by screenshots of the editor's viewport: without ray tracing, or both with it (-RayTracing).
 
 .DESCRIPTION
     Each case (a scene with a debug view) runs in two or three maximized editors at once: WebGPU (or -Rhi d3d12), Vulkan, and with -Baseline
@@ -13,11 +13,14 @@
     .\Compare-APIs.ps1 -Cases "GI_Cube","Racing:Circuit","GI_Cube@8" -MaxSeconds 100
 .EXAMPLE
     .\Compare-APIs.ps1 -Rhi d3d12 -Cases "Old_Stove_Corner","Outpost:BaseNight" -Config Debug -Seconds 25
+.EXAMPLE
+    .\Compare-APIs.ps1 -Rhi d3d12 -RayTracing -Baseline -Cases "GI_Cube@13","Chrome_and_Checkers@16" -Seconds 14
 #>
 param(
     [Parameter(Mandatory)][string[]]$Cases,  # Scene, Project:Scene, either with @n: debug view n
     [ValidateSet("webgpu", "d3d12")][string]$Rhi = "webgpu",  # the API compared with Vulkan (--rhi)
     [string]$Api = "d3d12",                  # what WebGPU runs on: d3d12 or vulkan
+    [switch]$RayTracing,                     # both with ray tracing (DirectX 12 and Vulkan; WebGPU has none)
     [switch]$Baseline,
     [switch]$Play,                           # the editor in Play (particles, the games): compare with -Baseline
     [switch]$Foreground,                     # the windows on top (default: Run-Engine.ps1 -Background)
@@ -96,8 +99,9 @@ foreach ($case in $Cases)
     $name = $case -replace "[:@]", "_"
     $common = @("--clean-view") + $Extra
     if ($view) { $common += "--debug-view", $view }
-    $apis = [ordered]@{ $Rhi = if ($Rhi -eq "webgpu") { @("--rhi", "webgpu", "--webgpu-api", $Api) } else { @("--rhi", $Rhi, "--no-ray-tracing") }; vulkan = @("--no-ray-tracing") }
-    if ($Baseline) { $apis.vulkan2 = @("--no-ray-tracing") }
+    $rays = if ($RayTracing -and $Rhi -ne "webgpu") { @() } else { @("--no-ray-tracing") }
+    $apis = [ordered]@{ $Rhi = if ($Rhi -eq "webgpu") { @("--rhi", "webgpu", "--webgpu-api", $Api) } else { @("--rhi", $Rhi) + $rays }; vulkan = $rays }
+    if ($Baseline) { $apis.vulkan2 = $rays }
     $jobs = @(); $delay = 0
     foreach ($key in $apis.Keys)
     {

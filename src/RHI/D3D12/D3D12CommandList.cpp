@@ -59,6 +59,9 @@ namespace RHI::D3D12
 		m_Textures.clear();
 		m_Buffers.clear();
 		m_Barriers.clear();
+		m_AccelStructs.clear();
+		m_AccelStructBarrier = false;
+		m_ScratchUsed = 0;
 		m_Resolves.clear();
 		m_InRenderPass = false;
 		ClearState();
@@ -88,6 +91,11 @@ namespace RHI::D3D12
 		for (D3D12Texture* texture : back)
 		{
 			RequireTextureState(texture, AllSubresources, texture->GetDesc().InitialState);
+		}
+		// The acceleration structures readable, as the next list expects them
+		for (const auto& [as, isWritten] : m_AccelStructs)
+		{
+			RequireAccelStructState(as, ResourceStates::AccelStructRead);
 		}
 		CommitBarriers();
 		for (const QueryState* timer : m_Timers)
@@ -363,6 +371,7 @@ namespace RHI::D3D12
 			case ResourceType::Buffer: RequireBufferState(static_cast<Buffer*>(item.ResourceHandle), ResourceStates::ShaderResource); break;
 			case ResourceType::StorageBuffer: RequireBufferState(static_cast<Buffer*>(item.ResourceHandle), ResourceStates::Storage); break;
 			case ResourceType::ConstantBuffer: RequireBufferState(static_cast<Buffer*>(item.ResourceHandle), ResourceStates::ConstantBuffer); break;
+			case ResourceType::AccelStruct: RequireAccelStructState(static_cast<rt::AccelStruct*>(item.ResourceHandle), ResourceStates::AccelStructRead); break;
 			default: break;
 			}
 		}
@@ -370,8 +379,13 @@ namespace RHI::D3D12
 
 	void D3D12CommandList::CommitBarriers()
 	{
-		if (!m_Barriers.empty() && CheckOutsideRenderPass("CommitBarriers"))
+		if ((!m_Barriers.empty() || m_AccelStructBarrier) && CheckOutsideRenderPass("CommitBarriers"))
 		{
+			if (m_AccelStructBarrier)
+			{
+				m_Barriers.push_back(MakeStorageBarrier(nullptr)); // (null: of whatever was written as storage)
+				m_AccelStructBarrier = false;
+			}
 			List()->ResourceBarrier((UINT)m_Barriers.size(), m_Barriers.data());
 			m_Barriers.clear();
 		}
@@ -854,12 +868,6 @@ namespace RHI::D3D12
 		CommitBarriers();
 	}
 
-	// ---- Ray tracing
-
-	void D3D12CommandList::BuildBottomLevelAccelStructs(const rt::BottomLevelBuildDesc*, size_t) { NotYet("acceleration structures", "D2.2"); }
-	void D3D12CommandList::CompactBottomLevelAccelStructs() {}
-	void D3D12CommandList::BuildTopLevelAccelStruct(rt::AccelStruct*, const rt::InstanceDesc*, size_t, rt::AccelStructBuildFlags) { NotYet("acceleration structures", "D2.2"); }
-
 	// ---- Render passes
 
 	static D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE ConvertLoadOp(LoadOp op)
@@ -1009,6 +1017,14 @@ namespace RHI::D3D12
 		{
 			if (!bindingSet)
 			{
+				continue;
+			}
+			if (!bindingSet->GetDesc())
+			{
+				Keep(bindingSet);
+				const D3D12BindlessTable* table = static_cast<D3D12BindlessTable*>(bindingSet);
+				setTable(layout.Resources[table->GetRegisterSpace()], m_Device.GetShaderHeap(), table->GetResources());
+				setTable(layout.Buffers, m_Device.GetShaderHeap(), 0);
 				continue;
 			}
 			D3D12BindingSet* set = static_cast<D3D12BindingSet*>(bindingSet);

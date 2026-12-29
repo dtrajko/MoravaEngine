@@ -15,7 +15,9 @@ namespace RHI::D3D12
 		{
 			m_Resource.Detach();   // (after DestroyDevice: left to the process's end)
 			m_Allocation.Detach();
+			return;
 		}
+		GetBackendDevice()->GetShaderHeap().Free(m_View);
 	}
 
 	bool D3D12Buffer::Create(D3D12Device& device)
@@ -30,7 +32,8 @@ namespace RHI::D3D12
 		desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
 		desc.Flags = IsStorage() || (HasStates() && m_Desc.IsAccelStructStorage) ? D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS : D3D12_RESOURCE_FLAG_NONE;
 		D3D12MA::ALLOCATION_DESC allocation = {};
-		D3D12_RESOURCE_STATES state = D3D12_RESOURCE_STATE_COMMON;
+		// (The memory of acceleration structures is in its one state from the start)
+		D3D12_RESOURCE_STATES state = m_Desc.IsAccelStructStorage ? D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE : D3D12_RESOURCE_STATE_COMMON;
 		allocation.HeapType = D3D12_HEAP_TYPE_DEFAULT;
 		if (m_Desc.CpuAccess == CpuAccess::Write)
 		{
@@ -55,6 +58,21 @@ namespace RHI::D3D12
 			return false;
 		}
 		SetName(m_Resource.Get(), m_Desc.DebugName);
+		if (m_Desc.IsAccelStructBuildInput)
+		{
+			m_View = device.GetShaderHeap().Allocate();
+			if (m_View == DescriptorHeap::None)
+			{
+				return false;
+			}
+			D3D12_SHADER_RESOURCE_VIEW_DESC view = {};
+			view.Format = DXGI_FORMAT_R32_TYPELESS;
+			view.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
+			view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+			view.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_RAW;
+			view.Buffer.NumElements = (UINT)(m_Size / 4);
+			device.GetDevice()->CreateShaderResourceView(m_Resource.Get(), &view, device.GetShaderHeap().GetCpu(m_View));
+		}
 		return true;
 	}
 

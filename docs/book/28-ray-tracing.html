@@ -123,12 +123,14 @@ texture:</p>
   <li>The material number picks an entry in the <code>Materials</code> buffer (chapter 6). It holds the numbers of the material's
     textures in one large array of all textures (bindless, chapter 8).</li>
 </ol>
-<pre data-source="Resources/Shaders/Include/RayTracing.glslh">RayTracingVertex v0 = instance.Vertices.Vertices[i0];
-RayTracingVertex v1 = instance.Vertices.Vertices[i1];
-RayTracingVertex v2 = instance.Vertices.Vertices[i2];
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">RayTracingVertex v0 = ReadRayTracingVertex(instance, ReadRayTracingIndex(instance, firstIndex));
+RayTracingVertex v1 = ReadRayTracingVertex(instance, ReadRayTracingIndex(instance, firstIndex + 1u));
+RayTracingVertex v2 = ReadRayTracingVertex(instance, ReadRayTracingIndex(instance, firstIndex + 2u));
 vec3 weights = vec3(1.0 - hit.Barycentrics.x - hit.Barycentrics.y, hit.Barycentrics.x, hit.Barycentrics.y);</pre>
 <p>The three weights always add up to 1. Coordinates of (0.2, 0.3) mean 50% of the first corner, 20% of the second and 30% of the
 third.</p>
+<p>The two <code>Read</code> functions hide a difference between the APIs. A shader for Vulkan can follow an address, as a pointer in C++ does.
+HLSL, the language of DirectX 12, has no pointers. There the "address" is the number of the buffer in a table of all buffers, and a place in it.</p>
 <p>What the hit surface looks like is then computed by the same function that lights what the probes see (chapter 27): the light of a matte
 surface, from the lamps and from the probes. Shadow maps don't fit here, because they are made for what the camera sees. So
 the shader sends one more ray to each light. Such a <b>shadow ray</b> may stop at the first thing it finds, wherever that is, which makes
@@ -334,7 +336,7 @@ arrange the work. Our engine uses only queries, also in the path tracer.</p>
   <tr><th>Metal</th><td>acceleration structures, with instances</td><td><code>intersection_query</code>, from Metal 2.4</td><td><code>intersector</code> with intersection functions</td></tr>
   <tr><th>WebGPU</th><td colspan="3">none in the current specification</td></tr>
 </table></div>
-<p class="meta">Only Vulkan's row is tested with this engine. What is said about DirectX 12 and Metal comes from their documentation.</p>
+<p class="meta">The engine uses the first two columns of Vulkan's and DirectX 12's rows. The ray tracing pipelines and Metal's row come from the documentation.</p>
 <p>On WebGPU the engine reports that ray queries are missing, and every effect takes its other way: occlusion from the depth buffer,
 probes from cube maps, reflections in screen space. This holds even where WebGPU runs on DirectX 12 and the GPU could trace
 rays, because a program can only use what the API in front of it offers.</p>

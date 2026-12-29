@@ -14,7 +14,7 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 | `vulkan-free-check.sh` | The renderer (`src/Renderer`) has no Vulkan: no Vulkan header in its sources' includes, no Vulkan call or type in its code (in CI too) | WSL (Ubuntu with `g++`) |
 | `Sync-RacingTest.ps1` | Brings the Racing test copy (`C:\Workspace\Temp\RacingTest`) up to date with `Projects/Racing`, with the test driver on | PowerShell |
 | `Sync-OutpostTest.ps1` | Brings the Outpost test copy (`C:\Workspace\Temp\OutpostPlayerTest`) up to date with `Projects/Outpost`, its Greybox with the test driver | PowerShell |
-| `Compare-APIs.ps1` | Compares scenes and debug views on WebGPU, or with `-Rhi d3d12` on DirectX 12, with Vulkan (without ray tracing): the difference of the viewports in numbers, and the pictures side by side. `-Baseline` adds a second Vulkan run, for scenes where things move; `-Play` compares the games running; `-Seconds 28` for scenes with light probes, which need time to settle; the windows stay in the background (`-Foreground`: on top); `-MaxSeconds` limits how long the windows keep opening | PowerShell |
+| `Compare-APIs.ps1` | Compares scenes and debug views on WebGPU, or with `-Rhi d3d12` on DirectX 12, with Vulkan: the difference of the viewports in numbers, and the pictures side by side. Without ray tracing, or on DirectX 12 both with it: `-RayTracing` (one comparison at a time: six editors with ray tracing made the driver reset itself). `-Baseline` adds a second Vulkan run, for scenes where things move; `-Play` compares the games running; `-Seconds 28` for scenes with light probes, which need time to settle; the windows stay in the background (`-Foreground`: on top); `-MaxSeconds` limits how long the windows keep opening | PowerShell |
 | `Capture-OnLog.ps1` | Captures a window each time a line matching a pattern appears in the log (a test driver's photo moments) | PowerShell |
 | `Make-ContactSheet.ps1` | Puts images side by side in one PNG (a clip's preview frames, a series of captures), cropped and scaled | PowerShell |
 
@@ -133,7 +133,7 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--scene <file or name>` | Opens this scene instead of the project's start scene. A name (without `.mscene`, or with a subfolder: `Levels/Level1`) is looked for in the project's folder and its `Scenes` folder, without `--project` in the repository's `Scenes` folder (`--scene Old_Stove_Corner`). The log says what a name became, or where it looked |
 | `--debug-view <n>` | Starts with entry n of the Environment panel's Debug View list (0 Off, 7 Diffuse Surface Shading, 8 Probe Irradiance Only, 10 Ambient Occlusion, 18 Path Traced, 24 Light Grid) |
 | `--wireframe` | The editor starts with every model's wireframe (the Environment panel's Wireframe: All) |
-| `--no-ray-tracing` | Vulkan without the ray tracing extensions, as on a GPU that has none |
+| `--no-ray-tracing` | Vulkan and DirectX 12 without ray tracing, as on a GPU that has none |
 | `--gpu <number or name>` | The GPU that draws, by its number in `--list-gpus` or a part of its name (default: the best one that can run the engine) |
 | `--list-gpus` | The computer's GPUs for each API in the log, with what each can do and which one would be used; nothing starts |
 | `--no-vulkan` | As on a computer without Vulkan: the program goes on with WebGPU where it can. With `--gpu basic` the processor draws (Microsoft's software renderer): slow, but a second "GPU" to test with |

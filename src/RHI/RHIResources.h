@@ -131,6 +131,9 @@ namespace RHI
 		// for the shaders that read buffers by their address (a ray hit's vertices and indices). It says nothing of the
 		// buffer's life or state: both are its user's care
 		virtual uint64_t GetGpuVirtualAddress() const = 0;
+		// The same as the shaders take it (Include/RayTracing.glslh; an IsAccelStructBuildInput buffer): bytes can be added to it.
+		// DirectX 12's shaders have no pointers: there it is the buffer's descriptor (the high 32 bits) and a place in the buffer
+		virtual uint64_t GetShaderAddress() const { return GetGpuVirtualAddress(); }
 	};
 	using BufferHandle = RefCountPtr<Buffer>;
 

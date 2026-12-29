@@ -28,6 +28,7 @@ namespace RHI::D3D12
 
 		const BufferDesc& GetDesc() const override { return m_Desc; }
 		uint64_t GetGpuVirtualAddress() const override { return m_Desc.IsAccelStructBuildInput || m_Desc.IsAccelStructStorage ? GetAddress() : 0; }
+		uint64_t GetShaderAddress() const override { return m_View != DescriptorHeap::None ? (uint64_t)m_View << 32 : 0; }
 
 		ID3D12Resource* Get() const { return m_Resource.Get(); }
 		D3D12_GPU_VIRTUAL_ADDRESS GetAddress() const { return m_Resource->GetGPUVirtualAddress(); }
@@ -45,6 +46,7 @@ namespace RHI::D3D12
 		ComPtr<ID3D12Resource> m_Resource;
 		uint64_t m_Size = 0;
 		uint8_t* m_Mapped = nullptr;
+		uint32_t m_View = DescriptorHeap::None; // (IsAccelStructBuildInput) the shaders' raw view of all of it: GetShaderAddress
 	};
 
 	class D3D12Texture final : public Texture

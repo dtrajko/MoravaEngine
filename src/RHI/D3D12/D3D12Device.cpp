@@ -202,6 +202,8 @@ namespace RHI::D3D12
 		m_Info.NativeAPI = gpus[choice.Index].API;
 		m_Info.Discrete = gpus[choice.Index].Kind == GpuKind::Discrete;
 
+		m_RayTracing = desc.EnableRayTracing && gpus[choice.Index].RayTracing;
+
 		m_Limits.MaxTextureDimension2D = D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION;
 		m_Limits.MaxTextureArrayLayers = D3D12_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION;
 		m_Limits.MaxBindingLayouts = MaxBindingLayouts;
@@ -293,6 +295,8 @@ namespace RHI::D3D12
 		m_Statistics.Destroy();
 		m_FreeChunks.clear();
 		m_FreeRecordings.clear();
+		m_Compactions.Clear();
+		m_AccelStructHeap.Clear();
 		m_RootLayouts.Clear();
 		PollMessages();
 		if (s_Device == this)
@@ -376,9 +380,13 @@ namespace RHI::D3D12
 		case Feature::MultiDrawIndirect:
 		case Feature::TextureCubeArray:
 		case Feature::PipelineStatistics:
+		case Feature::BindlessResources:
 			return true;
+		case Feature::RayQuery:
+		case Feature::RayTracingAccelStruct:
+			return m_RayTracing;
 		default:
-			return false; // (wide lines: DirectX 12 has none. Ray tracing, bindless tables: D2.2)
+			return false; // (wide lines and buffer addresses in shaders: DirectX 12 has none)
 		}
 	}
 
@@ -609,6 +617,10 @@ namespace RHI::D3D12
 					query->Submission = m_LastSubmission;
 				}
 			}
+			for (const AccelStructSizesPtr& sizes : list.m_CompactedSizes)
+			{
+				sizes->Submission = m_LastSubmission;
+			}
 			for (const UploadChunkPtr& chunk : list.m_Held.Chunks)
 			{
 				m_PendingChunkBytes += chunk->Size;
@@ -621,6 +633,7 @@ namespace RHI::D3D12
 		list.m_WrittenBuffers.clear();
 		list.m_Timers.clear();
 		list.m_Statistics.clear();
+		list.m_CompactedSizes.clear();
 		while (m_PendingChunkBytes > MaxPendingChunkBytes && !m_Submissions.empty())
 		{
 			WaitForSubmission(m_Submissions.front().Number);
@@ -930,8 +943,9 @@ namespace RHI::D3D12
 
 	BindingSetHandle D3D12Device::CreateBindingSet(const BindingSetDesc& desc, BindingLayout* layout)
 	{
-		if (!layout)
+		if (!layout || static_cast<D3D12BindingLayout*>(layout)->IsBindless())
 		{
+			Log::GetLogger()->error("RHI DirectX 12: a binding set without its layout (a bindless one makes a table: CreateBindlessTable)");
 			return nullptr;
 		}
 		D3D12BindingSet* set = new D3D12BindingSet(desc, static_cast<D3D12BindingLayout*>(layout));
@@ -939,11 +953,52 @@ namespace RHI::D3D12
 		return set->Create(*this) ? handle : nullptr;
 	}
 
-	BindingLayoutHandle D3D12Device::CreateBindlessLayout(const BindlessLayoutDesc&) { NotYet("bindless tables", "D2.2"); return nullptr; }
-	BindlessTableHandle D3D12Device::CreateBindlessTable(BindingLayout*) { NotYet("bindless tables", "D2.2"); return nullptr; }
-	void D3D12Device::ResizeBindlessTable(BindlessTable*, uint32_t, bool) { NotYet("bindless tables", "D2.2"); }
-	bool D3D12Device::WriteBindlessTable(BindlessTable*, const BindingSetItem&) { NotYet("bindless tables", "D2.2"); return false; }
-	rt::AccelStructHandle D3D12Device::CreateAccelStruct(const rt::AccelStructDesc&) { NotYet("acceleration structures", "D2.2"); return nullptr; }
+	BindingLayoutHandle D3D12Device::CreateBindlessLayout(const BindlessLayoutDesc& desc)
+	{
+		if (desc.Type != ResourceType::Texture || desc.MaxCapacity == 0)
+		{
+			Log::GetLogger()->error("RHI DirectX 12: a bindless layout of something else than textures, or of none");
+			return nullptr;
+		}
+		return new D3D12BindingLayout(desc);
+	}
+
+	BindlessTableHandle D3D12Device::CreateBindlessTable(BindingLayout* layout)
+	{
+		if (!layout || !static_cast<D3D12BindingLayout*>(layout)->IsBindless())
+		{
+			Log::GetLogger()->error("RHI DirectX 12: a bindless table without its bindless layout");
+			return nullptr;
+		}
+		D3D12BindlessTable* table = new D3D12BindlessTable(static_cast<D3D12BindingLayout*>(layout));
+		BindlessTableHandle handle(table);
+		return table->Create(*this) ? handle : nullptr;
+	}
+
+	void D3D12Device::ResizeBindlessTable(BindlessTable* table, uint32_t newSize, bool)
+	{
+		if (table && newSize > table->GetCapacity())
+		{
+			Log::GetLogger()->error("RHI DirectX 12: a bindless table of {0} resized to {1}: its layout's MaxCapacity is its size", table->GetCapacity(), newSize);
+		}
+	}
+
+	bool D3D12Device::WriteBindlessTable(BindlessTable* table, const BindingSetItem& item)
+	{
+		return table && static_cast<D3D12BindlessTable*>(table)->Write(*this, item);
+	}
+
+	rt::AccelStructHandle D3D12Device::CreateAccelStruct(const rt::AccelStructDesc& desc)
+	{
+		if (!m_RayTracing)
+		{
+			Log::GetLogger()->error("RHI DirectX 12: acceleration structure '{0}' without Feature::RayTracingAccelStruct", desc.DebugName);
+			return nullptr;
+		}
+		D3D12AccelStruct* accelStruct = new D3D12AccelStruct(desc);
+		rt::AccelStructHandle handle(accelStruct);
+		return accelStruct->Create(*this) ? handle : nullptr;
+	}
 
 	CommandListHandle D3D12Device::CreateCommandList(const CommandListParameters& params) { return new D3D12CommandList(*this, params); }
 

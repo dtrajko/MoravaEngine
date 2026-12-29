@@ -9,6 +9,8 @@
 #include "Renderer/Resources/IndexBuffer.h"
 #include "Renderer/Resources/ShaderMaterial.h"
 #include "Renderer/Resources/VertexBuffer.h"
+#include "Renderer/MaterialBuffer.h"
+#include "Renderer/RayTracing.h"
 #include "RHI/RHIDevice.h"
 
 #include <glm/glm.hpp>
@@ -200,6 +202,182 @@ namespace RHIResourceTests
 		return std::abs(texel[0] - color.r) <= tolerance && std::abs(texel[1] - color.g) <= tolerance && std::abs(texel[2] - color.b) <= tolerance && std::abs(texel[3] - color.a) <= tolerance;
 	}
 
+	// Rays against two quads side by side, with the shader of the ray-traced debug views: what a hit reads (the vertices and
+	// indices by their addresses, the material, the array of all textures) and the structures' whole life: built, made smaller, refitted
+	static void CheckRayTracing(RHI::Device* device, ResourceChecks& checks, RHI::Texture* quarters)
+	{
+		using namespace RHI;
+		constexpr uint32_t Size = 32;
+		Ref<::Shader> shader = ::Shader::Create("Resources/Shaders/RayTracingView.glsl");
+		const ShaderBinary binary = shader->GetBinary(ShaderType::Compute);
+		BindingLayoutDesc view, scene;
+		view.Visibility = scene.Visibility = ShaderType::Compute;
+		view.Bindings = { BindingLayoutItem::Make(ResourceType::StorageTexture, 0), BindingLayoutItem::Make(ResourceType::Sampler, 18) };
+		scene.RegisterSpace = 3;
+		scene.Bindings = { BindingLayoutItem::Make(ResourceType::AccelStruct, 0), BindingLayoutItem::Make(ResourceType::Buffer, 1), BindingLayoutItem::Make(ResourceType::Buffer, 2),
+			BindingLayoutItem::Make(ResourceType::DrawConstants, 0, MaxDrawConstantsSize) };
+		BindlessLayoutDesc textures;
+		textures.Visibility = ShaderType::Compute;
+		textures.RegisterSpace = 2;
+		textures.MaxCapacity = 64;
+		ComputePipelineDesc pipelineDesc;
+		pipelineDesc.BindingLayouts = { device->CreateBindingLayout(view), device->CreateBindlessLayout(textures), device->CreateBindingLayout(scene) };
+		ShaderDesc shaderDesc;
+		shaderDesc.ShaderType = ShaderType::Compute;
+		shaderDesc.DebugName = shader->GetName();
+		pipelineDesc.CS = binary ? device->CreateShader(shaderDesc, binary.Data, binary.Size) : nullptr;
+		ComputePipelineHandle pipeline = pipelineDesc.CS ? device->CreateComputePipeline(pipelineDesc) : nullptr;
+		BindlessTableHandle table = device->CreateBindlessTable(pipelineDesc.BindingLayouts[1].Get());
+		checks.Expect(pipeline && table, "ray tracing: its pipeline or its table of textures");
+		if (!pipeline || !table)
+		{
+			return;
+		}
+		constexpr uint32_t TextureElement = 37;
+		checks.Expect(device->WriteBindlessTable(table.Get(), BindingSetItem::Texture(TextureElement, quarters)), "ray tracing: a texture written into the table");
+
+		// Both quads in the same buffers, the second after the first, as a model's meshes; their normals differ
+		std::vector<Vertex> vertices;
+		for (uint32_t quad = 0; quad < 2; quad++)
+		{
+			for (uint32_t corner = 0; corner < 4; corner++)
+			{
+				const glm::vec2 place(corner == 1 || corner == 2 ? 1.0f : 0.0f, corner >= 2 ? 1.0f : 0.0f);
+				Vertex& vertex = vertices.emplace_back();
+				vertex = {};
+				vertex.Position = glm::vec3(place * 0.8f - 0.4f, 0.0f);
+				vertex.Normal = quad == 0 ? glm::vec3(0.0f, 0.0f, -1.0f) : glm::vec3(0.0f, 1.0f, 0.0f);
+				vertex.Texcoord = place;
+			}
+		}
+		uint32_t indices[] = { 0, 1, 2, 2, 3, 0,   0, 1, 2, 2, 3, 0 };
+		Ref<VertexBuffer> vertexBuffer = VertexBuffer::Create(vertices.data(), (uint32_t)(vertices.size() * sizeof(Vertex)));
+		Ref<IndexBuffer> indexBuffer = IndexBuffer::Create(indices, sizeof(indices));
+		rt::GeometryDesc quads[2];
+		rt::AccelStructHandle structures[2];
+		RayTracing::GPUInstance instances[2];
+		for (uint32_t i = 0; i < 2; i++)
+		{
+			rt::GeometryTriangles& triangles = quads[i].Triangles;
+			triangles.VertexBuffer = vertexBuffer->GetRHIBuffer();
+			triangles.IndexBuffer = indexBuffer->GetRHIBuffer();
+			triangles.VertexOffset = i * 4 * sizeof(Vertex);
+			triangles.IndexOffset = i * 6 * sizeof(uint32_t);
+			triangles.VertexCount = 4;
+			triangles.VertexStride = sizeof(Vertex);
+			triangles.IndexCount = 6;
+			rt::AccelStructDesc desc;
+			desc.BottomLevelGeometries = { quads[i] };
+			desc.BuildFlags = i == 0 ? rt::AccelStructBuildFlags::PreferFastTrace | rt::AccelStructBuildFlags::AllowCompaction :
+				rt::AccelStructBuildFlags::PreferFastBuild | rt::AccelStructBuildFlags::AllowUpdate;
+			desc.DebugName = "a quad";
+			structures[i] = device->CreateAccelStruct(desc);
+			instances[i].VertexAddress = triangles.VertexBuffer->GetShaderAddress() + triangles.VertexOffset;
+			instances[i].IndexAddress = triangles.IndexBuffer->GetShaderAddress() + triangles.IndexOffset;
+			instances[i].MaterialIndex = i;
+		}
+		rt::AccelStructDesc topLevelDesc;
+		topLevelDesc.IsTopLevel = true;
+		topLevelDesc.TopLevelMaxInstances = 2;
+		topLevelDesc.DebugName = "both quads";
+		rt::AccelStructHandle topLevel = device->CreateAccelStruct(topLevelDesc);
+		checks.Expect(structures[0] && structures[1] && topLevel, "ray tracing: acceleration structures");
+		if (!structures[0] || !structures[1] || !topLevel)
+		{
+			return;
+		}
+
+		MaterialBuffer::GPUMaterial materials[2];
+		materials[0].AlbedoMapIndex = TextureElement;
+		materials[1].AlbedoColor = glm::vec4(1.0f, 0.0f, 1.0f, 1.0f);
+		BufferDesc bufferDesc;
+		bufferDesc.IsStorageBuffer = true;
+		bufferDesc.ByteSize = sizeof(instances);
+		BufferHandle instanceBuffer = device->CreateBuffer(bufferDesc);
+		bufferDesc.ByteSize = sizeof(materials);
+		BufferHandle materialBuffer = device->CreateBuffer(bufferDesc);
+		TextureDesc pictureDesc;
+		pictureDesc.Width = pictureDesc.Height = Size;
+		pictureDesc.Format = Format::RGBA8_UNORM;
+		pictureDesc.IsStorage = true;
+		pictureDesc.DebugName = "ray traced";
+		TextureHandle picture = device->CreateTexture(pictureDesc);
+		SamplerHandle sampler = device->CreateSampler(SamplerDesc());
+		BindingSetDesc set;
+		set.Bindings = { BindingSetItem::StorageTexture(0, picture.Get()), BindingSetItem::Sampler(18, sampler.Get()) };
+		BindingSetHandle viewSet = device->CreateBindingSet(set, pipelineDesc.BindingLayouts[0].Get());
+		set.Bindings = { BindingSetItem::AccelStruct(0, topLevel.Get()), BindingSetItem::Buffer(1, instanceBuffer.Get()), BindingSetItem::Buffer(2, materialBuffer.Get()) };
+		BindingSetHandle sceneSet = device->CreateBindingSet(set, pipelineDesc.BindingLayouts[2].Get());
+
+		// The quads left and right of the middle; the camera's rays go straight along z, one a pixel
+		auto trace = [&](CommandList* commands, RayTracing::View what)
+		{
+			rt::InstanceDesc places[2];
+			for (uint32_t i = 0; i < 2; i++)
+			{
+				places[i].Transform[0] = places[i].Transform[5] = places[i].Transform[10] = 1.0f;
+				places[i].Transform[3] = i == 0 ? -0.5f : 0.5f;
+				places[i].Transform[11] = 0.5f;
+				places[i].InstanceID = i;
+				places[i].InstanceMask = RayTracing::MaskOpaqueStatic;
+				places[i].Flags = rt::InstanceFlags::TriangleCullDisable;
+				places[i].BottomLevelAS = structures[i].Get();
+			}
+			commands->BuildTopLevelAccelStruct(topLevel.Get(), places, 2);
+			ComputeState state;
+			state.Pipeline = pipeline.Get();
+			state.Bindings = { viewSet.Get(), table.Get(), sceneSet.Get() };
+			commands->SetComputeState(state);
+			RayTracing::ViewPush push;
+			push.InverseViewProjection = glm::mat4(1.0f);
+			push.Params = glm::ivec4((int)what, (int)RayTracing::MaskOpaque, 0, 0);
+			commands->SetDrawConstants(push);
+			commands->Dispatch((Size + 7) / 8, (Size + 7) / 8);
+			commands->Close();
+			device->ExecuteCommandList(commands);
+			return ReadBack(device, picture.Get());
+		};
+		// The picture at a place of -1 to 1
+		auto isColor = [&](const std::vector<uint8_t>& pixels, float x, float y, const glm::ivec4& color)
+		{
+			const uint32_t column = (uint32_t)((x + 1.0f) / 2.0f * Size), row = (uint32_t)((y + 1.0f) / 2.0f * Size);
+			return pixels.size() == Size * Size * 4 && IsNear(&pixels[(row * Size + column) * 4], color, 2);
+		};
+		const glm::ivec4 nothing(0, 0, 0, 255);
+
+		CommandListParameters parameters;
+		parameters.DebugName = "ray tracing test";
+		CommandListHandle commands = device->CreateCommandList(parameters);
+		commands->Open();
+		commands->SetEnableAutomaticBarriers(true);
+		commands->WriteBuffer(instanceBuffer.Get(), instances, sizeof(instances));
+		commands->WriteBuffer(materialBuffer.Get(), materials, sizeof(materials));
+		const rt::BottomLevelBuildDesc builds[2] = { { structures[0].Get(), quads[0] }, { structures[1].Get(), quads[1] } };
+		commands->BuildBottomLevelAccelStructs(builds, 2);
+		std::vector<uint8_t> pixels = trace(commands.Get(), RayTracing::View::Albedo);
+		checks.Expect(isColor(pixels, -0.7f, -0.2f, { 255, 0, 0, 255 }) && isColor(pixels, -0.3f, -0.2f, { 0, 255, 0, 255 }) && isColor(pixels, -0.7f, 0.2f, { 0, 0, 255, 255 }) &&
+			isColor(pixels, -0.3f, 0.2f, { 186, 186, 186, 255 }), "ray tracing: a hit's texture"); // (half gray to display: 186)
+		checks.Expect(isColor(pixels, 0.5f, 0.0f, { 255, 0, 255, 255 }), "ray tracing: a hit's material");
+		checks.Expect(isColor(pixels, 0.0f, 0.0f, nothing) && isColor(pixels, 0.5f, 0.7f, nothing), "ray tracing: a ray that hits nothing");
+
+		// Later: the first structure made smaller, the second refitted to vertices moved up by 0.5
+		const uint64_t builtSize = structures[0]->GetByteSize();
+		for (uint32_t i = 4; i < 8; i++)
+		{
+			vertices[i].Position.y += 0.5f;
+		}
+		commands->Open();
+		commands->SetEnableAutomaticBarriers(true);
+		commands->CompactBottomLevelAccelStructs();
+		commands->WriteBuffer(vertexBuffer->GetRHIBuffer(), &vertices[4], 4 * sizeof(Vertex), 4 * sizeof(Vertex));
+		const rt::BottomLevelBuildDesc refit = { structures[1].Get(), quads[1], rt::AccelStructBuildFlags::PerformUpdate };
+		commands->BuildBottomLevelAccelStructs(&refit, 1);
+		pixels = trace(commands.Get(), RayTracing::View::Normals);
+		checks.Expect(structures[0]->IsCompacted() && structures[0]->GetByteSize() <= builtSize && !structures[1]->IsCompacted(), "ray tracing: a structure made smaller");
+		checks.Expect(isColor(pixels, -0.5f, 0.0f, { 128, 128, 0, 255 }), "ray tracing: the smaller structure, or a hit's normal");
+		checks.Expect(isColor(pixels, 0.5f, 0.7f, { 128, 255, 128, 255 }) && isColor(pixels, 0.5f, -0.2f, nothing), "ray tracing: a structure refitted to moved vertices");
+	}
+
 	bool Run(RHI::Device* device)
 	{
 		ResourceChecks checks;
@@ -243,6 +421,15 @@ namespace RHIResourceTests
 			const std::vector<uint8_t> smallest = ReadBack(device, rgba->GetRHITexture(), 2);
 			checks.Expect(smallest.size() == 4 && IsNear(smallest.data(), { 96, 96, 96, 255 }, 2), "a texture's smallest mip level isn't its average");
 			checks.Expect(rgba->GetWriteableBuffer().Size == bytes.size() && std::memcmp(rgba->GetWriteableBuffer().Data, bytes.data(), bytes.size()) == 0, "a texture's kept pixels");
+
+			if (RayTracing::IsSupported())
+			{
+				CheckRayTracing(device, checks, rgba->GetRHITexture());
+			}
+			else
+			{
+				Log::GetLogger()->info("  RHI resources: no ray tracing on this device");
+			}
 
 			// A file, at its own size: every pixel as it was read. And one of floats
 			Ref<Texture2D> file = Texture2D::Create("Textures/crate.png", false);

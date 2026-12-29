@@ -52,7 +52,7 @@ namespace RHI::D3D12
 		void BeginTrackingBufferState(Buffer* buffer, ResourceStates stateBits) override;
 		void SetTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates stateBits) override;
 		void SetBufferState(Buffer* buffer, ResourceStates stateBits) override;
-		void SetAccelStructState(rt::AccelStruct*, ResourceStates) override {}
+		void SetAccelStructState(rt::AccelStruct* as, ResourceStates stateBits) override;
 		void SetResourceStatesForBindingSet(BindingSet* bindingSet) override;
 		void SetPermanentTextureState(Texture* texture, ResourceStates stateBits) override { SetTextureState(texture, AllSubresources, stateBits); } // (a texture keeps its state)
 		void SetPermanentBufferState(Buffer* buffer, ResourceStates stateBits) override { SetBufferState(buffer, stateBits); }
@@ -115,6 +115,11 @@ namespace RHI::D3D12
 		TrackedTexture& Track(D3D12Texture* texture);
 		void RequireTextureState(Texture* texture, const TextureSubresourceRange& subresources, ResourceStates state);
 		void RequireBufferState(Buffer* buffer, ResourceStates state);
+		// (D3D12AccelStruct.cpp)
+		void RequireAccelStructState(rt::AccelStruct* as, ResourceStates state);
+		void RequireBuildInput(Buffer* buffer);
+		D3D12_GPU_VIRTUAL_ADDRESS GetScratch(uint64_t byteSize);    // 0: no memory
+		void RequestCompactedSizes(const AccelStructSizesPtr& sizes, const std::vector<D3D12_GPU_VIRTUAL_ADDRESS>& structures);
 		// A copy of a whole level, filled with one texel (textures that are neither targets nor storage)
 		void FillLevels(D3D12Texture* texture, const TextureSubresourceRange& range, const uint8_t* texel, uint32_t texelSize);
 		// Both descriptors a clear of storage needs; false: no room
@@ -133,9 +138,14 @@ namespace RHI::D3D12
 		std::vector<uint8_t> m_WrittenBytes;
 		std::unordered_map<D3D12Texture*, TrackedTexture> m_Textures;
 		std::unordered_map<D3D12Buffer*, TrackedBuffer> m_Buffers;
+		std::unordered_map<rt::AccelStruct*, bool> m_AccelStructs; // built here (kept): written since the last barrier
 		std::vector<D3D12_RESOURCE_BARRIER> m_Barriers;  // waiting for CommitBarriers
+		bool m_AccelStructBarrier = false;               // one more, for all acceleration structures
 		std::vector<PendingResolve> m_Resolves;          // at the render pass's end
 		std::vector<QueryState*> m_Timers, m_Statistics; // ended in this list: resolved at Close, their submission set at the execution
+		std::vector<AccelStructSizesPtr> m_CompactedSizes; // asked for in this list: their submission set at the execution
+		BufferHandle m_Scratch;                          // the builds' working memory, kept from one recording to the next
+		uint64_t m_ScratchUsed = 0;                      // by this recording
 		bool m_Open = false;
 		bool m_InRenderPass = false;
 		bool m_AutomaticBarriers = false;

@@ -16,7 +16,9 @@
 #define RAY_TRACING_GLSLH
 
 #extension GL_EXT_ray_query : require
+#if !defined(RHI_D3D12)
 #extension GL_EXT_buffer_reference : require
+#endif
 #extension GL_EXT_scalar_block_layout : require
 #extension GL_EXT_nonuniform_qualifier : require
 
@@ -45,6 +47,50 @@ struct RayTracingVertex
 	vec2 TexCoord;
 };
 
+#if defined(RHI_D3D12)
+// HLSL has no pointers. A buffer's address is the number of its descriptor (y) and a place in it in bytes (x), and the backend
+// gives the shaders all of its descriptors as one table (RHI/D3D12/D3D12Pipeline.h: space 5)
+layout (std430, set = 5, binding = 0) readonly buffer RayTracingBuffer
+{
+	uint Words[];
+} u_RayTracingBuffers[];
+
+// 24 bytes, std430: must match RayTracing::GPUInstance
+struct RayTracingInstance
+{
+	uvec2 Vertices;     // the mesh's first vertex
+	uvec2 Indices;      // the mesh's first index (the indices count from the mesh's first vertex)
+	uint MaterialIndex; // the mesh's entry in u_RayTracingMaterials
+	uint Flags;
+};
+
+uint ReadRayTracingWord(uvec2 address, uint word)
+{
+	return u_RayTracingBuffers[nonuniformEXT(address.y)].Words[(address.x >> 2) + word];
+}
+
+vec3 ReadRayTracingVec3(uvec2 address, uint word)
+{
+	return uintBitsToFloat(uvec3(ReadRayTracingWord(address, word), ReadRayTracingWord(address, word + 1u), ReadRayTracingWord(address, word + 2u)));
+}
+
+uint ReadRayTracingIndex(RayTracingInstance instance, uint index)
+{
+	return ReadRayTracingWord(instance.Indices, index);
+}
+
+RayTracingVertex ReadRayTracingVertex(RayTracingInstance instance, uint index)
+{
+	uint first = index * 14u; // (56 bytes)
+	RayTracingVertex vertex;
+	vertex.Position = ReadRayTracingVec3(instance.Vertices, first);
+	vertex.Normal = ReadRayTracingVec3(instance.Vertices, first + 3u);
+	vertex.Tangent = ReadRayTracingVec3(instance.Vertices, first + 6u);
+	vertex.Binormal = ReadRayTracingVec3(instance.Vertices, first + 9u);
+	vertex.TexCoord = uintBitsToFloat(uvec2(ReadRayTracingWord(instance.Vertices, first + 12u), ReadRayTracingWord(instance.Vertices, first + 13u)));
+	return vertex;
+}
+#else
 // Buffers reached by their address instead of a binding: one pair per mesh, far too many for a descriptor set
 layout (buffer_reference, scalar, buffer_reference_align = 4) readonly buffer RayTracingVertices
 {
@@ -63,6 +109,10 @@ struct RayTracingInstance
 	uint MaterialIndex;          // the mesh's entry in u_RayTracingMaterials
 	uint Flags;
 };
+
+uint ReadRayTracingIndex(RayTracingInstance instance, uint index) { return instance.Indices.Indices[index]; }
+RayTracingVertex ReadRayTracingVertex(RayTracingInstance instance, uint index) { return instance.Vertices.Vertices[index]; }
+#endif
 
 layout (set = 3, binding = 0) uniform accelerationStructureEXT u_TLAS;
 layout (std430, set = 3, binding = 1) readonly buffer RayTracingInstances
@@ -160,12 +210,10 @@ struct RaySurface
 RaySurface GetRaySurface(RayHit hit)
 {
 	RayTracingInstance instance = u_RayTracingInstances[hit.Instance];
-	uint i0 = instance.Indices.Indices[hit.Primitive * 3 + 0];
-	uint i1 = instance.Indices.Indices[hit.Primitive * 3 + 1];
-	uint i2 = instance.Indices.Indices[hit.Primitive * 3 + 2];
-	RayTracingVertex v0 = instance.Vertices.Vertices[i0];
-	RayTracingVertex v1 = instance.Vertices.Vertices[i1];
-	RayTracingVertex v2 = instance.Vertices.Vertices[i2];
+	uint firstIndex = uint(hit.Primitive) * 3u;
+	RayTracingVertex v0 = ReadRayTracingVertex(instance, ReadRayTracingIndex(instance, firstIndex));
+	RayTracingVertex v1 = ReadRayTracingVertex(instance, ReadRayTracingIndex(instance, firstIndex + 1u));
+	RayTracingVertex v2 = ReadRayTracingVertex(instance, ReadRayTracingIndex(instance, firstIndex + 2u));
 	vec3 weights = vec3(1.0 - hit.Barycentrics.x - hit.Barycentrics.y, hit.Barycentrics.x, hit.Barycentrics.y);
 
 	// Normals are turned with the transform's 3 x 3 part, as in the mesh shaders' vertex stage

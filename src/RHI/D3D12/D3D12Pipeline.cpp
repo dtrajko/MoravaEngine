@@ -42,6 +42,18 @@ namespace RHI::D3D12
 		}
 	}
 
+	D3D12BindingLayout::D3D12BindingLayout(const BindlessLayoutDesc& desc) : m_IsBindless(true)
+	{
+		m_Desc.Visibility = desc.Visibility;
+		m_Desc.RegisterSpace = desc.RegisterSpace;
+		Entry entry;
+		entry.Slot = desc.FirstSlot;
+		entry.Type = desc.Type;
+		entry.Size = desc.MaxCapacity;
+		Resources.push_back(entry);
+		ResourceCount = desc.MaxCapacity;
+	}
+
 	// ---- Binding sets
 
 	D3D12BindingSet::~D3D12BindingSet()
@@ -160,8 +172,19 @@ namespace RHI::D3D12
 				WriteStorageBuffer(native, buffer && buffer->IsStorage() ? buffer : nullptr, item ? item->Range : EntireBuffer, device.GetShaderHeap().GetCpu(table + entry.Offset + entry.Size + element));
 		case ResourceType::ConstantBuffer:
 			return WriteConstantBuffer(native, buffer, item ? item->Range : EntireBuffer, place);
+		case ResourceType::AccelStruct:
+		{
+			// (By its address alone; 0: nothing is ever hit)
+			const D3D12AccelStruct* accelStruct = item ? static_cast<D3D12AccelStruct*>(item->ResourceHandle) : nullptr;
+			D3D12_SHADER_RESOURCE_VIEW_DESC view = {};
+			view.ViewDimension = D3D12_SRV_DIMENSION_RAYTRACING_ACCELERATION_STRUCTURE;
+			view.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+			view.RaytracingAccelerationStructure.Location = accelStruct && accelStruct->GetMemory() ? accelStruct->GetMemory()->GetAddress() : 0;
+			native->CreateShaderResourceView(nullptr, &view, place);
+			return true;
+		}
 		default:
-			NotYet("this kind of binding (volatile constants, acceleration structures)", "D2.2");
+			NotYet("volatile constant buffers in binding sets", "phase D");
 			return false;
 		}
 	}
@@ -238,6 +261,58 @@ namespace RHI::D3D12
 		return true;
 	}
 
+	// ---- Bindless tables
+
+	D3D12BindlessTable::~D3D12BindlessTable()
+	{
+		if (D3D12Device* device = GetBackendDevice())
+		{
+			device->GetShaderHeap().Free(m_Resources, GetCapacity());
+		}
+	}
+
+	bool D3D12BindlessTable::Create(D3D12Device& device)
+	{
+		m_Resources = device.GetShaderHeap().Allocate(GetCapacity());
+		if (m_Resources == DescriptorHeap::None)
+		{
+			return false;
+		}
+		// The elements not written yet read as zeros. Empty descriptors would do by the rules, but Windows' software renderer
+		// (10.0.26100) crashes on one reached by a nonuniform index, even where the shader's branch isn't taken: a black pixel then.
+		// (A committed resource's memory is zeros from the start)
+		D3D12_HEAP_PROPERTIES heap = {};
+		heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+		D3D12_RESOURCE_DESC desc = {};
+		desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		desc.Width = desc.Height = 1;
+		desc.DepthOrArraySize = desc.MipLevels = 1;
+		desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		desc.SampleDesc.Count = 1;
+		if (FAILED(device.GetDevice()->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&m_Black))))
+		{
+			Log::GetLogger()->error("RHI DirectX 12: no memory for a bindless table's black pixel");
+			return false;
+		}
+		SetName(m_Black.Get(), "bindless table: empty elements");
+		for (uint32_t element = 0; element < GetCapacity(); element++)
+		{
+			device.GetDevice()->CreateShaderResourceView(m_Black.Get(), nullptr, device.GetShaderHeap().GetCpu(m_Resources + element));
+		}
+		return true;
+	}
+
+	bool D3D12BindlessTable::Write(D3D12Device& device, const BindingSetItem& item)
+	{
+		const D3D12BindingLayout::Entry& entry = static_cast<D3D12BindingLayout*>(m_Layout.Get())->Resources.front();
+		if (!item.ResourceHandle || item.Type != entry.Type || item.Slot >= GetCapacity())
+		{
+			Log::GetLogger()->error("RHI DirectX 12: element {0} of a bindless table of {1}: past its end, or nothing of its type", item.Slot, GetCapacity());
+			return false;
+		}
+		return WriteResource(device, entry, item.Slot, &item, m_Resources);
+	}
+
 	// ---- Root signatures
 
 	const RootLayout* RootLayouts::Get(D3D12Device& device, const std::vector<BindingLayoutHandle>& layouts, bool compute, const std::string& name)
@@ -245,7 +320,7 @@ namespace RHI::D3D12
 		RootLayout root;
 		std::vector<D3D12_ROOT_PARAMETER1> parameters;
 		std::vector<std::vector<D3D12_DESCRIPTOR_RANGE1>> tables;
-		tables.reserve(2 * MaxBindingLayouts); // (the parameters point into them)
+		tables.reserve(2 * MaxBindingLayouts + 1); // (the parameters point into them)
 		auto addConstants = [&](uint32_t slot, uint32_t count, D3D12_SHADER_VISIBILITY visibility)
 		{
 			D3D12_ROOT_PARAMETER1& parameter = parameters.emplace_back();
@@ -280,16 +355,27 @@ namespace RHI::D3D12
 				continue;
 			}
 			const D3D12BindingLayout& layout = *static_cast<D3D12BindingLayout*>(handle.Get());
-			const uint32_t space = layout.GetDesc()->RegisterSpace;
+			const uint32_t space = layout.GetRegisterSpace();
 			if (space >= MaxBindingLayouts || root.Resources[space] >= 0 || root.Samplers[space] >= 0)
 			{
 				Log::GetLogger()->error("RHI DirectX 12: pipeline '{0}': two binding layouts for set {1}, or a set past the last", name, space);
 				return nullptr;
 			}
-			const ShaderType stages = layout.GetDesc()->Visibility;
+			const ShaderType stages = layout.GetVisibility();
 			const D3D12_SHADER_VISIBILITY visibility = stages == ShaderType::Vertex ? D3D12_SHADER_VISIBILITY_VERTEX :
 				stages == ShaderType::Fragment ? D3D12_SHADER_VISIBILITY_PIXEL : D3D12_SHADER_VISIBILITY_ALL;
 			std::vector<D3D12_DESCRIPTOR_RANGE1> resources, samplers;
+			if (layout.IsBindless())
+			{
+				// Without an end, as the shaders declare it; its elements are written while it is bound
+				constexpr D3D12_DESCRIPTOR_RANGE_FLAGS Changing = D3D12_DESCRIPTOR_RANGE_FLAG_DESCRIPTORS_VOLATILE | D3D12_DESCRIPTOR_RANGE_FLAG_DATA_VOLATILE;
+				root.Resources[space] = addTable({ { D3D12_DESCRIPTOR_RANGE_TYPE_SRV, UINT_MAX, layout.Resources.front().Slot, space, Changing, 0 } }, visibility);
+				if (root.Buffers < 0)
+				{
+					root.Buffers = addTable({ { D3D12_DESCRIPTOR_RANGE_TYPE_SRV, UINT_MAX, 0, BufferSpace, Changing, 0 } }, D3D12_SHADER_VISIBILITY_ALL);
+				}
+				continue;
+			}
 			for (const D3D12BindingLayout::Entry& entry : layout.Resources)
 			{
 				// (The descriptors don't change while a set is bound, what they show may: a pass may write a buffer between two draws)
