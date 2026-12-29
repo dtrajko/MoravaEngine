@@ -58,7 +58,13 @@ public:
 	static constexpr uint32_t MaskOpaqueSkinned = 0x04; // the meshes of skinned models (all drawn as opaque)
 	static constexpr uint32_t MaskGlassShadow = 0x08;   // glass whose material casts a full shadow (with MaskGlass)
 	static constexpr uint32_t MaskGlassTinted = 0x10;   // glass whose shadow has its color (with MaskGlass)
-	static constexpr uint32_t MaskOpaque = MaskOpaqueStatic | MaskOpaqueSkinned;
+	// Opaque meshes, still or skinned, of models hidden in the main view (ModelComponent::HiddenInMainView: the first-person
+	// player's own body). In this group only, so a ray that stands for what the main view shows can leave them out
+	static constexpr uint32_t MaskHiddenInMainView = 0x20;
+	static constexpr uint32_t MaskOpaqueInMainView = MaskOpaqueStatic | MaskOpaqueSkinned;
+	static constexpr uint32_t MaskOpaque = MaskOpaqueInMainView | MaskHiddenInMainView;
+	// GPUInstance::Flags
+	static constexpr uint32_t InstanceHiddenInMainView = 0x01; // of a model hidden in the main view (glass too)
 
 	// What the view image shows (RayTracingView.glsl)
 	enum class View { Normals = 0, Albedo, Instances };
@@ -105,9 +111,10 @@ public:
 	void BeginFrame();
 	// A model that is drawn this frame, at the level of detail it is drawn at (Model::GetDrawMeshes). meshTransforms: the
 	// world transform each of its meshes is drawn with; materials:
-	// each mesh's material (a mesh without one is left out, as in the mesh passes).
+	// each mesh's material (a mesh without one is left out, as in the mesh passes). hiddenInMainView: the model is
+	// ModelComponent::HiddenInMainView (see MaskHiddenInMainView).
 	void Submit(const Ref<::Model>& model, const std::vector<glm::mat4>& meshTransforms,
-		const std::vector<Ref<Material>>& materials);
+		const std::vector<Ref<Material>>& materials, bool hiddenInMainView = false);
 	// New meshes get their structures, the skinned models are skinned and refitted, the TLAS is built
 	// from the submitted meshes. Afterwards compute shaders can trace rays against this frame's scene.
 	void Record(RHI::CommandList* commandList);
@@ -155,6 +162,7 @@ private:
 		glm::mat4 Transform;
 		uint32_t MaterialIndex = 0;
 		uint32_t Mask = MaskOpaqueStatic;
+		bool HiddenInMainView = false;
 	};
 
 	// newMeshes: gets the entry when it is a new static one (built by Record)

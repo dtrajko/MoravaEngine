@@ -218,7 +218,7 @@ and the 90's (my teenage years), and the people I consider heroes, whose work in
 >
 > The CPU and the GPU communicate through RAM and VRAM. That's how they share information, and how the CPU sends commands to the GPU.
 
-### Film studios, games and Terminator 2 (chapters 21, 28 and 47)
+### Film studios, games and Terminator 2 (chapters 22, 29 and 48)
 
 *December 25, 2026*
 
@@ -266,7 +266,7 @@ raised slowly out of the floor.)
 
 (In chapter 1 as a paragraph of its own; the author confirmed the text.)
 
-### What else a GPU is good for (chapter 25)
+### What else a GPU is good for (chapter 26)
 
 *December 25, 2026*
 
@@ -275,7 +275,7 @@ raised slowly out of the floor.)
 > for running LLM operations, and the Transformer architecture depends heavily on the parallel processing of GPUs. It's also great for
 > running proof-of-work algorithms, so GPUs were used for years for crypto mining (Ethereum) and so on.
 
-(In chapter 25 as "Not only games"; the author confirmed the text. A tensor is the data; the units that calculate with it are the tensor cores.)
+(In chapter 26 as "Not only games"; the author confirmed the text. A tensor is the data; the units that calculate with it are the tensor cores.)
 
 ### Synchronization (chapter 12)
 
@@ -392,7 +392,7 @@ On the link "further down" in chapter 1:
 
 > I think we should have a References section, and maintain it as needed.
 
-### Platforms and stores (chapters 46 and 47)
+### Platforms and stores (chapters 47 and 48)
 
 *December 24, 2026*
 
@@ -520,7 +520,7 @@ The sums were moved above the diagram the same day. The section of its own came 
 
 It is used, and ImGui is a layer of the editor. Explained in chapter 2 the same day.
 
-### The main loop, events, steps and presenting (chapters 2 and 36)
+### The main loop, events, steps and presenting (chapters 2 and 37)
 
 *December 25, 2026*
 
@@ -592,7 +592,7 @@ wait, with two baking trays as its example. The ticket of the cloakroom moved to
 > `--frame-stats` plus `--frames-in-flight` plus VSync could sound a little intimidating.
 
 It wasn't clear: it didn't say what to type, what the options mean, or where the log is. The exercise now gives two short commands and lets the reader
-look at the frame rate with F3; the author confirmed the text. `--frame-stats` is explained in chapter 44.
+look at the frame rate with F3; the author confirmed the text. `--frame-stats` is explained in chapter 45.
 
 > I tried the example: the first command gives 110 FPS, and the second one gives below 70.
 
@@ -624,7 +624,7 @@ canvases made to measure for a wall as its example. Since December 27, 2026 it i
 Done on December 27, 2026: chapter 10 (render passes), chapter 11 (the graphics pipeline) and chapter 13 (the swapchain, with five new diagrams). The texts about
 pipelines and render passes came from chapter 9, some about the swapchain from chapter 2. The alternatives are in chapter 13, "When should a frame begin?".
 
-**The chapters have new numbers since then.** The old chapter 10 is 12, and the old chapters 11 to 44 are 14 to 47. The numbers in this file are the new ones.
+**The chapters have new numbers since then.** The old chapter 10 is 12, and the old chapters 11 to 44 are 14 to 47. On December 29, 2026 a new chapter 16 came in (DirectX 12 and Vulkan), so 16 to 47 are now 17 to 48. The numbers in this file are the newest ones.
 
 ### An unclear sentence: which driver? (chapter 3)
 
@@ -677,7 +677,7 @@ After trying the scene `PresentModes` on December 26, 2026. It could become the 
 > "The waiter doesn't run to the kitchen for every potato." People don't usually order potatoes in a restaurant. It should be something that is
 > ordered often: a bottle of mineral water, or a cup of coffee.
 
-Done on December 26, 2026: coffee, mineral water and soup on one slip. The potatoes that are peeled in the kitchen (chapters 12 and 31) stay.
+Done on December 26, 2026: coffee, mineral water and soup on one slip. The potatoes that are peeled in the kitchen (chapters 12 and 32) stay.
 
 ### Command lists: the deleted buffer (chapter 9)
 
@@ -701,7 +701,7 @@ what the counter doesn't protect from (overwriting). The exercise no longer says
 > Eye adaptation sounds cool, and would be nice to have in the engine. Volumetric light and occlusion culling should be on our wish list, too.
 > I suppose that occlusion culling could help us with the frame rate, but I have no idea what is needed to implement it.
 
-Eye adaptation is in the engine since December 26, 2026 (chapter 29). Occlusion culling is built too (chapter 26). Volumetric light is still on the list.
+Eye adaptation is in the engine since December 26, 2026 (chapter 30). Occlusion culling is built too (chapter 27). Volumetric light is still on the list.
 
 ### The author's boxes (all chapters)
 
@@ -828,22 +828,22 @@ Asked by Claude. The author will answer when there is time: the answers can't be
 
 ### Ideas
 
-- The wireframe hill is a function of two variables drawn as a grid: the same thing as the engine's terrain (chapter 24), and its path to
-  the screen is chapter 16. So the example fits there. Approved by the author.
+- The wireframe hill is a function of two variables drawn as a grid: the same thing as the engine's terrain (chapter 25), and its path to
+  the screen is chapter 17. So the example fits there. Approved by the author.
 - Program 2 on page 49 is complete (BASIC and the 466 bytes). It draws z = 2 cos(sqrt(x\*x + y\*y)) on a 20 x 20 grid. The single peak on page
   47 is another function, not given on the pages read: to be found by eye. Run the BASIC version in an emulator before it is printed.
 - The Spectrum's screen as an example of a data layout (chapter 5): 256 x 192 pixels, 6,144 bytes of pixels and 768 bytes of colors, one
   byte for each cell of 8 x 8 pixels with two colors. That is why many games were nearly monochrome.
 
 - The Terminator's HUD is text and measurements laid over the picture, in the frame's last pass: the same thing as the engine's F3 overlay and
-  a game's HUD (chapter 38). A small HUD in its style could be that chapter's example or exercise.
+  a game's HUD (chapter 39). A small HUD in its style could be that chapter's example or exercise.
 - The T-1000 on the checkered floor: a perfect metal shows almost nothing but its surroundings, bent by its shape. A chrome figure on such a
-  floor would be a good example for chapters 20 (metal), 21 (reflections from an environment map) and 28 (ray traced reflections, which also
+  floor would be a good example for chapters 21 (metal), 22 (reflections from an environment map) and 29 (ray traced reflections, which also
   show the floor beside it). Drawn with the engine, not a still from the film, which belongs to its makers.
 
-- Film and game side by side (decided by the author; written on December 25, 2026, in chapter 28): a film may spend minutes or hours on one frame, a game at 120 frames per second has 8.3 ms.
+- Film and game side by side (decided by the author; written on December 25, 2026, in chapter 29): a film may spend minutes or hours on one frame, a game at 120 frames per second has 8.3 ms.
   What the GPUs of today made possible, and which shortcuts a game still takes (few rays per pixel, denoising, light computed in advance).
-- How the film studios' techniques came into games (chapters 20 and 21): Disney's material model of 2012 and what game engines made of it, and
+- How the film studios' techniques came into games (chapters 21 and 22): Disney's material model of 2012 and what game engines made of it, and
   light from photographed surroundings (IBL, Paul Debevec, 1998). Other well-known studios: Weta Digital, Digital Domain,
   Sony Pictures Imageworks.
 
@@ -852,13 +852,13 @@ Asked by Claude. The author will answer when there is time: the answers can't be
 
 ### To check before it is printed
 
-- Terminator 2, checked on December 25, 2026 and used in chapter 28 (sources there): reflections from a cube of photographs in RenderMan, no
+- Terminator 2, checked on December 25, 2026 and used in chapter 29 (sources there): reflections from a cube of photographs in RenderMan, no
   ray tracing, one night for the shot of the floor, about 50 shots in about six months, stickers on the hospital floor. **Not found**: a
   reliable time per frame. From the same sources, not in the book: about a million dollars' worth of computers was bought for the film.
-- Revenue in 2025, checked on December 25, 2026 and used in chapter 47 (sources there): games $201.6 billion, cinema tickets $33.55 billion,
+- Revenue in 2025, checked on December 25, 2026 and used in chapter 48 (sources there): games $201.6 billion, cinema tickets $33.55 billion,
   recorded music $31.7 billion. Conditions: without video streaming, television and concerts; the music figure is wholesale; $113.3 billion of the
   games' money is mobile.
-- The film studios' techniques: Debevec 1998, Disney 2012 and Epic 2013 were checked and are in chapter 28. Which studio did what first was not.
+- The film studios' techniques: Debevec 1998, Disney 2012 and Epic 2013 were checked and are in chapter 29. Which studio did what first was not.
 - From Claude's memory: the program text in the Terminator's view in the first film (1984) is said to be 6502 assembly code from an Apple II
   magazine. If so, it fits the story of the listing typed in from Računari.
 - From Claude's memory: the wireframe Death Star briefing in Star Wars (1977, Larry Cuba) and the wireframe terrain on the landing displays

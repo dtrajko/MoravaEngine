@@ -266,7 +266,7 @@ validation off):</p>
     <code>--no-vsync</code> for measuring.</li>
   <li><b>The frame gained less than the GPU did.</b> Measured again without VSync, the same code made 171 fps (two measurements often differ by a few
     percent): 5.9 ms a frame, of which the GPU needs 2.8. So the screen wasn't the only limit. The CPU was one too: the longer of the two
-    processors decides (chapter 2). W3.2 then cut the CPU's work for drawing from 4.1 to 2.6 ms, and Outpost went to 263 fps. Chapter 30 has a part of that story.</li>
+    processors decides (chapter 2). W3.2 then cut the CPU's work for drawing from 4.1 to 2.6 ms, and Outpost went to 263 fps. Chapter 31 has a part of that story.</li>
   <li><b>The WebGPU rows are mostly another story.</b> The same change also spared WebGPU repeated calls (setting the same viewport again before each draw,
     for example) and switched off the WebGPU library's own checks in finished games and in measurements like this one. The gain comes from all of it together, and the number the
     plan gives for it is CPU time.</li>

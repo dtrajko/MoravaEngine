@@ -46,12 +46,12 @@ public:
 	static void SetCompilers(SPIRVCompiler spirv, TextCompiler wgsl, TextCompiler dxil);
 	// A shader file's SPIR-V per stage, as a pack holds it: from the cache or compiled. Needs no device. False: error says why
 	static bool Cook(const std::string& path, std::vector<uint8_t>& bytes, std::string& error);
-	// Puts the stages' WGSL (GetWGSL) behind what Cook made: the pack of a game on WebGPU, which needs both (the bindings are
-	// read from the SPIR-V)
-	static void CookWGSL(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes);
+	// Puts the stages' WGSL (GetWGSL) or DXIL (GetDXIL) behind what Cook made: the pack of a game on WebGPU or DirectX 12, which
+	// needs both (the bindings are read from the SPIR-V)
+	static void CookCompiled(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes);
 	// A shader file's WGSL per stage, for WebGPU: from the mounted pack, else from the cache or compiled. Can run on several threads. False: error says why
 	static bool GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error);
-	// The same with DXIL (its bytes), for DirectX 12: from the cache or compiled (packs don't hold it yet: RHI_Plan.html, D3.2)
+	// The same with DXIL (its bytes), for DirectX 12
 	static bool GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error);
 
 	// The old graphics APIs' (the RHI's passes bind their own binding sets)
@@ -104,7 +104,8 @@ private:
 	static bool GetCompiled(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, TextCompiler compiler, const std::string& cachedAs,
 		const std::string& extension, const std::string& version, const std::string& rhi, std::string& error);
 	static bool GetSPIRV(const std::string& path, StageWords& stages, bool forceCompile, std::string& error);
-	static bool ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages, std::map<RHI::ShaderType, std::string>* wgsl = nullptr);
+	static bool ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages, std::map<RHI::ShaderType, std::string>* compiled = nullptr);
+	static bool GetPacked(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, const char* what, std::string& error);
 	static std::string Describe(const BindingSetBindings& bindings);
 	static RHI::BindingLayoutHandle FindDeclaredLayout(uint32_t set, const BindingSetBindings& bindings);
 	void Reflect(RHI::ShaderType stage, const std::vector<uint32_t>& words);

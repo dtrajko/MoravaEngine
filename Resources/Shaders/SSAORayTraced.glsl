@@ -122,7 +122,8 @@ void main()
 			direction -= 2.0 * outOfSurface * geometryNormal;
 		}
 
-		float hitDistance = TraceRayDistance(origin, direction, 0.0, radius, RayMaskOpaque);
+		// (Not the models hidden in the main view: the first-person player's body, inside the door they stand at, made it black)
+		float hitDistance = TraceRayDistance(origin, direction, 0.0, radius, RayMaskOpaqueInMainView);
 		if (hitDistance >= 0.0)
 		{
 			occlusion += clamp((radius - hitDistance) / falloffRange, 0.0, 1.0);

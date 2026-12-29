@@ -159,7 +159,7 @@ latency didn't go down.</p>
 }</pre>
 <p>A frame has seven steps, from <code>ProcessEvents</code> to <code>FrameLimiter::Wait</code>, one line for each. <code>EndFrame</code> then notes how long the whole frame
 took, because the next <code>Update</code> needs that time. In the source file there are also lines between the steps that measure
-how long each step took. They do none of the work, so they are left out here (chapter 44 is about measuring).</p>
+how long each step took. They do none of the work, so they are left out here (chapter 45 is about measuring).</p>
 <p>Everything here happens on the CPU, one line after the other. No step runs beside another one. Only the GPU works at the same time, on the frame before.</p>
 <p><code>Update</code> begins with these lines:</p>
 <pre data-source="src/Core/Application.cpp">for (Layer* layer : m_LayerStack)
@@ -173,7 +173,7 @@ one can be exchanged. Here every layer is a part of the program, and in each fra
 <ul>
   <li><b>The player</b> has a single layer, <code>PlayerLayer</code>. It runs the game.</li>
   <li><b>The editor</b> has two. <code>EditorLayer</code> is the editor itself. On top of it lies the layer of ImGui, the library that
-    draws the editor's buttons and panels (chapter 39). It does nothing in <code>OnUpdate</code>, only in step 3.</li>
+    draws the editor's buttons and panels (chapter 40). It does nothing in <code>OnUpdate</code>, only in step 3.</li>
 </ul>
 <p>So one loop runs both programs without knowing either. These are layers of the program, not of the renderer: the picture is
 made up of passes, and they come in step 5.</p>
@@ -181,7 +181,7 @@ made up of passes, and they come in step 5.</p>
 
 <h3 id="events">1. Events</h3>
 <p><code>ProcessEvents</code> asks the operating system what happened since the last frame: a key went down, the mouse moved, the window got
-another size. The operating system has kept these events in a queue, in the order in which they happened, and the engine now takes them out in the same order (chapter 36).
+another size. The operating system has kept these events in a queue, in the order in which they happened, and the engine now takes them out in the same order (chapter 37).
 It remembers which keys are down, and the game reads that in the next step. When the window is minimized, everything after this step
 is skipped, because nobody would see the picture. The loop then only looks at the events, a hundred times per second at most.</p>
 
@@ -226,9 +226,9 @@ one step, 16.7 ms, behind the physics.</p>
 camera, which takes the place the game has given it.</p>
 
 <h3 id="panels">3. The panels of the editor</h3>
-<p>The editor's buttons, lists and fields are described here, in every frame anew (chapter 39). Nothing is drawn yet. <code>BuildUserInterface</code> only makes a list of
+<p>The editor's buttons, lists and fields are described here, in every frame anew (chapter 40). Nothing is drawn yet. <code>BuildUserInterface</code> only makes a list of
 triangles, and step 5 draws it. A number changed in a panel is therefore already right in this frame's picture. The player has no ImGui: a game's own menus belong to the picture of the
-scene (chapter 38).</p>
+scene (chapter 39).</p>
 
 <h3 id="acquire">4. An image to draw into</h3>
 <p><code>BeginFrame</code> takes the next free image of the swapchain. Three images are a good number, on every modern API:</p>
@@ -260,7 +260,7 @@ CPU finds out that the GPU is finished is different in every API, and chapter 12
 <h3 id="draw">Still in Draw: writing the picture down</h3>
 <p>Now the renderer can begin. Its first half collects. It reads the lights and settings from the scene, and goes through all models:
 where each one is, how its bones stand, and which of its versions is enough at this distance: the detailed one nearby, a coarser one far away
-(its <b>level of detail</b>, LOD, chapter 26). The scene isn't drawn from
+(its <b>level of detail</b>, LOD, chapter 27). The scene isn't drawn from
 directly, because several of the following parts need the same list.</p>
 <p>The second half <b>records</b>: it writes commands into the frame's command list. A picture isn't drawn in one go. It is built by a chain of
 <b>passes</b>. Each pass draws or computes one thing, usually into an image of its own, which later passes read. What a pass that draws has to say before it begins is the subject of chapter 10. In the order of

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16. DirectX 12 and Vulkan: the differences</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 16</div>
+<h1>DirectX 12 and Vulkan: the differences</h1>
+<p class="lede">Two APIs for the same graphics card, and what it took to move a renderer from one to the other.</p>
+<p class="meta" data-checked="5cdda221"><span class="status draft">draft</span> · Last checked against commit <code>5cdda221</code>
+  (December 29, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Everybody says that DirectX 12 and Vulkan are nearly the same. Both make the program responsible for memory, for barriers and for waiting
+(<a href="03-graphics-apis.html">chapter 3</a>). Both have command lists, pipelines and descriptors. The graphics card behind them is the
+same one. Then a second backend should be a matter of other names: <code>vkCmdDraw</code> becomes <code>DrawInstanced</code>, and so on.</p>
+<p>In December 2026 our engine got its DirectX 12 backend. It has about 6,000 lines, nearly as many as the one for Vulkan. A good part of them
+really is other names. This chapter is about the rest: the places where the same idea works a little differently, and where a program that
+only translates the names draws nothing, or the wrong thing.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Take your car from France to England. The car is the same, and so are the roads, the fuel and the laws of physics. Still, three kinds of
+things change:</p>
+<ul>
+  <li><b>Another word.</b> The sign says "exit" and not "sortie". You learn the word and go on.</li>
+  <li><b>Another habit.</b> People drive on the left, and signs count in miles. Nothing is missing, but you have to convert, every time, and
+    forgetting it once is enough for an accident.</li>
+  <li><b>Something isn't there.</b> The toll station where you always paid with coins doesn't exist. You need another way to do the
+    same thing.</li>
+</ul>
+<p>The differences between the two APIs fall into the same three groups. The first group is a table:</p>
+<div class="table"><table>
+  <tr><th>What it is</th><th>Vulkan</th><th>DirectX 12</th></tr>
+  <tr><td>a recorded list of work</td><td>command buffer</td><td>command list</td></tr>
+  <tr><td>what the shaders can reach</td><td>pipeline layout</td><td>root signature</td></tr>
+  <tr><td>a few bytes that travel with a draw</td><td>push constants</td><td>root constants</td></tr>
+  <tr><td>an image a shader reads</td><td>sampled image</td><td>shader resource view (SRV)</td></tr>
+  <tr><td>an image a shader writes</td><td>storage image</td><td>unordered access view (UAV)</td></tr>
+  <tr><td>a program for the GPU</td><td>SPIR-V</td><td>DXIL</td></tr>
+  <tr><td>the helper that finds mistakes</td><td>validation layers</td><td>debug layer</td></tr>
+</table></div>
+<p>The rest of the chapter is about the second and the third group.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="registers">Another habit: how a shader names its resources</h3>
+<p>In Vulkan each resource has two numbers, its set and its binding: "set 1, binding 3". What kind of resource it is doesn't matter for the
+number. DirectX 12 has four rows of numbers, one for each kind: <code>t</code> for what is read, <code>u</code> for what is written,
+<code>b</code> for constants, <code>s</code> for samplers. A coat check with one row of hooks, and one with separate rows for coats, hats,
+bags and umbrellas: hook 3 isn't enough there, you have to say "hats, 3". DirectX 12 calls such a number a <b>register</b>, and a group of
+registers a <b>space</b>.</p>
+<p>Our backend makes it simple: a set becomes the space with the same number, and a binding keeps its number in its row. "Set 1, binding 3" is
+<code>t3, space1</code> for a texture. One case needs a trick. A storage buffer can be read only, and then the shader looks for it under
+<code>t</code>, or it can be written, and then under <code>u</code>. Our RHI doesn't say which of the two a shader does. So the backend
+gives it both:</p>
+<pre data-source="src/RHI/D3D12/D3D12Pipeline.cpp">const bool written = entry.Type == ResourceType::StorageTexture;
+add(entry.Type == ResourceType::ConstantBuffer ? D3D12_DESCRIPTOR_RANGE_TYPE_CBV : written ? D3D12_DESCRIPTOR_RANGE_TYPE_UAV : D3D12_DESCRIPTOR_RANGE_TYPE_SRV, entry.Offset);
+if (entry.Type == ResourceType::StorageBuffer)
+{
+	add(D3D12_DESCRIPTOR_RANGE_TYPE_UAV, entry.Offset + entry.Size);
+}</pre>
+<p>In words: constants go into row <code>b</code>, an image that is written into <code>u</code>, everything else into <code>t</code>. A storage
+buffer goes into <code>u</code> as well.</p>
+
+<h3 id="heap">Another habit: one long shelf</h3>
+<p>In Vulkan a descriptor set is an object. You ask a pool for one, fill it and bind it (<a href="08-bindings.html">chapter 8</a>). DirectX 12
+has no such object. It has a <b>descriptor heap</b>, one long shelf of numbered places, and a "set" is only "the places from 200 to 205". To
+bind it, the command list gets the place where it begins.</p>
+<figure><div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="In Vulkan two descriptor sets are two objects from a pool. In DirectX 12 the same two sets are two ranges of one long heap, and the root signature points to where each begins">
+  <text class="title" x="10" y="24">Vulkan</text>
+  <rect class="node" x="150" y="8" width="250" height="60" rx="6"/>
+  <text class="title" x="275" y="32" text-anchor="middle">set 0: an object</text>
+  <text class="small" x="275" y="52" text-anchor="middle">camera, lights, shadow maps</text>
+  <rect class="node" x="430" y="8" width="250" height="60" rx="6"/>
+  <text class="title" x="555" y="32" text-anchor="middle">set 1: an object</text>
+  <text class="small" x="555" y="52" text-anchor="middle">a material's six maps</text>
+  <text class="title" x="10" y="124">DirectX 12</text>
+  <rect class="gpu" x="150" y="104" width="250" height="34" rx="6"/>
+  <text x="275" y="126" text-anchor="middle">root signature: table for space 0</text>
+  <rect class="gpu" x="430" y="104" width="250" height="34" rx="6"/>
+  <text x="555" y="126" text-anchor="middle">root signature: table for space 1</text>
+  <path class="arrow" d="M275 138 L215 184 M555 138 L485 184"/>
+  <path class="head" d="M209 189 l4 -10 l6 8z M479 189 l4 -10 l6 8z"/>
+  <rect x="10" y="192" width="740" height="44" rx="6" fill="none" stroke="currentColor" opacity="0.4"/>
+  <rect class="node" x="200" y="192" width="170" height="44"/>
+  <text x="285" y="219" text-anchor="middle">200 to 228</text>
+  <rect class="node" x="470" y="192" width="110" height="44"/>
+  <text x="525" y="219" text-anchor="middle">5000 to 5005</text>
+  <text class="small" x="105" y="219" text-anchor="middle">others</text>
+  <text class="small" x="420" y="219" text-anchor="middle">others</text>
+  <text class="small" x="665" y="219" text-anchor="middle">others</text>
+  <text class="small" x="380" y="258" text-anchor="middle">The heap: one shelf for all textures and buffers. (The numbers are an example.)</text>
+</svg></div>
+<figcaption>The same two sets in both APIs.</figcaption></figure>
+<p>There are two shelves: a large one for textures and buffers, and a small one with at most 2,048 places for samplers. So a set with both
+kinds has two ranges. These two lines bind them:</p>
+<pre data-source="src/RHI/D3D12/D3D12CommandList.cpp">setTable(layout.Resources[set->GetRegisterSpace()], m_Device.GetShaderHeap(), set->GetResources());
+setTable(layout.Samplers[set->GetRegisterSpace()], m_Device.GetSamplerTables().GetHeap(), set->GetSamplers());</pre>
+<p>The shelf has a nice side effect. Bindless, one big table of textures from which a shader picks by number, is an extension of the idea in
+Vulkan. Here it is just a long range of the same shelf.</p>
+<p>The root signature itself is small: at most 64 values of 4 bytes. A table costs one value, and each 4 bytes of root constants cost one. Our
+128 bytes of draw constants take 32, half of all there is.</p>
+
+<h3 id="states">Another habit: "I don't care what was there"</h3>
+<p>A barrier tells the GPU that a texture is now used in another way (<a href="12-synchronization.html">chapter 12</a>). It names the way
+before and the way after. In Vulkan the first one may be "whatever it was, I don't need its contents":</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">before.Layout = VK_IMAGE_LAYOUT_UNDEFINED; // (after the work before it: its stages and accesses stay)</pre>
+<p>DirectX 12's classic barriers don't accept that. They want the exact state before, and a wrong one is an error. That is a problem for a
+command list. While it is recorded, it doesn't know what happens to the texture in the lists that will run before it. Think of a parcel
+service that must write on each form where the parcel is right now. The clerk who fills in the form in advance can't know.</p>
+<p>The solution is to leave that line open. The list only notes the state in which it first needs each texture. When the list is handed to the GPU, the
+device knows the order and thus the state each texture is really in. It then writes the missing barriers into a small command list of their own
+and sends that one first:</p>
+<pre data-source="src/RHI/D3D12/D3D12Device.cpp">if (!barriers.empty())
+{
+	RecordingPtr before = AcquireRecording();
+	before->List->ResourceBarrier((UINT)barriers.size(), barriers.data());
+	CheckResult(before->List->Close(), "a command list of barriers");
+	native.push_back(before->List.Get());
+...
+native.push_back(list.m_Recording->List.Get());</pre>
+<p>Newer versions of DirectX 12 have <b>enhanced barriers</b>, which know an undefined layout like Vulkan's. They need a driver that supports them,
+so our backend uses the classic ones, which work everywhere.</p>
+
+<h3 id="up">Another habit: up, and the first instance</h3>
+<p>Two small differences sit in every vertex shader. The first is known from <a href="15-the-rhi.html#hide">chapter 15</a>: after the vertex shader, y
+points down in Vulkan and up in DirectX 12. Our tool adds one line at the end of every vertex shader, which multiplies y by 1 or −1.</p>
+<p>The second one is easy to miss. A draw can say "100 instances, starting with number 500". In Vulkan the shader then sees the numbers 500 to 599.
+In DirectX 12 it sees 0 to 99. It is like a queue at the counter, where one office gives you a ticket with the number of the day, and the other
+only tells you that you are the third person in the room. Decals, particles and trails share one large buffer and find their part of it by that number. With 0 to 99 they
+would draw somebody else's. So the backend sends the start whenever it changes, as two root constants, and the shader adds it:</p>
+<pre data-source="src/RHI/D3D12/D3D12CommandList.cpp">const uint32_t values[2] = { vertex, instance };
+List()->SetGraphicsRoot32BitConstants((UINT)m_GraphicsLayout->FirstVertex, 2, values, 0);</pre>
+<p>Nobody had to change a shader for this. SPIRV-Cross, the tool that translates our shaders, adds the sum if it is asked to. Since shader model 6.8, HLSL can also ask
+for the start directly.</p>
+
+<h3 id="pointers">Not there: pointers in shaders</h3>
+<p>When a ray hits a triangle, the shader has to read that triangle's corners (<a href="29-ray-tracing.html">chapter 29</a>). In Vulkan each mesh
+gives the shader the address of its buffer, a 64-bit number, and GLSL can follow it like a pointer in C++. HLSL can't.</p>
+<p>The other way uses the long shelf. If all buffers stand on one shelf, "place 731, from byte 4096 on" is as good as an address: not the
+coordinates of a house, but a street and a house number. For DirectX 12, the shader sees the whole heap as one table of buffers, and an "address" is made of these two
+numbers:</p>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">uint ReadRayTracingWord(uvec2 address, uint word)
+{
+	return u_RayTracingBuffers[nonuniformEXT(address.y)].Words[(address.x >> 2) + word];
+}</pre>
+<p>Both forms have 64 bits, so everything around them stays the same. Only this one file knows the difference.</p>
+
+<h3 id="structures">Another habit: a structure is only bytes</h3>
+<p>Vulkan has an object for each acceleration structure. In DirectX 12 it is only a region in a buffer, and whoever has its address has the
+structure. The buffer stays in a single state for ever, and a barrier between two writes says "wait until the build is finished". After a build one can
+ask how small the structure could be packed. Vulkan answers through a query, DirectX 12 writes the number into a buffer. The result is
+the same: the 719 meshes of Outpost's base take 57.7 MB on DirectX 12 and 57.6 MB on Vulkan, after packing 21.3 and 21.2.</p>
+
+<h3 id="missing">Not there: scaled copies</h3>
+<p>Vulkan can copy an image and scale it on the way, which is all one needs for mip levels (<a href="07-textures-and-samplers.html">chapter 7</a>).
+DirectX 12 has no such command. Our backend draws a triangle over each level that reads the level before it. The whole pixel shader is one line:</p>
+<pre data-source="src/RHI/D3D12/Shaders/Mips_PS.hlsl">return u_Source.SampleLevel(u_Linear, float3(input.UV, 0.0), 0.0);</pre>
+<p>Lines wider than one pixel are missing as well. For those the renderer asks first, and draws thin ones.</p>
+
+<h3 id="waiting">Easier: waiting and the window</h3>
+<p>Not everything is more work. Vulkan has fences, semaphores of two kinds, and a semaphore for each image of the swapchain. DirectX 12 has a
+single tool, the fence with a number that only goes up. Presenting needs nothing at all: it stands in the same queue as the drawing, behind it.
+VSync is a value given at each present, while Vulkan has to make its swapchain again to change it.</p>
+
+<h3 id="shaders">The shaders' longer way</h3>
+<p>Our shaders are written in GLSL, Vulkan's language. For DirectX 12 they pass through three tools:</p>
+<div class="table"><table>
+  <tr><th>Step</th><th>Tool</th><th>Result</th></tr>
+  <tr><td>1</td><td>shaderc</td><td>SPIR-V, the same kind of file as for Vulkan</td></tr>
+  <tr><td>2</td><td>SPIRV-Cross</td><td>HLSL, DirectX's language, as text</td></tr>
+  <tr><td>3</td><td>DXC</td><td>DXIL, what the driver takes</td></tr>
+</table></div>
+<p>The tools run in the editor. A finished game has none of them: Build Game puts the DXIL of every shader into the game's pack, beside the SPIR-V
+(<a href="41-player-and-game-build.html">chapter 41</a>). So a game built for DirectX 12 also starts on Vulkan, and does so by itself on a computer
+whose graphics card can't do DirectX 12.</p>
+<p>Step 2 may become unnecessary one day. Microsoft announced in 2024 that DirectX will accept SPIR-V itself, beginning with shader model 7.</p>
+
+<h3 id="result">Is it the same picture, and as fast?</h3>
+<p>All 31 scenes were drawn on both APIs and compared pixel by pixel. They differ about as much as two runs on Vulkan do, mostly because something
+moved in between. The frame rates:</p>
+<div class="table"><table>
+  <tr><th>Scene</th><th>Vulkan</th><th>DirectX 12</th><th>One frame</th></tr>
+  <tr><td>Racing's circuit, Medium</td><td>364 fps</td><td>353 fps</td><td>2.75 and 2.83 ms</td></tr>
+  <tr><td>Racing's circuit, Ultra (ray tracing)</td><td>251 fps</td><td>251 fps</td><td>3.98 and 3.98 ms</td></tr>
+  <tr><td>Outpost's base at night, Medium</td><td>292 fps</td><td>274 fps</td><td>3.42 and 3.65 ms</td></tr>
+  <tr><td>Outpost's base at night, Ultra (ray tracing)</td><td>192 fps</td><td>186 fps</td><td>5.21 and 5.38 ms</td></tr>
+</table></div>
+<p class="meta">Measured on December 29, 2026, in the player: RTX 3070 Ti, no VSync, no validation, averages of three alternating runs; from the RHI plan.
+AMD's and Intel's cards haven't been tried yet.</p>
+<p>At most a quarter of a millisecond lies between them. The API doesn't make a game fast. How it is used does: the first version of the backend was up to 27 % slower,
+and the largest part of that was a single wait (<a href="12-synchronization.html#wrong">chapter 12</a> tells about it).</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>The same differences, with WebGPU and Metal beside them:</p>
+<div class="table"><table>
+  <tr><th></th><th>Vulkan</th><th>DirectX 12</th><th>WebGPU</th><th>Metal</th></tr>
+  <tr><th>Up after the vertex shader</th><td>y down</td><td>y up</td><td>y up</td><td>y up</td></tr>
+  <tr><th>State before a barrier</th><td>may be undefined</td><td>exact (classic barriers)</td><td>no barriers</td><td>tracked, if asked for</td></tr>
+  <tr><th>A set of bindings</th><td>object from a pool</td><td>range of a heap</td><td>bind group</td><td>argument buffer</td></tr>
+  <tr><th>First instance in the shader's number</th><td>included</td><td>not included</td><td>included</td><td>included</td></tr>
+  <tr><th>Mip levels</th><td>scaled copy</td><td>own shader</td><td>own shader</td><td>a command</td></tr>
+  <tr><th>Rays in a shader</th><td>ray query</td><td>ray query (DXR 1.1)</td><td>no</td><td>intersection query</td></tr>
+</table></div>
+<p class="meta">The first three columns are what the engine uses. Metal's column comes from its documentation and is not tested here.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Good shader, no input</b>
+<p>Ten shaders take a matrix for each instance. They were translated without an error, and still no pipeline could be made. In GLSL a matrix takes
+four places in a row, 7 to 10. The translator had named them <code>TEXCOORD7_0</code> to <code>TEXCOORD7_3</code>, and our backend looked for <code>TEXCOORD7</code> to
+<code>TEXCOORD10</code>. The cure was one option of the tool:</p>
+<pre data-source="src/Assets/ShaderCompile.cpp">hlslOptions.flatten_matrix_vertex_input_semantics = true; // (a matrix per instance: TEXCOORD7 to 10, a location each)</pre>
+<p>A shader that compiles proves little. Our check makes a pipeline of each one.</p></div>
+<div class="box warn"><b>The barrier that came too early</b>
+<p>A pass read the light probes, and later in the same command list another pass wrote them. A render pass can't contain barriers, so
+the list noticed the reading too late. It believed that the writing came first, and put that barrier in front of the whole list. The probes were read
+while they were marked for writing. The picture was right, on this card. Only the debug layer's slow checks on the GPU found it.</p></div>
+<div class="box warn"><b>Asking the wrong expert</b>
+<p>Some rules exist in one API only. DirectX 12 wants constant buffers at multiples of 256 bytes, and the rows of an uploaded texture as well.
+A program that worked for years on Vulkan has never heard of them. Switch on the debug layer from the first day. It is an optional part of Windows ("Graphics Tools").</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>The author's comment</b>
+<p>A place kept for the author's comment. One idea: which of the two is nicer to work with, after both?</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A root signature has room for 64 values. A pipeline of ours uses 128 bytes of draw constants, two values for the first vertex and the
+    first instance, one for the sign of y, and four sets, each with a table for resources and one for samplers. How many values are left?</li>
+  <li>All decals are in one buffer. A draw should show the decals 40, 41 and 42. Which three does it show on DirectX 12 if the backend forgets
+    to send the first instance?</li>
+  <li>Two command lists are recorded at the same time by two threads. The first draws into a texture, the second reads it. Why can't the second
+    list record its barrier completely in DirectX 12's classic way? Who can?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>128 / 4 = 32, then 2 and 1, and 4 × 2 = 8 tables with one value each: 43. So 21 are left.</li>
+  <li>The decals 0, 1 and 2: the shader's numbers start at 0 with each draw.</li>
+  <li>It would have to name the state before. That depends on what the first list does last, and on which of them runs first, and neither is known
+    during the recording. The device knows it when the lists are handed over, so it writes that barrier.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits">Root Signature Limits</a> (Microsoft): 64 values, and what each kind of entry costs.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/hardware-support">Hardware Tiers</a> (Microsoft): the sizes of the descriptor heaps.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12">Using Resource Barriers to Synchronize Resource States in Direct3D 12</a> (Microsoft): the classic barriers.</li>
+  <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html">Enhanced Barriers</a> (Microsoft): the newer ones, with an undefined layout.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/upload-and-readback-of-texture-data">Uploading Texture Data through Buffers</a> (Microsoft): the 256 bytes of a row.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/understanding-the-d3d12-debug-layer">Understanding the D3D12 Debug Layer</a> (Microsoft).</li>
+  <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/Raytracing.html">DirectX Raytracing Functional Spec</a> (Microsoft): structures as bytes, their one state, the packed size.</li>
+  <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/HLSL_ShaderModel6_8.html">HLSL Shader Model 6.8</a> (Microsoft): <code>SV_StartInstanceLocation</code>.</li>
+  <li><a href="https://devblogs.microsoft.com/directx/directx-adopting-spir-v/">DirectX Adopting SPIR-V as the Interchange Format of the Future</a> (Microsoft, September 19, 2024).</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/interfaces.html">Vulkan Specification: Shader Interfaces</a> (Khronos): <code>InstanceIndex</code> begins at the first instance.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/resources.html">Vulkan Specification: Resource Creation</a> (Khronos): image layouts, among them the undefined one.</li>
+  <li><a href="https://github.com/KhronosGroup/SPIRV-Cross">SPIRV-Cross</a> (Khronos): from SPIR-V to HLSL and other languages.</li>
+</ul>
+<p class="meta">Opened and checked on December 29, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

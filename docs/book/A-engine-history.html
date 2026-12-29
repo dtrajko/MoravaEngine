@@ -47,7 +47,7 @@
 <div class="table"><table>
   <tr><th>From</th><th>What</th><th>Where it is today</th></tr>
   <tr><td>February 2020</td><td>water with reflection and refraction, drawn into framebuffers</td><td><code>src/Water</code>, <code>SceneEiffel</code></td></tr>
-  <tr><td>March 2020</td><td>physically based materials and image based lighting (chapters 20 and 21), after Joey de Vries' learnopengl.com; spheres after Song Ho Ahn, the cylinder in May</td><td><code>src/LearnOpenGL</code>, <code>SceneJoey</code>, <code>src/SongHo</code></td></tr>
+  <tr><td>March 2020</td><td>physically based materials and image based lighting (chapters 21 and 22), after Joey de Vries' learnopengl.com; spheres after Song Ho Ahn, the cylinder in May</td><td><code>src/LearnOpenGL</code>, <code>SceneJoey</code>, <code>src/SongHo</code></td></tr>
   <tr><td>June 2020</td><td>particles, after the videos of ThinMatrix</td><td><code>src/Particle</code>, <code>SceneParticles</code></td></tr>
   <tr><td>July 2020</td><td>a landscape made from noise, after Sebastian Lague; voxels</td><td><code>src/Terrain</code>, <code>SceneProceduralLandmass</code></td></tr>
   <tr><td>August and September 2020</td><td>marching cubes, ambient occlusion, deferred rendering</td><td><code>SceneMarchingCubes</code>, <code>SceneSSAO</code>, <code>SceneDeferred</code></td></tr>
@@ -59,12 +59,12 @@
  */
 class MapGenerator</pre>
 <p>In this time each subject got a scene of its own, a C++ class with everything it needs: its shaders, its textures, its models. There was no file that describes a scene. To see another one, one chose it in <code>src/config.h</code> and compiled again. That is still so. The list there has 26 scenes for OpenGL, one for DirectX 11 and one for Vulkan.</p>
-<p>In May 2020 the first editor appeared, <code>SceneEditor</code>, in which objects can be placed and moved. Its gizmo, the three arrows for moving, was put together from cylinders and cones. In September the library ImGuizmo came for the same work, and today's editor uses it too (chapter 39).</p>
+<p>In May 2020 the first editor appeared, <code>SceneEditor</code>, in which objects can be placed and moved. Its gizmo, the three arrows for moving, was put together from cylinders and cones. In September the library ImGuizmo came for the same work, and today's editor uses it too (chapter 40).</p>
 </section>
 
 <section>
 <h2 id="hazel">From June 2020: Hazel</h2>
-<p><i>Hazel</i> is the engine that Yan Chernikov, known as TheCherno, builds in a video series. The first class from it came in June 2020, for small pictures cut out of a larger one. The logger followed, in September the events and the layers, then the entities and their components (chapter 30). In the autumn the messages are simply called "Hazel LIVE! #007" or "#014", after the episodes.</p>
+<p><i>Hazel</i> is the engine that Yan Chernikov, known as TheCherno, builds in a video series. The first class from it came in June 2020, for small pictures cut out of a larger one. The logger followed, in September the events and the layers, then the entities and their components (chapter 31). In the autumn the messages are simply called "Hazel LIVE! #007" or "#014", after the episodes.</p>
 <p>So for a time there were two families of classes side by side, the older ones and those from Hazel, and names such as <code>HazelMesh</code> told them apart. In October 2021 Hazel's classes left the repository and came in as a library. From November 30, 2021, a package named H2M took their place, with the ending <code>H2M</code> on its classes. Its files say where they come from:</p>
 <pre data-source="src/Platform/OpenGL/OpenGLRenderer.h">/**
  * @package H2M
@@ -94,7 +94,7 @@ class MapGenerator</pre>
 	Log::GetLogger()->warn("DX11Renderer::DrawIndexed: Method not yet supported!");
 }</pre>
 <p>The base class promises something that this backend doesn't do. DirectX 11 has a drawing function of its own under another name, and only <code>SceneDX11</code> uses it. Today's <code>Renderer</code> contains the same warning, because it inherits from the same base class and draws in its own ways too. Chapter 15 describes the second attempt at a common interface.</p>
-<p>In the same year the first C# scripts ran in the engine, through Mono. The files in <code>src/Mono</code> are from the first trials with it. Today's scripts use .NET 10 (chapter 35).</p>
+<p>In the same year the first C# scripts ran in the engine, through Mono. The files in <code>src/Mono</code> are from the first trials with it. Today's scripts use .NET 10 (chapter 36).</p>
 </section>
 
 <section>
@@ -143,7 +143,7 @@ commandList->DrawIndexed(draw);</pre>
   <tr><td><code>src/Renderer</code></td><td>29,100</td><td>today's renderer</td></tr>
   <tr><td><code>src/RHI</code></td><td>12,100</td><td>the interface, with the Vulkan and the WebGPU backend</td></tr>
 </table></div>
-<p>For a reader the old scenes are useful in another way. Each shows one technique alone, in a few files, without an engine around it. Whoever finds chapter 27 too much at once can first look at <code>SceneSSAO</code>.</p>
+<p>For a reader the old scenes are useful in another way. Each shows one technique alone, in a few files, without an engine around it. Whoever finds chapter 28 too much at once can first look at <code>SceneSSAO</code>.</p>
 <div class="box author empty"><b>The author's comment</b>
 <p>A place kept for the author's comment. One idea: what the teachers named here meant, and what to begin with today.</p></div>
 </section>

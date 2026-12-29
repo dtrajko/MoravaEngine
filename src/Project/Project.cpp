@@ -242,13 +242,13 @@ bool Project::FromYaml(const YAML::Node& root, const std::string& filepath, Proj
 			Log::GetLogger()->warn("Project '{0}': Build.DefaultQuality '{1}' is none of Auto, Low, Medium, High, Ultra (Auto then)", filepath, quality);
 		}
 		const std::string api = build["GraphicsAPI"].as<std::string>(project.Build.GraphicsAPI);
-		if (api == "vulkan" || api == "webgpu" || api == "automatic")
+		if (api == "vulkan" || api == "d3d12" || api == "webgpu" || api == "automatic")
 		{
 			project.Build.GraphicsAPI = api;
 		}
 		else
 		{
-			Log::GetLogger()->warn("Project '{0}': Build.GraphicsAPI '{1}' is none of vulkan, webgpu, automatic (vulkan then)", filepath, api);
+			Log::GetLogger()->warn("Project '{0}': Build.GraphicsAPI '{1}' is none of vulkan, d3d12, webgpu, automatic (vulkan then)", filepath, api);
 		}
 		if (YAML::Node scenes = build["Scenes"]; scenes && scenes.IsSequence())
 		{

@@ -38,6 +38,7 @@ struct ApplicationCommandLine
 	std::string Gpu;               // --gpu <number or name>: the GPU that draws (empty: the player's choice, else the best one)
 	bool ListGpus = false;         // --list-gpus: the computer's GPUs in the log, then the program ends
 	bool NoVulkan = false;         // --no-vulkan: as on a computer without Vulkan
+	bool NoD3D12 = false;          // --no-d3d12: as on a computer without a GPU for DirectX 12
 	std::string GraphicsAPI;       // --rhi vulkan|webgpu|d3d12: the RHI's backend the window is drawn with (default: Vulkan; a finished game: its Build setting)
 	std::string WebGPUNativeAPI;   // --webgpu-api vulkan|d3d12: what WebGPU runs on (default: Vulkan, else what there is; a finished game: Direct3D 12 first)
 	std::string WebGPUTest;        // --webgpu-test vulkan|d3d12: the editor checks the RHI's WebGPU backend on this API and exits, without a window

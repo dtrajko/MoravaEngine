@@ -268,13 +268,14 @@ void OnImGuiRenderBuildGamePanel()
 			"The editor's Play shows the player's choice (or this) while the game runs.");
 	}
 	// The graphics API the finished game runs on; the editor stays on its own (--rhi)
-	static const std::pair<const char*, const char*> graphicsAPIs[] = { { "vulkan", "Vulkan" }, { "webgpu", "WebGPU" }, { "automatic", "Vulkan, else WebGPU" } };
+	static const std::pair<const char*, const char*> graphicsAPIs[] = { { "vulkan", "Vulkan" }, { "d3d12", "DirectX 12" }, { "webgpu", "WebGPU" }, { "automatic", "Vulkan, else WebGPU" } };
 	const auto current = std::find_if(std::begin(graphicsAPIs), std::end(graphicsAPIs), [&](const auto& api) { return project->Build.GraphicsAPI == api.first; });
 	if (ImGui::BeginCombo("Graphics API", current != std::end(graphicsAPIs) ? current->second : "Vulkan"))
 	{
 		for (const auto& [api, label] : graphicsAPIs)
 		{
-			ImGui::BeginDisabled(std::strcmp(api, "vulkan") != 0 && !GameBuilder::CanBuildForWebGPU());
+			const std::string name = api;
+			ImGui::BeginDisabled(name == "d3d12" ? !GameBuilder::CanBuildForD3D12() : name != "vulkan" && !GameBuilder::CanBuildForWebGPU());
 			if (ImGui::Selectable(label, project->Build.GraphicsAPI == api))
 			{
 				project->Build.GraphicsAPI = api;
@@ -288,8 +289,10 @@ void OnImGuiRenderBuildGamePanel()
 	{
 		ImGui::SetTooltip("What the finished game draws with.\n"
 			"Vulkan: the fastest, with ray tracing. The computer needs a Vulkan 1.2 driver.\n"
+			"DirectX 12: as fast, with ray tracing, for Windows only; Vulkan where the computer has no GPU for it.\n"
 			"WebGPU: also runs where there is only Direct3D 12, without ray tracing. Windows only so far; about 56 MB larger.\n"
-			"Vulkan, else WebGPU: Vulkan where the computer has a GPU for it, WebGPU everywhere else. As large as WebGPU.%s",
+			"Vulkan, else WebGPU: Vulkan where the computer has a GPU for it, WebGPU everywhere else. As large as WebGPU.%s%s",
+			GameBuilder::CanBuildForD3D12() ? "" : "\n\nThis editor was built without DirectX 12 (the CMake option MORAVA_D3D12).",
 			GameBuilder::CanBuildForWebGPU() ? "" : "\n\nThis editor was built without WebGPU (the CMake option MORAVA_WEBGPU).");
 	}
 	ImGui::PopItemWidth();

@@ -91,7 +91,7 @@ mesh shaders use these:</p>
   <tr><th>Set</th><th>Holds</th><th>Made again when</th></tr>
   <tr><td>0, the frame</td><td>29 bindings: camera, lights, shadow maps, environment, the material buffer, the shared samplers</td><td>one of its resources is replaced</td></tr>
   <tr><td>1, the material</td><td>6 maps</td><td>a map is changed in the editor</td></tr>
-  <tr><td>2, the object</td><td>the bone matrices of a skinned model (chapter 32)</td><td>made once per model</td></tr>
+  <tr><td>2, the object</td><td>the bone matrices of a skinned model (chapter 33)</td><td>made once per model</td></tr>
   <tr><td>3, the draw</td><td>no resources, only the draw constants</td><td></td></tr>
 </table></div>
 <p>Four is also the limit: the interface has a constant <code>MaxBindingLayouts = 4</code>, because Vulkan and WebGPU don't guarantee more.</p>
@@ -149,7 +149,7 @@ case ResourceType::StorageTexture: RequireTextureState(static_cast&lt;Texture*&g
 
 <section>
 <h2 id="bindless">Bindless: all textures at once</h2>
-<p>Sets by material need one thing: the CPU must know the material before the draw. When a ray flies through the scene (chapter 28), it doesn't. One
+<p>Sets by material need one thing: the CPU must know the material before the draw. When a ray flies through the scene (chapter 29), it doesn't. One
 dispatch, which is one start of a compute shader, sends out a whole screen of rays. One hits the bricks, the next one the wood. No material set could be the right one.</p>
 <p>So the shader gets all textures of the scene as one large array, and picks one by its number:</p>
 <pre data-source="Resources/Shaders/Include/RayTracing.glslh">layout (set = 2, binding = 0) uniform texture2D u_Textures[];</pre>

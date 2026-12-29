@@ -41,12 +41,19 @@ struct ProjectBuild
 	std::vector<ProjectBuildScene> Scenes; // the scenes it ships (empty: all the project's); the start scene always
 	// The quality tier until the player chooses one (11.4); Auto: the GPU's (ChooseQualityTier)
 	QualityTier DefaultQuality = QualityTier::Auto;
-	// The graphics API the game runs on, as --rhi names it: "vulkan"; "webgpu" (Windows only so far); or "automatic": Vulkan,
-	// and WebGPU on a computer without a GPU for it. The last two put both APIs' shaders into the pack, so that the game can
-	// go on with the other API, and --rhi works with both
+	// The graphics API the game runs on, as --rhi names it: "vulkan"; "d3d12" (Windows only) and "webgpu" (Windows only so
+	// far), both with Vulkan on a computer without a GPU for them; or "automatic": Vulkan, and WebGPU on a computer without a
+	// GPU for it. All but the first put two APIs' shaders into the pack, so that the game can go on with the other API, and
+	// --rhi works with both
 	std::string GraphicsAPI = "vulkan";
-	bool UsesWebGPU() const { return GraphicsAPI != "vulkan"; }
-	std::string GetFirstAPI() const { return GraphicsAPI == "webgpu" ? "webgpu" : "vulkan"; }
+	bool UsesWebGPU() const { return GraphicsAPI == "webgpu" || GraphicsAPI == "automatic"; }
+	bool UsesD3D12() const { return GraphicsAPI == "d3d12"; }
+	std::string GetFirstAPI() const { return GraphicsAPI == "automatic" ? "vulkan" : GraphicsAPI; }
+	// In words: "Vulkan", "DirectX 12", "WebGPU", "Vulkan, else WebGPU"
+	const char* GetGraphicsAPIName() const
+	{
+		return GraphicsAPI == "d3d12" ? "DirectX 12" : GraphicsAPI == "webgpu" ? "WebGPU" : GraphicsAPI == "automatic" ? "Vulkan, else WebGPU" : "Vulkan";
+	}
 };
 
 /**

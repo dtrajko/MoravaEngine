@@ -92,9 +92,10 @@ Application* Application::Get()
 //                           choice in the settings, else the best one that can run the engine)
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
 //   --no-vulkan             as on a computer without Vulkan: the engine goes on with WebGPU where it can (to test that)
+//   --no-d3d12              as on a computer without a GPU for DirectX 12: a game built for it goes on with Vulkan
 //   --rhi vulkan|webgpu|d3d12   the graphics API of the editor or the player: Vulkan (default), DirectX 12 (a build with
-//                           MORAVA_D3D12; not in a built game yet), or WebGPU (Dawn; a build with
-//                           MORAVA_WEBGPU), which has no ray tracing. A finished game's default is its project's Build setting
+//                           MORAVA_D3D12), or WebGPU (Dawn; a build with MORAVA_WEBGPU), which has no ray tracing. A finished
+//                           game's default is its project's Build setting; it has the shaders of that API and Vulkan's
 //   --webgpu-api vulkan|d3d12   what WebGPU itself runs on (default: Vulkan, or what the computer has; a finished game tries
 //                           Direct3D 12 first)
 //   --webgpu-test vulkan|d3d12   the editor runs the RHI's self-test on its WebGPU backend, which uses this API, and
@@ -270,6 +271,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--no-vulkan")
 		{
 			commandLine.NoVulkan = true;
+		}
+		else if (option == "--no-d3d12")
+		{
+			commandLine.NoD3D12 = true;
 		}
 		else if (option == "--rhi" && hasValue)
 		{

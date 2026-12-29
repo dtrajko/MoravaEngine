@@ -1363,7 +1363,8 @@ static void ModelPropertiesControls(EntityID selectedModel)
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("Not drawn in the game's camera and this viewport: a first-person player's own body.\n"
-				"Its shadow stays, and the water's reflection, render textures and rays still see it");
+				"Its shadow stays, and the water's reflection, render textures and rays still see it\n"
+				"(not the ray-traced ambient occlusion, which belongs to this view's picture)");
 		}
 		ImGui::Checkbox("View Model", &modelComponent->ViewModel);
 		if (ImGui::IsItemHovered())
