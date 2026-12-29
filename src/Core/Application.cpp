@@ -87,13 +87,13 @@ Application* Application::Get()
 //                           sound icons, the colliders): the scene as the game shows it, for photos
 //   --no-occlusion-culling  what is hidden behind walls is drawn too (the Renderer Stats panel's Occlusion Culling off): to
 //                           compare the frame rates and the pictures, or if something visible is missing
-//   --no-ray-tracing        Vulkan without the ray tracing extensions, as on a GPU that has none (to check the fallbacks)
+//   --no-ray-tracing        Vulkan and DirectX 12 without ray tracing, as on a GPU that has none (to check the fallbacks)
 //   --gpu <number or name>  the GPU that draws, by its number in --list-gpus or a part of its name (default: the player's
 //                           choice in the settings, else the best one that can run the engine)
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
 //   --no-vulkan             as on a computer without Vulkan: the engine goes on with WebGPU where it can (to test that)
 //   --rhi vulkan|webgpu|d3d12   the graphics API of the editor or the player: Vulkan (default), DirectX 12 (a build with
-//                           MORAVA_D3D12; without ray tracing so far, not in a built game), or WebGPU (Dawn; a build with
+//                           MORAVA_D3D12; not in a built game yet), or WebGPU (Dawn; a build with
 //                           MORAVA_WEBGPU), which has no ray tracing. A finished game's default is its project's Build setting
 //   --webgpu-api vulkan|d3d12   what WebGPU itself runs on (default: Vulkan, or what the computer has; a finished game tries
 //                           Direct3D 12 first)

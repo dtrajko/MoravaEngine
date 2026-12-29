@@ -422,8 +422,8 @@ void RayTracing::Record(RHI::CommandList* commandList)
 
 		const RHI::rt::GeometryTriangles& triangles = entry->Geometry.Triangles;
 		GPUInstance& tableEntry = instanceTable.emplace_back();
-		tableEntry.VertexAddress = triangles.VertexBuffer->GetGpuVirtualAddress() + triangles.VertexOffset;
-		tableEntry.IndexAddress = triangles.IndexBuffer->GetGpuVirtualAddress() + triangles.IndexOffset;
+		tableEntry.VertexAddress = triangles.VertexBuffer->GetShaderAddress() + triangles.VertexOffset;
+		tableEntry.IndexAddress = triangles.IndexBuffer->GetShaderAddress() + triangles.IndexOffset;
 		tableEntry.MaterialIndex = frameInstance.MaterialIndex;
 		m_Stats.Triangles += triangles.IndexCount / 3;
 	}

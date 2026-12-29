@@ -255,7 +255,7 @@ All settings:
 | `MORAVA_OPENGL` | `ON` / `OFF`, default `OFF` | Compile the OpenGL classes and scenes. |
 | `MORAVA_DIRECTX11` | `ON` / `OFF`, default `OFF` | Compile the DirectX 11 classes and scene (Windows only). |
 | `MORAVA_WEBGPU` | `ON` / `OFF`, default `OFF` | Compile the WebGPU backend beside Vulkan (64-bit Windows only; downloads Google's Dawn, 105 MB). `MoravaEngine --webgpu-test vulkan` checks it, `--webgpu-shaders vulkan` checks the shaders, `--webgpu-resources vulkan` the renderer's textures, buffers and materials, `--webgpu-window vulkan` draws the sky in a window. `MoravaEngine --rhi webgpu` runs the editor on it, and `MoravaPlayer --rhi webgpu` a project (after the editor ran so once); add `--webgpu-api d3d12` for Direct3D 12 under it. Build Game can then make a game that runs on WebGPU (its Graphics API setting). No ray tracing there. The first start compiles the pipelines and takes several seconds longer. |
-| `MORAVA_D3D12` | `ON` / `OFF`, default `OFF` | The DirectX 12 backend beside Vulkan, in work (64-bit Windows only; uses the Vulkan SDK's `dxcompiler.dll`). `MoravaEngine --rhi d3d12` runs the editor on it, and `MoravaPlayer --rhi d3d12` a project; no ray tracing yet, and Build Game can't make a game for it yet. Its checks run without a window: `MoravaEngine --d3d12-test` (the RHI's self-test), `--d3d12-shaders` (every shader and its pipeline), `--d3d12-resources` (the renderer's textures, buffers and materials); add `--validation` for DirectX 12's debug layer. |
+| `MORAVA_D3D12` | `ON` / `OFF`, default `OFF` | The DirectX 12 backend beside Vulkan, in work (64-bit Windows only; uses the Vulkan SDK's `dxcompiler.dll`). `MoravaEngine --rhi d3d12` runs the editor on it, and `MoravaPlayer --rhi d3d12` a project, with ray tracing where the GPU has it; Build Game can't make a game for it yet. Its checks run without a window: `MoravaEngine --d3d12-test` (the RHI's self-test), `--d3d12-shaders` (every shader and its pipeline), `--d3d12-resources` (the renderer's textures, buffers and materials); add `--validation` for DirectX 12's debug layer. |
 | `MORAVA_MONO` | `ON` / `OFF`, default `ON` on Windows | The old C# demo through mono; left out at runtime where mono isn't installed. Games' scripts run on .NET (`MORAVA_SCRIPTING`). |
 | `MORAVA_MSVC_STATIC_RUNTIME` | `ON` / `OFF`, default `ON` | Static (`/MT`) or DLL (`/MD`) MSVC runtime, for the engine and every library. |
 
@@ -305,7 +305,7 @@ For the Vulkan editor (`ENV_MAP_VULKAN`):
 | `--background` | For test runs: the window stays behind all others and never takes the focus or the mouse; no sound, no fullscreen. A failed check of a Debug build goes to the log and ends the program, without a message window |
 | `--wireframe` | Start the editor with every model's wireframe |
 | `--debug-view <number>` | Start with this entry of the Environment panel's Debug View list (0 = off) |
-| `--no-ray-tracing` | Run without the ray tracing extensions, as on a GPU that has none |
+| `--no-ray-tracing` | Run without ray tracing (Vulkan, DirectX 12), as on a GPU that has none |
 | `--no-occlusion-culling` | Also draw what is hidden behind walls (also MoravaPlayer): to compare the frame rates, or if something visible is missing |
 | `--play` | Start the game (Play) once the scene is open |
 | `--simulate` | Start Simulate (physics only, seen through the editor's camera) once the scene is open |

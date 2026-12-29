@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RHI/D3D12/D3D12AccelStruct.h"
 #include "RHI/D3D12/D3D12Pipeline.h"
 #include "RHI/D3D12/D3D12Resources.h"
 #include "RHI/D3D12/D3D12Swapchain.h"
@@ -111,6 +112,8 @@ namespace RHI::D3D12
 		RootLayouts& GetRootLayouts() { return m_RootLayouts; }
 		QueryPool& GetTimers() { return m_Timers; }
 		QueryPool& GetStatistics() { return m_Statistics; }
+		AccelStructHeap& GetAccelStructHeap() { return m_AccelStructHeap; }
+		AccelStructCompactions& GetCompactions() { return m_Compactions; }
 
 		RecordingPtr AcquireRecording();
 		UploadChunkPtr AcquireChunk(uint64_t size, uint64_t preferred); // null: no memory (logged)
@@ -157,6 +160,8 @@ namespace RHI::D3D12
 		SamplerTables m_SamplerTables;
 		RootLayouts m_RootLayouts;
 		QueryPool m_Timers, m_Statistics;
+		AccelStructHeap m_AccelStructHeap;
+		AccelStructCompactions m_Compactions;
 		uint64_t m_TimestampFrequency = 1;
 		std::unique_ptr<D3D12Swapchain> m_Swapchain; // null without a window
 
@@ -168,6 +173,7 @@ namespace RHI::D3D12
 		uint64_t m_SlotSubmissions[MaxFramesInFlight] = {};
 		bool m_IsLost = false;
 		bool m_HasReadOnlyPassFlags = false;
+		bool m_RayTracing = false;                  // the GPU has it, and it isn't switched off (DeviceDesc::EnableRayTracing)
 
 		std::recursive_mutex m_SubmitMutex;
 		uint64_t m_LastSubmission = 0;

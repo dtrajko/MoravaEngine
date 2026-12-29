@@ -191,7 +191,7 @@ exactly what is drawn, animation included, but it costs a drawing pass and a wai
 <h2 id="apis">In other APIs</h2>
 <p>Picking on the CPU never calls the graphics API. The only thing to know about the API is its NDC (chapter 16), and our function needs little of that: a point at depth 1 is on the far plane whether the depth starts at -1 or at 0, and
 the row is counted from the top of the panel, however the image was drawn. The same code runs in the Vulkan and in the WebGPU editor.</p>
-<p>Ray queries in shaders exist in Vulkan and, under the name <code>RayQuery</code>, in DirectX 12 (from Microsoft's specification, not tested here). WebGPU has no ray tracing.</p>
+<p>Ray queries in shaders exist in Vulkan and, under the name <code>RayQuery</code>, in DirectX 12; our engine uses both. WebGPU has no ray tracing.</p>
 </section>
 
 <section>

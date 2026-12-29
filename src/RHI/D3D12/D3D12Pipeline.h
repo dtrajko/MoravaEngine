@@ -12,7 +12,8 @@
  * A shader is DXIL, whose registers follow from the GLSL (Assets/ShaderCompile, CompileDXIL): a binding set is a register space,
  * 0 to 3, and a binding keeps its number, as t (read), u (written), b (constants) or s (samplers). A combined sampler has its
  * texture's number. In space 4 is what DirectX 12 lacks and the backend gives: b0 the draw's first vertex and instance, b1 the
- * clip space's y direction, b2 the draw constants, b3 a dispatch's thread groups.
+ * clip space's y direction, b2 the draw constants, b3 a dispatch's thread groups. In space 5, for the pipelines with a bindless
+ * table, all of the heap as raw buffers: what a Buffer::GetShaderAddress leads to.
  *
  * A pipeline's root signature is made from its binding layouts, one for all pipelines with the same ones: a table of resources
  * and one of samplers for each set, and space 4's constants. A binding set is a range of the heap the shaders see, written once.
@@ -22,6 +23,7 @@ namespace RHI::D3D12
 	class D3D12Buffer;
 
 	constexpr uint32_t DrawSpace = 4;
+	constexpr uint32_t BufferSpace = 5;
 	// The sampler of a combined one may also be bound at its texture's slot plus this (as on WebGPU)
 	constexpr uint32_t CombinedSamplerOffset = 128;
 
@@ -42,7 +44,11 @@ namespace RHI::D3D12
 	{
 	public:
 		explicit D3D12BindingLayout(const BindingLayoutDesc& desc);
-		const BindingLayoutDesc* GetDesc() const override { return &m_Desc; }
+		explicit D3D12BindingLayout(const BindlessLayoutDesc& desc);   // one entry: the table
+		const BindingLayoutDesc* GetDesc() const override { return m_IsBindless ? nullptr : &m_Desc; }
+		bool IsBindless() const { return m_IsBindless; }
+		uint32_t GetRegisterSpace() const { return m_Desc.RegisterSpace; }
+		ShaderType GetVisibility() const { return m_Desc.Visibility; }
 
 		struct Entry
 		{
@@ -60,6 +66,7 @@ namespace RHI::D3D12
 
 	private:
 		BindingLayoutDesc m_Desc;
+		bool m_IsBindless = false;
 	};
 
 	class D3D12BindingSet final : public BindingSet
@@ -87,6 +94,27 @@ namespace RHI::D3D12
 		uint32_t m_Samplers = DescriptorHeap::None;
 	};
 
+	// A range of the shaders' heap as long as its layout's MaxCapacity, written one element at a time
+	class D3D12BindlessTable final : public BindlessTable
+	{
+	public:
+		explicit D3D12BindlessTable(D3D12BindingLayout* layout) : m_Layout(layout) {}
+		~D3D12BindlessTable() override;
+		bool Create(D3D12Device& device);
+		bool Write(D3D12Device& device, const BindingSetItem& item);
+
+		const BindingSetDesc* GetDesc() const override { return nullptr; }
+		BindingLayout* GetLayout() const override { return m_Layout.Get(); }
+		uint32_t GetCapacity() const override { return static_cast<D3D12BindingLayout*>(m_Layout.Get())->ResourceCount; }
+		uint32_t GetRegisterSpace() const { return static_cast<D3D12BindingLayout*>(m_Layout.Get())->GetRegisterSpace(); }
+		uint32_t GetResources() const { return m_Resources; }
+
+	private:
+		RefCountPtr<BindingLayout> m_Layout;
+		uint32_t m_Resources = DescriptorHeap::None;
+		ComPtr<ID3D12Resource> m_Black;   // one black pixel: what the elements not written yet show
+	};
+
 	// A root signature and where its parameters are (-1: it has none)
 	struct RootLayout
 	{
@@ -97,6 +125,7 @@ namespace RHI::D3D12
 		int ClipY = -1;
 		int DrawConstants = -1;
 		int ThreadGroups = -1;
+		int Buffers = -1;          // (with a bindless table) all of the heap as buffers: the same for every pipeline
 		uint32_t DrawConstantsSize = 0;
 	};
 

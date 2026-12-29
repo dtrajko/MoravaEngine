@@ -55,6 +55,7 @@ namespace D3D12Tests
 			return error;
 		}
 		std::map<uint32_t, std::map<std::pair<bool, uint32_t>, BindingLayoutItem>> sets; // by slot, the samplers apart
+		std::map<uint32_t, BindlessLayoutDesc> tables;
 		uint32_t drawConstants = 0;
 		std::vector<VertexAttributeDesc> attributes;
 		std::map<uint32_t, Format> targets;
@@ -75,13 +76,17 @@ namespace D3D12Tests
 				{
 					const spirv_cross::SPIRType& declaredType = compiler.get_type(resource.type_id);
 					const uint32_t size = declaredType.array.empty() ? 1 : declaredType.array[0];
-					if (size == 0)
+					const uint32_t slot = compiler.get_decoration(resource.id, spv::DecorationBinding), set = compiler.get_decoration(resource.id, spv::DecorationDescriptorSet);
+					if (size == 0) // (an array without a size)
 					{
-						error = "bindless";
+						BindlessLayoutDesc& table = tables[set];
+						table.Type = type;
+						table.FirstSlot = slot;
+						table.RegisterSpace = set;
+						table.MaxCapacity = 64;
 						continue;
 					}
-					const uint32_t slot = compiler.get_decoration(resource.id, spv::DecorationBinding);
-					sets[compiler.get_decoration(resource.id, spv::DecorationDescriptorSet)][{ type == ResourceType::Sampler, slot }] = BindingLayoutItem::Make(type, slot, size);
+					sets[set][{ type == ResourceType::Sampler, slot }] = BindingLayoutItem::Make(type, slot, size);
 				}
 			};
 			add(resources.uniform_buffers, ResourceType::ConstantBuffer);
@@ -91,6 +96,7 @@ namespace D3D12Tests
 			add(resources.separate_samplers, ResourceType::Sampler);
 			add(resources.storage_images, ResourceType::StorageTexture);
 			add(resources.storage_buffers, ResourceType::StorageBuffer);
+			add(resources.acceleration_structures, ResourceType::AccelStruct);
 			for (const spirv_cross::Resource& resource : resources.push_constant_buffers)
 			{
 				drawConstants = std::max(drawConstants, (uint32_t)compiler.get_declared_struct_size(compiler.get_type(resource.base_type_id)));
@@ -123,11 +129,6 @@ namespace D3D12Tests
 				}
 			}
 		}
-		if (error == "bindless")
-		{
-			return error;
-		}
-
 		std::vector<BindingLayoutHandle> layouts;
 		if (drawConstants > 0 && sets.empty())
 		{
@@ -146,6 +147,10 @@ namespace D3D12Tests
 				desc.Bindings.push_back(BindingLayoutItem::Make(ResourceType::DrawConstants, 0, drawConstants));
 			}
 			layouts.push_back(device->CreateBindingLayout(desc));
+		}
+		for (const auto& [set, table] : tables)
+		{
+			layouts.push_back(device->CreateBindlessLayout(table));
 		}
 		std::map<ShaderType, ShaderHandle> shaders;
 		for (const auto& [stage, dxil] : stages)
@@ -186,6 +191,7 @@ namespace D3D12Tests
 		struct Item
 		{
 			std::string Path, Name, Error, NotFor;   // NotFor: why it isn't made for DirectX 12, which is no error
+			bool TracesRays = false;
 			std::map<RHI::ShaderType, std::string> Stages;
 		};
 		std::vector<Item> items;
@@ -212,11 +218,8 @@ namespace D3D12Tests
 					ShaderSource::ReadTextFile(include, text);
 					all += text;
 				}
-				if (all.find("GL_EXT_ray_query") != std::string::npos)
-				{
-					item.NotFor = "ray tracing: D2.2";
-				}
-				else if (!RHIShader::GetDXIL(item.Path, item.Stages, item.Error) && !ShaderCompile::CompilesForVulkan(item.Path))
+				item.TracesRays = all.find("GL_EXT_ray_query") != std::string::npos;
+				if (!RHIShader::GetDXIL(item.Path, item.Stages, item.Error) && !ShaderCompile::CompilesForVulkan(item.Path))
 				{
 					item.NotFor = "OpenGL only";
 				}
@@ -237,11 +240,12 @@ namespace D3D12Tests
 		{
 			if (item.NotFor.empty() && item.Error.empty())
 			{
+				const bool isPossible = !item.TracesRays || device->QueryFeatureSupport(RHI::Feature::RayQuery);
 				const uint64_t errors = RHI::D3D12::GetErrorCount(device);
-				const std::string error = MakePipeline(device, item.Path, item.Name, item.Stages);
-				if (error == "bindless")
+				const std::string error = isPossible ? MakePipeline(device, item.Path, item.Name, item.Stages) : std::string();
+				if (!isPossible)
 				{
-					Log::GetLogger()->info("  its DXIL only: {0} (an array of textures without a size: D2.2)", item.Name);
+					Log::GetLogger()->info("  its DXIL only: {0} (this GPU doesn't trace rays)", item.Name);
 				}
 				else if (!error.empty() || RHI::D3D12::GetErrorCount(device) > errors)
 				{

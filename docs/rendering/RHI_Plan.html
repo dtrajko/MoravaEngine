@@ -184,7 +184,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
-  (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, built 2026-12-29 on branch <code>d3d12-d2.1-compare</code> (<a href="#d21-built">as built</a>). Then <a href="#phase-g2">G2</a>.
+  (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, built 2026-12-29 on branch
+  <code>d3d12-d2.2-raytracing</code> (<a href="#d22-built">as built</a>). Next D3, then <a href="#phase-g2">G2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -250,6 +251,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#d13-built">D1.3 the window, as built</a></li>
     <li class="sub2"><a href="#phase-d2">D2 everything Vulkan draws</a></li>
     <li class="sub2"><a href="#d21-built">D2.1 every scene compared, as built</a></li>
+    <li class="sub2"><a href="#d22-built">D2.2 ray tracing, as built</a></li>
     <li class="sub2"><a href="#phase-d3">D3 speed and games</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1722,7 +1724,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
   <div class="box" id="d-differences"><b>DirectX 12 and Vulkan: the differences <a class="permalink" href="#d-differences" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li>What was expected before the work, corrected and completed as the backend is built (last: D2.1).</li>
+      <li>What was expected before the work, corrected and completed as the backend is built (last: D2.2).</li>
       <li><b>Bindings</b>: Vulkan has one number for each binding of a set; DirectX 12 four kinds of registers (t read, u read-write, b constants, s samplers) in spaces. A set becomes a space, its number stays.</li>
       <li><b>Descriptors</b>: Vulkan allocates sets from pools; DirectX 12 has one large heap for resources and a small one for samplers (2,048), and a set is a range of each.</li>
       <li><b>Layouts</b>: a pipeline layout is a root signature of at most 64 values of 4 bytes. The 128 bytes of draw constants take 32, a table 1.</li>
@@ -1746,6 +1748,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>The window</b>: DXGI needs no semaphores, a present waits for the queue's work by itself. Whether it waits for VSync is said at each
         present; Vulkan makes the swapchain again for that. A new size needs every reference to the old back buffers gone first. There is no
         relaxed VSync (a late frame that may tear).</li>
+      <li><b>Acceleration structures</b>: Vulkan has an object for each. In DirectX 12 a structure is only bytes at an address in a buffer, and a shader
+        gets the address. Such a buffer stays in one state for ever; what waits for a build is a barrier between two writes. The size a structure can be
+        compacted to is written into a buffer by the GPU, where Vulkan has a query.</li>
+      <li><b>No pointers in shaders</b>: GLSL for Vulkan follows a buffer's 64-bit address, HLSL can't. So a mesh's "address" for the shaders is there the
+        number of the buffer's descriptor and a place in bytes, and the ray shaders see the whole heap as one table of buffers (register space 5).</li>
+      <li><b>A table without an end</b> (bindless) is a range of the same heap as everything else. Its size isn't in the pipeline, only in the RHI's layout.</li>
       <li><b>Missing</b>: blits (each mip level is drawn from the one before it) and lines wider than a pixel.</li>
     </ul>
   </div>
@@ -1840,6 +1848,31 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         Very likely the terrain's border noise, a sine times a large number, which each shader compiler rounds its own way. Another noise would move the borders in every scene.</li>
       <li><b>Only in the first comparison</b>: Vehicle's hills and the pool's water. Compared again with more time before the picture, they are the same.</li>
       <li><b>Not checked yet</b>: AMD's and Intel's GPUs; ray tracing (D2.2).</li>
+    </ul>
+  </div>
+
+  <div class="box" id="d22-built"><b>As built: D2.2 ray tracing (branch d3d12-d2.2-raytracing, 2026-12-29) <a class="permalink" href="#d22-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>What draws with it</b>: reflections, ambient occlusion, light probes, the path tracer and the ray-traced debug views, on a GPU with DXR 1.1
+        (tier 1.1: ray queries in any shader). A GPU without it, or <code>--no-ray-tracing</code>, gets the replacements as on Vulkan.</li>
+      <li><b>In the backend</b> (<code>D3D12AccelStruct</code>): structures share buffers of 8 MB, a big one has its own; built, refitted (characters) and
+        compacted as on Vulkan. BaseNight's 719 meshes: 57.7 MB built, 21.3 MB after compaction (Vulkan: 57.6 and 21.2).</li>
+      <li><b>In the shaders</b>: one file knows the difference, <code>Include/RayTracing.glslh</code> (<code>ReadRayTracingVertex</code>,
+        <code>ReadRayTracingIndex</code>). The renderer changed in two lines: <code>Buffer::GetShaderAddress</code> instead of the GPU's address.</li>
+      <li><b>Checked without a window</b>: all 109 shaders for Vulkan make pipelines on DirectX 12, the 5 with ray queries too. <code>--d3d12-resources</code> has 9 new checks:
+        rays against two quads (texture, material, normal, a miss), a structure compacted, one refitted. On the graphics card, with GPU validation, and on the software
+        renderer, which traces rays too: so GitHub checks it.</li>
+      <li><b>Found there</b>: the software renderer (Windows 10.0.26100) crashes when an index that differs between pixels reaches an empty descriptor of a table,
+        even in a branch the pixel doesn't take. The empty elements show a black pixel now.</li>
+      <li><b>Compared with Vulkan, both with ray tracing</b> (<code>Compare-APIs.ps1 -RayTracing</code>): all 31 scenes, and the ray-traced views (normals, albedo, instances, probes,
+        ambient occlusion, reflections, the path tracer, glass shadows, characters). They differ about as much as two Vulkan runs do: BaseNight 0.07 of 255 (two Vulkan runs: 0.03), Racing's Circuit
+        0.42 (0.37), Old_Stove_Corner 3.65 (3.62), reflections in Chrome_and_Checkers 2.69 (2.69). Only Racing's other two scenes differ more, 0.17 and 0.12 (0.01): the menu
+        as much without ray tracing, so it is the terrain's border noise of D2.1.</li>
+      <li><b>Lost devices in one test</b>: with two comparisons at once, six editors with ray tracing, the driver reset itself and four runs of Vulkan lost their device,
+        three of them before their scene was open. With three editors it didn't happen again, in the same scenes. Very likely the load; not proven.</li>
+      <li><b>BaseNight in Play on Ultra</b> with the debug layer: 0 messages. Without it (the editor, a window of 1280 &times; 720, RTX 3070 Ti, one run each): 120 fps, Vulkan 126. Drawing
+        costs the CPU 4.4 ms (4.1), the GPU's frame takes 3.3 ms (3.0), ray-traced ambient occlusion and reflections together 0.22 ms (0.16). Why is D3.1's.</li>
+      <li><b>Not checked yet</b>: AMD's and Intel's GPUs.</li>
     </ul>
   </div>
 
