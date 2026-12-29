@@ -348,7 +348,8 @@ config.height = m_Desc.BackBufferHeight;
 ...
 m_Surface.Configure(&amp;config);</pre>
 <p>In each frame it asks for "the current texture", draws into it and presents it. How many images there are, which one it got, which signals are needed: the library does it, and the program never learns of it.</p>
-<p>Both backends stand behind the same small interface of the RHI: <code>BeginFrame</code>, <code>GetBackBuffer</code>, <code>Present</code>, <code>ResizeSwapchain</code> and <code>SetVSync</code>. The renderer doesn't know which of the two it has.</p>
+<p>DirectX 12 is closer to Vulkan. The program names the number of images, in our backend three with VSync and six without it (see <a href="#wrong">What can go wrong</a>), asks which one is next (<code>GetCurrentBackBufferIndex</code>) and presents it. But no semaphores are needed: the swapchain is made for a queue, and the queue keeps the order.</p>
+<p>All three backends stand behind the same small interface of the RHI: <code>BeginFrame</code>, <code>GetBackBuffer</code>, <code>Present</code>, <code>ResizeSwapchain</code> and <code>SetVSync</code>. The renderer doesn't know which of them it has.</p>
 </section>
 
 <section>
@@ -430,8 +431,7 @@ a stutter. That is why nobody waits until the last moment: a little reserve is a
   <tr><th>Metal</th><td>2 or 3 <i>drawables</i></td><td><code>nextDrawable()</code></td><td>the layer gets a new drawable size</td></tr>
   <tr><th>WebGPU</th><td>the library decides</td><td><code>getCurrentTexture()</code></td><td>configure the surface again; in a browser the canvas's size decides</td></tr>
 </table></div>
-<p class="meta">This engine uses Vulkan's row and WebGPU's in a program. The rows for DirectX 12 and Metal come from their documentation and
-are not tested here.</p>
+<p class="meta">This engine uses Vulkan's row, DirectX 12's and WebGPU's in a program. Metal's comes from its documentation and is not tested here.</p>
 <p>OpenGL has no swapchain that the program can see. <code>glfwSwapBuffers</code> says "done", and everything else is the driver's business: how many images there are, and where it waits.</p>
 <p>There are also screens that don't have a fixed pace. With <b>variable refresh rate</b> the screen waits for the picture, within limits, and starts again when it is there. A frame that is 0.3 ms late is then shown 0.3 ms late, not 16.7.</p>
 </section>
@@ -447,6 +447,20 @@ that moment leaves the frame with an image that no longer exists. So <code>OnRes
 a page of its own about it. The solution is one signal per image, as above.</p></div>
 <div class="box warn"><b>"Image 3 comes after image 2"</b>
 <p>With VSync the images usually come in the order 1, 2, 3. So it is tempting to count along instead of using the answer of acquire. In Mailbox mode, or after a new swapchain, the order is another one, and the program draws into an image that is on the screen. Always use the number you were given.</p></div>
+<div class="box warn"><b>A fast GPU without a free image</b>
+<p>A restaurant has three plates. One is on the guest's table, one stands ready at the counter, and the cook fills the third. With VSync that is enough, because the cook
+is told to work at the guest's pace. In Mailbox mode the cook works as fast as possible, and each new dish replaces the one at the counter. But the replaced plates come back
+only with the waiter's next round. A fast cook then stands there with a full pan and no plate.</p>
+<p>That happened in our DirectX 12 backend. Racing's circuit, on a screen with 180 Hz, needed 2.4 ms of GPU time per frame, enough for 400 frames per second. With three images it ran at 270, exactly one and a half times
+the screen's rate: a sign that the screen set the pace. More images, measured in the first seconds of the race:</p>
+<div class="table"><table>
+  <tr><th>Images</th><th>Frames per second</th></tr>
+  <tr><td>4</td><td>366</td></tr>
+  <tr><td>5</td><td>384</td></tr>
+  <tr><td>6</td><td>392</td></tr>
+  <tr><td>8</td><td>396</td></tr>
+</table></div>
+<p>So the backend takes six without VSync. At 2560 × 1440 each costs 14 MB. With VSync it stays at three: there, more images would only make the line longer, and the answer to a key later.</p></div>
 <div class="box warn"><b>What belongs to an image, and what to a slot?</b>
 <p>If a program keeps its camera buffers "per image" because there happen to be three, it wastes memory, and it may still overwrite something that is in use. The rule: what the CPU writes for a frame belongs to the slot. Only what the screen touches belongs to the image.</p></div>
 </section>

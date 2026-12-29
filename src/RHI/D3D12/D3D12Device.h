@@ -144,7 +144,17 @@ namespace RHI::D3D12
 		bool CreateNative(IDXGIAdapter1* adapter, bool validation);
 		void FillFormatSupport();
 		void Retire();
+		// (With m_SubmitMutex) A list's writes into memory the GPU reads, before it is submitted; what can wait is left in m_PendingWrites
+		void MakeWrites(D3D12CommandList& list);
+		// Waits for the submission, then makes the pending writes into buffers the GPU no longer reads
+		void MakePendingWrites(uint64_t submission);
 
+		struct PendingWrite
+		{
+			BufferHandle Buffer;
+			uint64_t Offset = 0;
+			std::vector<uint8_t> Bytes;
+		};
 		struct Submission
 		{
 			uint64_t Number = 0;
@@ -178,6 +188,7 @@ namespace RHI::D3D12
 		std::recursive_mutex m_SubmitMutex;
 		uint64_t m_LastSubmission = 0;
 		std::deque<Submission> m_Submissions;       // the GPU may still run
+		std::vector<PendingWrite> m_PendingWrites;  // the GPU still reads their buffers, no list submitted since does
 		std::mutex m_PoolMutex;
 		std::vector<RecordingPtr> m_FreeRecordings;
 		std::vector<UploadChunkPtr> m_FreeChunks;

@@ -2,6 +2,7 @@
 
 #include "RHI/D3D12/D3D12BuiltinShaders.h"
 
+#include "Core/CpuStats.h"
 #include "Core/Log.h"
 
 #include <algorithm>
@@ -66,7 +67,7 @@ namespace RHI::D3D12
 		return SUCCEEDED(device->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &data, sizeof(data))) && data.HighestShaderModel >= model;
 	}
 
-	static GpuDescription Describe(IDXGIAdapter1* adapter)
+	static GpuDescription Describe(IDXGIAdapter1* adapter, ComPtr<ID3D12Device>& device)
 	{
 		DXGI_ADAPTER_DESC1 desc = {};
 		adapter->GetDesc1(&desc);
@@ -75,7 +76,6 @@ namespace RHI::D3D12
 		gpu.API = "DirectX 12";
 		gpu.Memory = desc.DedicatedVideoMemory;
 		gpu.Kind = desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE ? GpuKind::Software : GpuKind::Discrete;
-		ComPtr<ID3D12Device> device;
 		if (FAILED(D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device))))
 		{
 			gpu.Missing.push_back("DirectX 12");
@@ -107,28 +107,50 @@ namespace RHI::D3D12
 		return gpu;
 	}
 
-	static std::vector<ComPtr<IDXGIAdapter1>> FindAdapters(std::vector<GpuDescription>& gpus)
+	// The GPUs found, and a device of each. An application looks for one before it opens its window and makes its device after that;
+	// DirectX 12 has one device per GPU, and gives it out again as long as somebody has it: kept from the first look to the device's
+	// making, the driver starts once instead of three times (0.15 s each)
+	struct FoundGpus
 	{
-		std::vector<ComPtr<IDXGIAdapter1>> adapters;
+		std::vector<ComPtr<IDXGIAdapter1>> Adapters;
+		std::vector<ComPtr<ID3D12Device>> Devices;
+		std::vector<GpuDescription> Descriptions;
+	};
+
+	static FoundGpus LookForGpus()
+	{
+		FoundGpus found;
 		ComPtr<IDXGIFactory4> factory;
 		if (FAILED(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory))))
 		{
-			return adapters;
+			return found;
 		}
 		ComPtr<IDXGIAdapter1> adapter;
 		for (UINT i = 0; factory->EnumAdapters1(i, adapter.ReleaseAndGetAddressOf()) == S_OK; i++)
 		{
-			adapters.push_back(adapter);
-			gpus.push_back(Describe(adapter.Get()));
+			ComPtr<ID3D12Device> device;
+			found.Descriptions.push_back(Describe(adapter.Get(), device));
+			found.Adapters.push_back(adapter);
+			found.Devices.push_back(device);
 		}
-		return adapters;
+		return found;
+	}
+
+	static std::unique_ptr<FoundGpus>& GetKeptGpus()
+	{
+		// (Never destroyed at the process's end: DirectX 12's libraries may be gone by then)
+		static std::unique_ptr<FoundGpus>* s_Kept = new std::unique_ptr<FoundGpus>();
+		return *s_Kept;
 	}
 
 	std::vector<GpuDescription> ListGpus()
 	{
-		std::vector<GpuDescription> gpus;
-		FindAdapters(gpus);
-		return gpus;
+		if (s_Device)
+		{
+			return LookForGpus().Descriptions; // (its device is made already: nothing to keep them for)
+		}
+		GetKeptGpus() = std::make_unique<FoundGpus>(LookForGpus());
+		return GetKeptGpus()->Descriptions;
 	}
 
 	// ---- The device
@@ -151,6 +173,7 @@ namespace RHI::D3D12
 		if (desc.EnableValidation)
 		{
 			// (Before any device is made: turned on later, it would remove those there are)
+			GetKeptGpus() = nullptr;
 			ComPtr<ID3D12Debug> debug;
 			if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debug))))
 			{
@@ -170,8 +193,9 @@ namespace RHI::D3D12
 				Log::GetLogger()->warn("RHI DirectX 12: no debug layer (Windows' optional feature \"Graphics Tools\"): nothing is checked");
 			}
 		}
-		std::vector<GpuDescription> gpus;
-		const std::vector<ComPtr<IDXGIAdapter1>> adapters = FindAdapters(gpus);
+		const std::unique_ptr<FoundGpus> found = GetKeptGpus() ? std::move(GetKeptGpus()) : std::make_unique<FoundGpus>(LookForGpus());
+		const std::vector<GpuDescription>& gpus = found->Descriptions;
+		const std::vector<ComPtr<IDXGIAdapter1>>& adapters = found->Adapters;
 		const GpuChoice choice = ChooseGpu(gpus, GetAskedGpu());
 		SetGpus(gpus, choice);
 		if (choice.Index < 0)
@@ -290,6 +314,7 @@ namespace RHI::D3D12
 		{
 			WaitForIdle();
 		}
+		m_PendingWrites.clear();
 		m_Swapchain = nullptr;
 		m_Timers.Destroy();
 		m_Statistics.Destroy();
@@ -453,6 +478,7 @@ namespace RHI::D3D12
 	RecordingPtr D3D12Device::AcquireRecording()
 	{
 		RecordingPtr recording;
+		auto takeFree = [&]()
 		{
 			std::lock_guard<std::mutex> lock(m_PoolMutex);
 			if (!m_FreeRecordings.empty())
@@ -460,6 +486,12 @@ namespace RHI::D3D12
 				recording = std::move(m_FreeRecordings.back());
 				m_FreeRecordings.pop_back();
 			}
+			return recording != nullptr;
+		};
+		if (!takeFree())
+		{
+			Retire(); // (loading makes hundreds between two frames: the GPU is done with most of them by now)
+			takeFree();
 		}
 		if (recording)
 		{
@@ -519,25 +551,93 @@ namespace RHI::D3D12
 		return chunk;
 	}
 
+	// Bytes for memory the GPU reads (CpuAccess::Write) go there after the last submission that reads it. Only a list that reads
+	// such a buffer waits for that: a list of writes alone, in the middle of a frame, leaves them for it, and the CPU goes on while
+	// the GPU draws the last frame
+	void D3D12Device::MakeWrites(D3D12CommandList& list)
+	{
+		if (m_PendingWrites.empty() && list.m_Writes.empty())
+		{
+			return;
+		}
+		uint64_t last = 0;
+		if (list.m_Recording)
+		{
+			auto require = [&](const D3D12Buffer* buffer)
+			{
+				if (buffer->LastUse > last && list.m_WrittenBuffers.count(const_cast<D3D12Buffer*>(buffer)) > 0)
+				{
+					last = buffer->LastUse;
+				}
+			};
+			for (const PendingWrite& write : m_PendingWrites)
+			{
+				require(static_cast<const D3D12Buffer*>(write.Buffer.Get()));
+			}
+			for (const D3D12CommandList::MappedWrite& write : list.m_Writes)
+			{
+				require(write.Buffer);
+			}
+		}
+		MakePendingWrites(last);
+		const uint64_t completed = GetCompletedSubmission();
+		for (const D3D12CommandList::MappedWrite& write : list.m_Writes)
+		{
+			const uint8_t* bytes = list.m_WrittenBytes.data() + write.Start;
+			// (Not before an earlier one of the same buffer: the GPU may have finished with it since MakePendingWrites looked)
+			const bool isBehind = std::any_of(m_PendingWrites.begin(), m_PendingWrites.end(), [&](const PendingWrite& pending) { return pending.Buffer.Get() == write.Buffer; });
+			if (write.Buffer->LastUse <= completed && !isBehind)
+			{
+				std::memcpy(write.Buffer->GetMapped() + write.Offset, bytes, write.Size);
+			}
+			else
+			{
+				m_PendingWrites.push_back({ BufferHandle(write.Buffer), write.Offset, std::vector<uint8_t>(bytes, bytes + write.Size) });
+			}
+		}
+		list.m_Writes.clear();
+		list.m_WrittenBytes.clear();
+	}
+
+	void D3D12Device::MakePendingWrites(uint64_t submission)
+	{
+		if (GetCompletedSubmission() < submission)
+		{
+			const auto start = std::chrono::steady_clock::now();
+			WaitForSubmission(submission);
+			CpuStats::Add(CpuStats::StageGpuWait, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(), CpuStats::ParentDraw);
+		}
+		const uint64_t completed = GetCompletedSubmission();
+		const auto isMade = [completed](const PendingWrite& write)
+		{
+			const D3D12Buffer* buffer = static_cast<const D3D12Buffer*>(write.Buffer.Get());
+			if (buffer->LastUse > completed)
+			{
+				return false;
+			}
+			std::memcpy(buffer->GetMapped() + write.Offset, write.Bytes.data(), write.Bytes.size());
+			return true;
+		};
+		// (In the order they came: a loop, as std::remove_if doesn't promise one)
+		size_t left = 0;
+		for (size_t i = 0; i < m_PendingWrites.size(); i++)
+		{
+			if (!isMade(m_PendingWrites[i]))
+			{
+				if (left != i)
+				{
+					m_PendingWrites[left] = std::move(m_PendingWrites[i]);
+				}
+				left++;
+			}
+		}
+		m_PendingWrites.resize(left);
+	}
+
 	uint64_t D3D12Device::Execute(D3D12CommandList& list)
 	{
 		std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
-		if (!list.m_Writes.empty())
-		{
-			// Into memory the GPU reads: after the last submission that does
-			uint64_t last = 0;
-			for (const D3D12CommandList::MappedWrite& write : list.m_Writes)
-			{
-				last = std::max(last, write.Buffer->LastUse);
-			}
-			WaitForSubmission(last);
-			for (const D3D12CommandList::MappedWrite& write : list.m_Writes)
-			{
-				std::memcpy(write.Buffer->GetMapped() + write.Offset, list.m_WrittenBytes.data() + write.Start, write.Size);
-			}
-			list.m_Writes.clear();
-			list.m_WrittenBytes.clear();
-		}
+		MakeWrites(list);
 		if (list.m_Recording)
 		{
 			// The barriers from the state each texture is in to the one the list first needs it in
@@ -738,6 +838,10 @@ namespace RHI::D3D12
 			last = m_LastSubmission;
 		}
 		WaitForSubmission(last);
+		{
+			std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
+			MakePendingWrites(0);
+		}
 		Retire();
 		PollMessages();
 	}
@@ -808,6 +912,15 @@ namespace RHI::D3D12
 		{
 			Log::GetLogger()->error("RHI DirectX 12: MapBuffer of a buffer the CPU has no access to ('{0}')", buffer ? buffer->GetDesc().DebugName : "");
 			return nullptr;
+		}
+		if (cpuAccess == CpuAccess::Write)
+		{
+			// (The caller's bytes come after the ones written before)
+			std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
+			if (std::any_of(m_PendingWrites.begin(), m_PendingWrites.end(), [&](const PendingWrite& write) { return write.Buffer.Get() == buffer; }))
+			{
+				MakePendingWrites(static_cast<D3D12Buffer*>(buffer)->LastUse);
+			}
 		}
 		return mapped;
 	}

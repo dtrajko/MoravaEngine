@@ -237,7 +237,7 @@ vec3 position = point.PositionConnected.xyz + point.SideAlong.xyz * corner.y;</p
   <tr><th>Metal</th><td>A fragment function may take the color that is already at its own pixel as an input (<code>[[color(0)]]</code>). For another pixel, as glass needs it, a copy is still necessary.</td></tr>
   <tr><th>WebGPU</th><td>Checked for every pass: using a texture as target and as input is an error. Depth: <code>depthReadOnly</code>.</td></tr>
 </table></div>
-<p class="meta">Vulkan and WebGPU are used by this engine's renderer. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p class="meta">Vulkan, WebGPU and DirectX 12 are used by this engine's renderer. Metal's row comes from its documentation and is not tested here.</p>
 <p>The blend recipes are the same in all four; only the names of the factors differ a little.</p>
 </section>
 

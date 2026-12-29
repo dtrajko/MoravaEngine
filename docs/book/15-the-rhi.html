@@ -10,7 +10,7 @@
 <main>
 <div class="kicker">Part II · Chapter 15</div>
 <h1>The RHI: one interface over many APIs</h1>
-<p class="lede">How one renderer runs on Vulkan and on WebGPU, and what to do where the two don't agree.</p>
+<p class="lede">How one renderer runs on Vulkan, DirectX 12 and WebGPU, and what to do where they don't agree.</p>
 <p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
   (December 25, 2026).</p>
 
@@ -34,27 +34,32 @@ The idea is simple. The work is in one question: the APIs differ, so what should
 <h2 id="idea">The idea</h2>
 <figure>
 <div class="scroll">
-<svg viewBox="0 0 760 330" role="img" aria-label="The renderer calls the RHI. Behind it are the Vulkan backend, which calls the Vulkan driver, and the WebGPU backend, which calls Dawn; Dawn runs on Vulkan or on Direct3D 12">
-  <rect class="node" x="150" y="10" width="460" height="50" rx="6"/>
+<svg viewBox="0 0 760 330" role="img" aria-label="The renderer calls the RHI. Behind it are three backends: Vulkan, which calls the Vulkan driver, DirectX 12, which calls the DirectX 12 driver, and WebGPU, which calls the library Dawn; Dawn runs on Vulkan or on DirectX 12">
+  <rect class="node" x="20" y="10" width="720" height="50" rx="6"/>
   <text class="title" x="380" y="32" text-anchor="middle">The renderer</text>
   <text class="small" x="380" y="50" text-anchor="middle">shadows, materials, water, particles, antialiasing: written once</text>
-  <rect class="node" x="150" y="90" width="460" height="50" rx="6"/>
+  <rect class="node" x="20" y="90" width="720" height="50" rx="6"/>
   <text class="title" x="380" y="112" text-anchor="middle">The RHI</text>
   <text class="small" x="380" y="130" text-anchor="middle">Device, CommandList, Buffer, Texture, BindingSet, Pipeline: only an interface</text>
-  <rect class="node" x="60" y="180" width="270" height="50" rx="6"/>
-  <text class="title" x="195" y="202" text-anchor="middle">Vulkan backend</text>
-  <text class="small" x="195" y="220" text-anchor="middle">src/RHI/Vulkan</text>
-  <rect class="node" x="430" y="180" width="270" height="50" rx="6"/>
-  <text class="title" x="565" y="202" text-anchor="middle">WebGPU backend</text>
-  <text class="small" x="565" y="220" text-anchor="middle">src/RHI/WebGPU, calls the library Dawn</text>
-  <rect class="gpu" x="60" y="270" width="270" height="44" rx="6"/>
-  <text class="title" x="195" y="297" text-anchor="middle">Vulkan driver</text>
-  <rect class="gpu" x="430" y="270" width="125" height="44" rx="6"/>
-  <text class="title" x="492" y="297" text-anchor="middle">Vulkan driver</text>
-  <rect class="gpu" x="575" y="270" width="125" height="44" rx="6"/>
-  <text class="title" x="637" y="297" text-anchor="middle">D3D12 driver</text>
-  <path class="arrow" d="M380 60 V82 M195 140 V172 M565 140 V172 M195 230 V262 M492 230 V262 M637 230 V262"/>
-  <path class="head" d="M380 90 l-5 -9 h10z M195 180 l-5 -9 h10z M565 180 l-5 -9 h10z M195 270 l-5 -9 h10z M492 270 l-5 -9 h10z M637 270 l-5 -9 h10z"/>
+  <rect class="node" x="20" y="180" width="210" height="50" rx="6"/>
+  <text class="title" x="125" y="202" text-anchor="middle">Vulkan backend</text>
+  <text class="small" x="125" y="220" text-anchor="middle">src/RHI/Vulkan</text>
+  <rect class="node" x="250" y="180" width="210" height="50" rx="6"/>
+  <text class="title" x="355" y="202" text-anchor="middle">DirectX 12 backend</text>
+  <text class="small" x="355" y="220" text-anchor="middle">src/RHI/D3D12</text>
+  <rect class="node" x="480" y="180" width="260" height="50" rx="6"/>
+  <text class="title" x="610" y="202" text-anchor="middle">WebGPU backend</text>
+  <text class="small" x="610" y="220" text-anchor="middle">src/RHI/WebGPU, calls the library Dawn</text>
+  <rect class="gpu" x="20" y="270" width="210" height="44" rx="6"/>
+  <text class="title" x="125" y="297" text-anchor="middle">Vulkan driver</text>
+  <rect class="gpu" x="250" y="270" width="210" height="44" rx="6"/>
+  <text class="title" x="355" y="297" text-anchor="middle">DirectX 12 driver</text>
+  <rect class="gpu" x="480" y="270" width="115" height="44" rx="6"/>
+  <text x="537" y="297" text-anchor="middle">Vulkan driver</text>
+  <rect class="gpu" x="605" y="270" width="135" height="44" rx="6"/>
+  <text x="672" y="297" text-anchor="middle">DirectX 12 driver</text>
+  <path class="arrow" d="M380 60 V82 M125 140 V172 M355 140 V172 M610 140 V172 M125 230 V262 M355 230 V262 M537 230 V262 M672 230 V262"/>
+  <path class="head" d="M380 90 l-5 -9 h10z M125 180 l-5 -9 h10z M355 180 l-5 -9 h10z M610 180 l-5 -9 h10z M125 270 l-5 -9 h10z M355 270 l-5 -9 h10z M537 270 l-5 -9 h10z M672 270 l-5 -9 h10z"/>
 </svg>
 </div>
 <figcaption>The renderer knows only the RHI. One backend is chosen when the program starts.</figcaption>
@@ -81,8 +86,8 @@ these parts is thin: most of its functions need only a few lines in each backend
 <h2 id="engine">In our engine</h2>
 
 <h3 id="size">The parts</h3>
-<p>The interface is seven header files with about 1,500 lines, a good part of them comments. The Vulkan backend has about 6,400
-lines, the WebGPU backend about 3,400. WebGPU's is smaller because that API manages memory and barriers itself and has no ray tracing.</p>
+<p>The interface is seven header files with about 1,500 lines, a good part of them comments. The Vulkan backend has about 6,600
+lines, the DirectX 12 backend about 5,800, the WebGPU backend about 3,600. WebGPU's is smaller because that API manages memory and barriers itself and has no ray tracing.</p>
 <p>In C++ the interface is made of abstract classes: their functions are <code>virtual</code>, and each backend overrides them. The
 choice is made in one place, with the option <code>--rhi vulkan</code>, <code>--rhi webgpu</code> or <code>--rhi d3d12</code>:</p>
 <pre data-source="src/RHI/RHI.cpp">switch (desc.GraphicsAPI)
@@ -101,7 +106,7 @@ case GraphicsAPI::WEBGPU:
 holds pointers to <code>RHI::Texture</code> or <code>RHI::CommandList</code> and doesn't see which class is behind them.</p>
 
 <h3 id="pass">A pass, written once</h3>
-<p>This function draws one antialiasing step: it reads some textures and fills another one. It is the same code on both APIs:</p>
+<p>This function draws one antialiasing step: it reads some textures and fills another one. It is the same code on every API:</p>
 <pre data-source="src/Renderer/Antialiasing.cpp">commandList-&gt;SetResourceStatesForBindingSet(set);
 PassHelpers::BeginRenderPass(commandList, texture, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Antialiasing");
 Profiler::CountRenderPass(desc.Width, desc.Height);
@@ -145,21 +150,22 @@ m_ConstantsChanged = true;</pre>
 	memcpy(m_ConstantsPlace.Data, m_Constants, MaxDrawConstantsSize);
 	m_ConstantsChanged = false;
 }</pre>
-<p>The renderer calls <code>SetDrawConstants</code> in both cases and doesn't know the difference.</p>
+<p>DirectX 12 is like Vulkan here. It calls them <i>root constants</i>. The renderer calls <code>SetDrawConstants</code> in all cases and doesn't know the difference.</p>
 <p><b>Smaller copies of a texture</b> (mip levels, chapter 7) are a second example. Vulkan has a command that copies an image and
 scales it on the way. The Vulkan backend calls it once per level:</p>
 <pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdBlitImage(GetCommandBuffer(), image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &amp;blit,
 	VK_FILTER_LINEAR);</pre>
-<p>WebGPU has no such command. Its backend brings a small shader of its own and draws each level from the one before:</p>
+<p>WebGPU and DirectX 12 have no such command. Their backends bring a small shader of their own and draw each level from the one before. In the WebGPU backend:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUCommandList.cpp">wgpu::RenderPassEncoder pass = m_Encoder.BeginRenderPass(&amp;passDesc);
 pass.SetPipeline(pipeline);
 pass.SetBindGroup(0, m_Device.Get().CreateBindGroup(&amp;groupDesc));
 pass.Draw(3);
 pass.End();</pre>
-<p><b>Up and down</b> is the third. After the vertex shader, y = 1 is the bottom of the picture in Vulkan and the top in WebGPU. Vulkan
+<p><b>Up and down</b> is the third. After the vertex shader, y = 1 is the bottom of the picture in Vulkan and the top in WebGPU and DirectX 12. Vulkan
 can also turn the picture over with a viewport of negative height, which some of our passes use; WebGPU can't. So in the
 WebGPU version of each vertex shader, y is multiplied by a constant that is set when the pipeline is made: 1 or
-&minus;1. When a pass first draws with a flipped viewport, the backend makes a second pipeline with the other sign.</p>
+&minus;1. When a pass first draws with a flipped viewport, the backend makes a second pipeline with the other sign. The DirectX 12 backend multiplies y in the same way, but the sign
+is a root constant: it can change from draw to draw, and one pipeline is enough.</p>
 
 <h3 id="ask">Second answer: ask</h3>
 <p>Some things can't be made up for. WebGPU has no ray tracing, and an old GPU doesn't have it on Vulkan either. For these the
@@ -186,17 +192,17 @@ existed for older GPUs before WebGPU came, and WebGPU simply takes it.</p>
 <ul>
   <li>Draws happen only between <code>BeginRenderPass</code> and <code>EndRenderPass</code>, and copies only outside, as in WebGPU.</li>
   <li>A binding set never changes after it is made. Who needs another texture makes a new set.</li>
-  <li>The renderer says which state a texture is needed in (chapter 12). Vulkan needs this for its barriers. WebGPU
+  <li>The renderer says which state a texture is needed in (chapter 12). Vulkan and DirectX 12 need this for their barriers. WebGPU
     works it out alone, so its backend only takes a note, and has nothing to do at the end:</li>
 </ul>
 <pre data-source="src/RHI/WebGPU/WebGPUCommandList.h">void SetTextureState(Texture* texture, TextureSubresourceRange, ResourceStates stateBits) override { m_States[texture] = stateBits; }
 ...
 void CommitBarriers() override {}</pre>
-<p>The strictest can be a different API each time. For bindings it is WebGPU, for barriers it is Vulkan.</p>
+<p>The strictest can be a different API each time. For bindings it is WebGPU, for barriers it is Vulkan or DirectX 12.</p>
 
 <h3 id="shaders">And the shaders?</h3>
-<p>An interface in C++ doesn't help with shaders: Vulkan wants the binary format SPIR-V, WebGPU the text language WGSL. Our
-shaders are written once, in GLSL. A compiler makes SPIR-V of them, and for WebGPU a second tool, Tint, turns SPIR-V into WGSL.
+<p>An interface in C++ doesn't help with shaders: Vulkan wants the binary format SPIR-V, WebGPU the text language WGSL, and DirectX 12 the binary format DXIL. Our
+shaders are written once, in GLSL. A compiler makes SPIR-V of them. For WebGPU a second tool, Tint, turns SPIR-V into WGSL. For DirectX 12 there are two more steps: SPIRV-Cross turns SPIR-V into HLSL, and Microsoft's compiler DXC turns that into DXIL.
 Small differences are hidden in macros such as <code>DRAW_CONSTANTS</code>. The RHI itself never compiles anything; it is given
 the finished shader for its API.</p>
 
@@ -205,12 +211,13 @@ the finished shader for its API.</p>
 <ul>
   <li>A <b>self-test</b> of the interface runs at every start of the renderer. It computes, copies and draws small things, reads the
     results back (chapter 14) and compares them. It is written once and tests every backend.</li>
-  <li><b>Pictures are compared.</b> A script runs the same scene on both APIs and measures the mean difference of all pixels, on a scale of
-    0 to 255. In all 28 scenes, those where nothing moves differ by 0.00 to 0.5. Moving water differed by 7.1, but two runs on
-    Vulkan alone differed by 6.7, so nearly all of that is only a wave at another moment.</li>
-  <li>The <b>validation layers</b> of both APIs must stay silent.</li>
+  <li><b>Pictures are compared.</b> A script runs the same scene on two APIs and measures the mean difference of all pixels, on a scale of
+    0 to 255. WebGPU was compared with Vulkan first. In all 28 scenes, those where nothing moves differ by 0.00 to 0.5. Moving water differed by 7.1, but two runs on
+    Vulkan alone differed by 6.7, so nearly all of that is only a wave at another moment. DirectX 12 went through the same test with 31 scenes, with and without ray tracing.
+    It differs from Vulkan about as much as two runs on Vulkan differ from each other.</li>
+  <li>The <b>validation layers</b> of all APIs must stay silent.</li>
 </ul>
-<p class="meta">Measured in December 2026 (Direct3D 12 through WebGPU against Vulkan without ray tracing); from the engine's RHI plan.</p>
+<p class="meta">Measured in December 2026 (WebGPU without ray tracing, on Direct3D 12); from the engine's RHI plan.</p>
 </section>
 
 <section>
@@ -231,8 +238,8 @@ the finished shader for its API.</p>
 data for a draw directly, with <code>setVertexBytes</code>. And it can track the use of a resource itself, if the resource was made with
 that option. None of this is tested here; on macOS the engine's Vulkan backend runs on MoltenVK, which translates Vulkan to Metal.</p>
 <p><b>WebGPU is itself an RHI.</b> Dawn, the library our WebGPU backend calls, has backends of its own for Vulkan, Direct3D 12, Metal
-and OpenGL. Through it the engine runs on Direct3D 12 without a line of Direct3D in the engine:
-<code>--rhi webgpu --webgpu-api d3d12</code>.</p>
+and OpenGL. Through it the engine ran on Direct3D 12 before it had a line of Direct3D itself:
+<code>--rhi webgpu --webgpu-api d3d12</code>. Today there are two ways to that driver, this one and our own backend, <code>--rhi d3d12</code>.</p>
 <p>So why not use only WebGPU? Because it can't offer everything the GPU has, ray tracing for example, and because the second layer
 costs time. In the editor, the base of our shooter Outpost ran at 133 frames per second on Vulkan and 93 on WebGPU. The racing circuit ran
 at 450 and 305. In milliseconds that is 7.5 against 10.8, and 2.2 against 3.3. The plan notes that this time is lost on the CPU, not on the GPU.</p>
@@ -279,8 +286,9 @@ WebGPU came. The feature questions exist to prevent this.</p></div>
   <li>Three draws in a row: the renderer sets draw constants before the first and before the third. How many bytes does the WebGPU
     backend take from its uniform buffer? Read the excerpt with <code>m_ConstantsChanged</code> again. (Each place starts at a multiple of
     256 bytes.)</li>
-  <li>Outpost's base ran at 133 and 93 frames per second. How many milliseconds per frame does WebGPU cost more? What would the frame rate
-    be on WebGPU if a frame took 20 ms on Vulkan and the extra time stayed the same?</li>
+  <li>Outpost's base ran at 133 frames per second on Vulkan, and the same scene at 93 on WebGPU. (a) How many milliseconds does one frame take on
+    each of them? (A second has 1000 ms.) How many more does WebGPU need? (b) Now take a heavier scene. On Vulkan, one frame of it takes 20 ms,
+    which is 50 frames per second. WebGPU again needs the extra time from (a). How many frames per second does WebGPU reach?</li>
 </ol>
 <details><summary>Answers</summary>
 <ol>
@@ -290,8 +298,8 @@ WebGPU came. The feature questions exist to prevent this.</p></div>
     <code>Limits::ConstantBufferOffsetAlignment</code>.</li>
   <li>Two places. The second draw uses the first one's constants again. The first place starts at byte 0, the second at byte 256 and ends
     at 256 + 128 = 384.</li>
-  <li>1000 / 93 &minus; 1000 / 133 = 10.75 &minus; 7.52 = 3.2 ms. With 20 ms on Vulkan it would be 23.2 ms: 43 instead of 50 frames per second. The same
-    3.2 ms matter much less in a slow frame.</li>
+  <li>(a) Vulkan: 1000 / 133 = 7.5 ms. WebGPU: 1000 / 93 = 10.8 ms. WebGPU needs 3.2 ms more (10.75 &minus; 7.52, before rounding). (b) 20 + 3.2 = 23.2 ms, and 1000 / 23.2 = 43 frames per
+    second. The same 3.2 ms cost 40 frames per second in the fast scene (133 to 93), but only 7 in the slow one (50 to 43). That is why this book compares milliseconds and not frame rates.</li>
 </ol></details>
 </section>
 

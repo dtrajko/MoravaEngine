@@ -299,9 +299,8 @@ every texture format allows that.</p>
   <tr><th>DirectX 12</th><td>a typed UAV load; <code>R16G16B16A16_FLOAT</code> belongs to a set supported together, <code>R16G16_FLOAT</code> must be asked for alone</td></tr>
   <tr><th>Metal</th><td>a texture with <code>access::read_write</code>; which formats work depends on the GPU's read-write texture tier</td></tr>
 </table></div>
-<p class="meta">Vulkan and WebGPU (which runs on DirectX 12 through the Dawn library) are tested with this engine's probes. What is said about DirectX 12
-and Metal directly comes from their documentation and is not tested here.</p>
-<p>The probes' visibility needs only two numbers per texel, so it is <code>rg16f</code> on Vulkan. On WebGPU the engine takes
+<p class="meta">Vulkan, WebGPU and DirectX 12 are tested with this engine's probes. What is said about Metal comes from its documentation and is not tested here.</p>
+<p>The probes' visibility needs only two numbers per texel, so it is <code>rg16f</code> on Vulkan and DirectX 12. On WebGPU the engine takes
 <code>rgba16f</code> and leaves two numbers unused, which costs twice the memory for that one texture. If a device can't read and write
 the formats at all, the probes keep the environment's light, and the log says so.</p>
 </section>

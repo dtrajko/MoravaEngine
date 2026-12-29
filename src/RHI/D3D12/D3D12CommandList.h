@@ -84,7 +84,8 @@ namespace RHI::D3D12
 			D3D12_RESOURCE_STATES Current = D3D12_RESOURCE_STATE_COMMON;
 			ResourceStates Named = ResourceStates::Unknown;
 		};
-		// Bytes for a CpuAccess::Write buffer: written at the execution, when the GPU no longer reads it
+		// Bytes for a CpuAccess::Write buffer: written when the GPU no longer reads it, before a list that does is submitted
+		// (D3D12Device::MakeWrites)
 		struct MappedWrite
 		{
 			D3D12Buffer* Buffer = nullptr; // (kept)
@@ -108,6 +109,7 @@ namespace RHI::D3D12
 		ID3D12GraphicsCommandList4* List();
 		bool HasWork() const { return m_Recording || !m_Writes.empty(); }
 		void Keep(Resource* resource);
+		void KeepRead(Buffer* buffer);              // (a vertex, index or arguments buffer: noted if the CPU writes it)
 		void KeepSet(D3D12BindingSet* set);
 		Upload AllocateUpload(uint64_t size, uint64_t alignment);
 		bool CheckOutsideRenderPass(const char* what);
@@ -126,7 +128,7 @@ namespace RHI::D3D12
 		bool MakeClearViews(ID3D12Resource* resource, const D3D12_UNORDERED_ACCESS_VIEW_DESC& view, D3D12_GPU_DESCRIPTOR_HANDLE& shaders, D3D12_CPU_DESCRIPTOR_HANDLE& cpu);
 		void CopyStaging(D3D12StagingTexture* staging, const TextureRegion& stagingRegion, Texture* texture, const TextureRegion& textureRegion, bool toTexture);
 		void SetFirstVertex(uint32_t vertex, uint32_t instance);
-		void SetBindings(const std::vector<BindingSet*>& bindings, const RootLayout& layout, bool compute);
+		void SetBindings(const std::vector<BindingSet*>& bindings, const std::vector<BindingSet*>& before, const RootLayout& layout, bool compute);
 
 		D3D12Device& m_Device;
 		CommandListParameters m_Params;

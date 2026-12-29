@@ -12,7 +12,7 @@
  *   Ultra   sun shadow maps twice as large (at most 4096), the local lights' too, ray-traced reflections and ambient
  *           occlusion at full resolution, the probes updated twice as fast
  *   High    the scene as it was made (the editor shows it so)
- *   Medium  no ray tracing (screen-space ambient occlusion, the environment's reflections, probes captured by drawing),
+ *   Medium  no ray tracing (screen-space ambient occlusion and reflections, probes captured by drawing),
  *           shadow maps half as large (at least 1024, 512, 256), the probes updated half as fast, the models' coarser levels
  *           of detail from 0.6 of their distances, the nearest 2 spot and 2 point lights' shadows (of 4)
  *   Low     as Medium, with the smallest shadow maps, no ambient occlusion, FXAA for SMAA and TAA, the probes updated at a

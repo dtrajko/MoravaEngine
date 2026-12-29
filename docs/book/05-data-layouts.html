@@ -269,7 +269,8 @@ in this chapter's example and exercises were checked this way.</p>
   <tr><th>WebGPU, WGSL</th><td>arrays and structs in multiples of 16, as in std140; newer versions can lift this</td><td><code>vec3f</code>: 12 bytes long, multiple of 16;
     no scalar layout</td></tr>
 </table></div>
-<p class="meta">Vulkan and WebGPU are used by this engine. The rows for DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p class="meta">Vulkan and WebGPU are used by this engine. DirectX 12 is too, but not with HLSL's own rules: a tool translates our GLSL into HLSL and writes each
+member's place beside it (<code>packoffset</code>), and storage buffers are read as plain bytes. So std140 and std430 hold there as well. HLSL's own rules and Metal's row come from the documentation.</p>
 <p>Two traps when moving from one to the other. HLSL's rules resemble std140 but aren't the same: after one <code>float</code>, a
 <code>float2</code> starts at byte 4 in HLSL and at byte 8 in std140. And Metal's <code>float3</code> really occupies 16 bytes, so a
 <code>float</code> after it doesn't slip into the hole as it does in GLSL. The trick of the lights would fail there without

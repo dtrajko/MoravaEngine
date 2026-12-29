@@ -105,50 +105,54 @@ does instead.</p>
 
 <h3 id="today">Where it is today</h3>
 <p>The renderer no longer calls any graphics API itself. It calls the engine's own thin layer, the <b>RHI</b> (<i>rendering hardware
-interface</i>, chapter 15), which has two <b>backends</b>, that is, two translations of the same functions:</p>
+interface</i>, chapter 15), which has three <b>backends</b>, that is, three translations of the same functions:</p>
 <figure>
 <div class="scroll">
-<svg viewBox="0 0 760 330" role="img" aria-label="The renderer calls the RHI. The RHI has a Vulkan backend and a WebGPU backend. Vulkan goes to the driver, or through MoltenVK to Metal. WebGPU goes through Dawn to Direct3D 12 or Vulkan.">
+<svg viewBox="0 0 760 330" role="img" aria-label="The renderer calls the RHI. The RHI has a Vulkan backend, a DirectX 12 backend and a WebGPU backend. Vulkan goes to the driver, or through MoltenVK to Metal. DirectX 12 goes to its driver. WebGPU goes through the library Dawn to DirectX 12 or Vulkan.">
   <rect class="node" x="280" y="10" width="200" height="40" rx="6"/><text class="title" x="380" y="35" text-anchor="middle">Renderer</text>
   <path class="arrow" d="M380 50 V72"/><path class="head" d="M380 80 l-5 -9 h10z"/>
   <rect class="node" x="280" y="80" width="200" height="40" rx="6"/><text class="title" x="380" y="105" text-anchor="middle">RHI</text>
-  <path class="arrow" d="M320 120 L212 145 M440 120 L548 145"/>
-  <path class="head" d="M204 147 l8 -7 l2.5 10z M556 147 l-8 -7 l-2.5 10z"/>
-  <rect class="node" x="100" y="150" width="200" height="40" rx="6"/><text class="title" x="200" y="175" text-anchor="middle">Vulkan backend</text>
-  <rect class="node" x="460" y="150" width="200" height="40" rx="6"/><text class="title" x="560" y="175" text-anchor="middle">WebGPU backend</text>
-  <path class="arrow" d="M560 190 V212 M130 190 V272 M260 190 V212"/>
-  <path class="head" d="M560 220 l-5 -9 h10z M130 280 l-5 -9 h10z M260 220 l-5 -9 h10z"/>
-  <rect class="node" x="200" y="220" width="130" height="34" rx="6"/><text x="265" y="242" text-anchor="middle">MoltenVK</text>
-  <rect class="node" x="460" y="220" width="200" height="34" rx="6"/><text x="560" y="242" text-anchor="middle">Dawn (a library)</text>
-  <path class="arrow" d="M265 254 V272 M500 254 V272 M620 254 V272"/>
-  <path class="head" d="M265 280 l-5 -9 h10z M500 280 l-5 -9 h10z M620 280 l-5 -9 h10z"/>
-  <rect class="gpu" x="50" y="280" width="140" height="40" rx="6"/><text x="120" y="305" text-anchor="middle">Vulkan driver</text>
-  <rect class="gpu" x="210" y="280" width="120" height="40" rx="6"/><text x="270" y="305" text-anchor="middle">Metal</text>
-  <rect class="gpu" x="430" y="280" width="130" height="40" rx="6"/><text x="495" y="305" text-anchor="middle">Direct3D 12</text>
-  <rect class="gpu" x="575" y="280" width="140" height="40" rx="6"/><text x="645" y="305" text-anchor="middle">Vulkan driver</text>
+  <path class="arrow" d="M320 120 L141 146.7 M380 120 V142 M440 120 L619 146.7"/>
+  <path class="head" d="M132 148 L141.6 151.7 L140.2 141.7z M380 150 l-5 -9 h10z M628 148 L618.4 151.7 L619.8 141.7z"/>
+  <rect class="node" x="30" y="150" width="200" height="40" rx="6"/><text class="title" x="130" y="175" text-anchor="middle">Vulkan backend</text>
+  <rect class="node" x="280" y="150" width="200" height="40" rx="6"/><text class="title" x="380" y="175" text-anchor="middle">DirectX 12 backend</text>
+  <rect class="node" x="530" y="150" width="200" height="40" rx="6"/><text class="title" x="630" y="175" text-anchor="middle">WebGPU backend</text>
+  <path class="arrow" d="M75 190 V272 M190 190 V212 M380 190 V272 M630 190 V212"/>
+  <path class="head" d="M75 280 l-5 -9 h10z M190 220 l-5 -9 h10z M380 280 l-5 -9 h10z M630 220 l-5 -9 h10z"/>
+  <rect class="node" x="140" y="220" width="100" height="34" rx="6"/><text x="190" y="242" text-anchor="middle">MoltenVK</text>
+  <rect class="node" x="530" y="220" width="200" height="34" rx="6"/><text x="630" y="242" text-anchor="middle">Dawn (a library)</text>
+  <path class="arrow" d="M190 254 V272 M570 254 V272 M690 254 V272"/>
+  <path class="head" d="M190 280 l-5 -9 h10z M570 280 l-5 -9 h10z M690 280 l-5 -9 h10z"/>
+  <rect class="gpu" x="20" y="280" width="110" height="40" rx="6"/><text x="75" y="305" text-anchor="middle">Vulkan driver</text>
+  <rect class="gpu" x="140" y="280" width="100" height="40" rx="6"/><text x="190" y="305" text-anchor="middle">Metal</text>
+  <rect class="gpu" x="300" y="280" width="160" height="40" rx="6"/><text x="380" y="305" text-anchor="middle">DirectX 12 driver</text>
+  <rect class="gpu" x="505" y="280" width="125" height="40" rx="6"/><text x="567" y="305" text-anchor="middle">DirectX 12 driver</text>
+  <rect class="gpu" x="640" y="280" width="110" height="40" rx="6"/><text x="695" y="305" text-anchor="middle">Vulkan driver</text>
 </svg>
 </div>
 <figcaption>The ways from the renderer to a GPU. Windows and Linux take the one on the far left, macOS the one through MoltenVK, a library that
-translates Vulkan to Metal. The right half is optional and runs on Windows so far.</figcaption>
+translates Vulkan to Metal. The DirectX 12 and WebGPU backends are optional and run on Windows so far. (Microsoft writes Direct3D 12 for the graphics part of DirectX 12. In this book both names mean the same API.)</figcaption>
 </figure>
-<p>Which way is taken is decided once, when the program starts. The code's list of APIs also names the one that isn't written yet:</p>
+<p>Which way is taken is decided once, when the program starts. The code has a list of the APIs:</p>
 <pre data-source="src/RHI/RHITypes.h">enum class GraphicsAPI : uint8_t
 {
 	VULKAN,
 	WEBGPU,
-	D3D12, // (in work: docs/rendering/RHI_Plan.html, phase D)
+	D3D12,
 };</pre>
-<p>With a build that contains WebGPU, <code>--rhi webgpu --webgpu-api d3d12</code> starts the same editor on Direct3D 12, and <code>--rhi vulkan</code>
-on Vulkan.</p>
+<p>With a build that contains all three, <code>--rhi vulkan</code> starts the editor on Vulkan, <code>--rhi d3d12</code> the same editor on DirectX 12, and <code>--rhi webgpu</code> on WebGPU.
+With <code>--webgpu-api d3d12</code> beside it, WebGPU draws with DirectX 12. So there are two ways to that driver, one direct and one through the library.</p>
 
-<h3 id="same-draw">The same draw twice</h3>
+<h3 id="same-draw">The same draw three times</h3>
 <p>How different are modern APIs, really? This is how the Vulkan backend draws a mesh:</p>
 <pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdDrawIndexed(GetCommandBuffer(), args.VertexCount, args.InstanceCount, args.StartIndexLocation, (int32_t)args.StartVertexLocation,
 	args.StartInstanceLocation);</pre>
+<p>This is the DirectX 12 backend:</p>
+<pre data-source="src/RHI/D3D12/D3D12CommandList.cpp">List()-&gt;DrawIndexedInstanced(args.VertexCount, args.InstanceCount, args.StartIndexLocation, (INT)args.StartVertexLocation, args.StartInstanceLocation);</pre>
 <p>And this is the WebGPU backend:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUCommandList.cpp">m_RenderPass.DrawIndexed(args.VertexCount, args.InstanceCount, args.StartIndexLocation, (int32_t)args.StartVertexLocation, args.StartInstanceLocation);</pre>
-<p>The same five numbers in the same order. That is no accident: both describe what the hardware does. The differences are in the work around the draw. In the
-Vulkan backend, a good part of the command list's code tracks which image is in which state and sets barriers. In the WebGPU backend those
+<p>The same five numbers in the same order. That is no accident: all three describe what the hardware does. The differences are in the work around the draw. In the
+Vulkan and the DirectX 12 backend, a good part of the command list's code tracks which image is in which state and sets barriers. In the WebGPU backend those
 functions are almost empty:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUCommandList.h">// Barriers: WebGPU makes them itself. The states are only remembered, for who asks
 void SetEnableAutomaticBarriers(bool) override {}
@@ -161,9 +165,9 @@ before it uses it:</p>
 <pre data-source="src/RHI/RHIDevice.h">RayQuery,              // inline ray queries in shaders (Vulkan, DirectX 12 DXR 1.1)
 ...
 BindlessResources,     // bindless tables of textures indexed in shaders (Vulkan, DirectX 12; not WebGPU)</pre>
-<p>Without ray queries, the scene is drawn with the methods that don't need them. Other gaps are closed out of the renderer's sight. Vulkan can put
-a few bytes straight into the command list for each draw (<i>push constants</i>, chapter 6). WebGPU as the engine uses it can't. The shaders
-use one name for both:</p>
+<p>Without ray queries, the scene is drawn with the methods that don't need them. Other gaps are closed out of the renderer's sight. Vulkan and DirectX 12 can put
+a few bytes straight into the command list for each draw (<i>push constants</i> and <i>root constants</i>, chapter 6). WebGPU as the engine uses it can't. The shaders
+use one name for all:</p>
 <pre data-source="Resources/Shaders/Include/DrawConstants.glslh">#ifdef RHI_WEBGPU
 #define DRAW_CONSTANTS layout (std140, set = 3, binding = 127) uniform
 #else
@@ -171,7 +175,7 @@ use one name for both:</p>
 #endif</pre>
 
 <h3 id="cost">What the comfort costs</h3>
-<p>Since the same renderer runs on both, the price of the extra layer can be measured. Editor, 1646 × 920, RTX 3070 Ti, no ray tracing,
+<p>Since the same renderer runs on Vulkan and on WebGPU, the price of the extra layer can be measured. Editor, 1646 × 920, RTX 3070 Ti, no ray tracing,
 Vulkan's validation off (from the engine's RHI plan, step W1.4):</p>
 <div class="table"><table>
   <tr><th>Scene</th><th>Vulkan</th><th>WebGPU</th><th>Difference per frame</th></tr>
@@ -180,8 +184,15 @@ Vulkan's validation off (from the engine's RHI plan, step W1.4):</p>
 </table></div>
 <p>The time is lost on the CPU, not on the GPU. This is the subject of this chapter in one table: checks and tracking for every command
 cost CPU time, more of it in the scene with more to draw. In return, a mistake gives a readable message instead of a crash.</p>
-<p>The table compares WebGPU's library with Vulkan used directly. It says nothing about Direct3D 12 against Vulkan. How fast the engine would be
-on Direct3D 12 without the layer is a question for later: that backend draws since December 28, 2026, and is still being built.</p>
+<p>The table compares WebGPU's library with Vulkan used directly. It says nothing about Direct3D 12 against Vulkan. For that the engine has its own DirectX 12
+backend, without a layer between. Here are all three, in the player, without ray tracing (RTX 3070 Ti, quality Medium, December 29, 2026):</p>
+<div class="table"><table>
+  <tr><th>Scene</th><th>Vulkan</th><th>DirectX 12</th><th>WebGPU on Direct3D 12</th></tr>
+  <tr><td>Outpost, the base at night</td><td>292 fps, 3.4 ms</td><td>274 fps, 3.7 ms</td><td>159 fps, 6.3 ms</td></tr>
+  <tr><td>Racing circuit</td><td>364 fps, 2.8 ms</td><td>353 fps, 2.8 ms</td><td>225 fps, 4.4 ms</td></tr>
+</table></div>
+<p>Used directly, the two APIs are close: 3 to 6 percent apart, with the same GPU and the same renderer. That didn't come by itself. The first version of the DirectX 12 backend was up to 27 percent
+behind, because of one wait in the wrong place and too few images for the screen (chapters 12 and 13 tell the story). <b>How an API is used matters more than which one it is.</b></p>
 </section>
 
 <section>
@@ -191,11 +202,11 @@ on Direct3D 12 without the layer is a question for later: that backend draws sin
   <tr><th>OpenGL</th><td>the current context</td><td>the driver decides when</td><td>GLSL</td><td>old scenes only</td></tr>
   <tr><th>Direct3D 11</th><td>the immediate context</td><td>the driver decides when</td><td>HLSL</td><td>old scenes only</td></tr>
   <tr><th>Vulkan</th><td>command buffer</td><td><code>vkQueueSubmit</code></td><td>SPIR-V, compiled from GLSL and others</td><td>main backend</td></tr>
-  <tr><th>Direct3D 12</th><td>command list</td><td><code>ExecuteCommandLists</code></td><td>HLSL</td><td>third backend, in work; also through WebGPU</td></tr>
+  <tr><th>Direct3D 12</th><td>command list</td><td><code>ExecuteCommandLists</code></td><td>HLSL, compiled to DXIL</td><td>third backend; also through WebGPU</td></tr>
   <tr><th>Metal</th><td>command buffer, through encoders</td><td><code>commit</code></td><td>Metal Shading Language</td><td>only through MoltenVK</td></tr>
   <tr><th>WebGPU</th><td>command encoder</td><td><code>queue.submit</code></td><td>WGSL</td><td>second backend</td></tr>
 </table></div>
-<p class="meta">What this chapter says about using Direct3D 12 and Metal directly comes from their documentation and is not tested here.</p>
+<p class="meta">What this chapter says about using Metal directly comes from its documentation and is not tested here.</p>
 <p>Which one should you learn? The ideas matter more than the names. Whoever has understood pipelines, command lists, bindings and
 synchronization in one modern API reads the others with a dictionary. WebGPU is the gentlest start among them, because it finds your mistakes and
 sets the barriers. Vulkan and Direct3D 12 show everything.</p>

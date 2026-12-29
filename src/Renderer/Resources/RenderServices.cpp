@@ -690,7 +690,7 @@ RendererAPI* RenderServices::GetRendererAPI()
 
 RenderCommandQueue& RenderServices::GetRenderResourceReleaseQueue(uint32_t index)
 {
-	return s_ResourceFreeQueue[index];
+	return s_ResourceFreeQueue[index % std::size(s_ResourceFreeQueue)]; // (a window may have more images than there are queues)
 }
 
 // disabled in some versions of Hazel-dev

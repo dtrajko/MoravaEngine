@@ -103,7 +103,7 @@ fi</pre>
 writes PASS or FAIL. The script lives in a copy of the project, so it is never in the game itself, and its runs can't overwrite the player's saved settings.</p>
 
 <h3 id="pictures">Comparing pictures</h3>
-<p>Chapter 15 described how Vulkan and WebGPU are compared, scene by scene. The script behind it, <code>Compare-APIs.ps1</code>, teaches two things about comparing pictures.</p>
+<p>Chapter 15 described how Vulkan is compared with WebGPU and with DirectX 12, scene by scene. The script behind it, <code>Compare-APIs.ps1</code>, teaches two things about comparing pictures.</p>
 <p>First, <b>two correct pictures are not equal</b>. Rounding differs, and a wave is at another place. So the script measures a mean difference and the share of pixels that are clearly different. It can also run Vulkan a second time against itself, which shows how large the difference is when nothing is wrong. Second, <b>a wrong comparison looks like
 a bug</b>. The light probes in one scene differed by 8.8 of 255 after 7 seconds. After 28 seconds the difference was 0.00. They simply hadn't settled yet on the slower API.</p>
 <p>The script stores a third picture beside the two, with the differences eight times brighter. A number says <i>that</i> something differs. This picture shows <i>where</i>, and that is usually half of the answer.</p>
@@ -115,6 +115,7 @@ a bug</b>. The light probes in one scene differed by 8.8 of 255 after 7 seconds.
   <tr><td>Linux</td><td>GCC</td><td>Vulkan, OpenGL</td><td>the editor, some scenes of the sample, a finished game unpacked from its archive</td></tr>
   <tr><td>Linux</td><td>Clang</td><td>Vulkan</td><td>nothing</td></tr>
   <tr><td>Windows</td><td>MSVC</td><td>Vulkan, OpenGL, DirectX 11, the finished game</td><td>no scene, since these computers have no GPU; only a crash on purpose, which must leave a line in the log</td></tr>
+  <tr><td>Windows</td><td>MSVC</td><td>Vulkan with WebGPU, Vulkan with DirectX 12</td><td>the RHI's self-test, all shaders, buffers and textures, ray queries (DirectX 12), and one scene in the editor (DirectX 12), all on Windows' software renderer</td></tr>
   <tr><td>macOS</td><td>Apple Clang</td><td>Vulkan through MoltenVK, OpenGL</td><td>the editor, the sample, the finished app</td></tr>
 </table></div>
 <p>The Linux computers have no GPU either. There, <b>Mesa</b> helps, a collection of free graphics drivers. One of them, lavapipe, is a complete Vulkan driver that calculates everything on the CPU. It is far too slow for playing, but good enough for 20 seconds, and the validation layer works on it as on any other. A virtual screen receives the pictures.</p>

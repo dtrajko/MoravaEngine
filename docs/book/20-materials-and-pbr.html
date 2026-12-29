@@ -201,7 +201,7 @@ for. For <code>pow(x, y)</code> with a negative x:</p>
   <tr><th>HLSL (DirectX)</th><td>NaN</td></tr>
   <tr><th>WGSL (WebGPU)</th><td>outside the function's domain; it may be computed as <code>exp2(y * log2(x))</code></td></tr>
 </table></div>
-<p class="meta">From the languages' documentation. The engine's shaders are GLSL; Direct3D 12 is reached only through WebGPU.</p>
+<p class="meta">From the languages' documentation. The engine's shaders are written in GLSL; for DirectX 12 a tool translates them into HLSL, and then HLSL's rule counts.</p>
 </section>
 
 <section>

@@ -224,8 +224,7 @@ shader and read by others, so its 2.6 MB stay on the GPU.</p>
   <tr><th>DirectX 12</th><td>a buffer in a heap of type <code>READBACK</code></td><td>fence; <code>Map</code> itself doesn't wait for the GPU</td><td>timestamp queries, ticks ÷ <code>GetTimestampFrequency</code></td></tr>
   <tr><th>Metal</th><td>a <code>shared</code> resource, or a <code>managed</code> one after <code>synchronize(resource:)</code></td><td><code>waitUntilCompleted</code> or a completion handler</td><td><code>gpuStartTime</code> and <code>gpuEndTime</code> of a command buffer; counter sample buffers</td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12's and Metal's come from their documentation and are not tested
-here; the engine reaches Direct3D 12 only through WebGPU.</p>
+<p class="meta">Vulkan's, WebGPU's and DirectX 12's rows are used by this engine. Metal's comes from its documentation and is not tested here.</p>
 <p>WebGPU is the most different one, because it was made for browsers, and a web page must never block. There is no
 "map and give me a pointer now". The program asks, and a function of its own is called later, when the data is there:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUDevice.cpp">dest-&gt;LastReadback = readback.Staging.MapAsync(wgpu::MapMode::Read, 0, (size_t)readback.Size, wgpu::CallbackMode::AllowProcessEvents,
@@ -238,13 +237,13 @@ here; the engine reaches Direct3D 12 only through WebGPU.</p>
 			readback.Staging.Unmap();</pre>
 <p>The backend starts this for every CPU-readable buffer a command list has written. The arriving bytes go into
 <code>Shadow</code>, an ordinary array on the CPU, and <code>MapBuffer</code> returns a pointer to it. This way the renderer's code
-stays the same on both APIs.</p>
+stays the same on every API.</p>
 </section>
 
 <section>
 <h2 id="wrong">What can go wrong</h2>
 <div class="box warn"><b>A hidden wait</b>
-<p>Whether mapping waits depends on the library. In our Vulkan backend it never does. In NVRHI, the library our interface takes its
+<p>Whether mapping waits depends on the library. In our Vulkan and DirectX 12 backends it never does. In NVRHI, the library our interface takes its
 names from, <code>mapBuffer</code> waits for the GPU. In our WebGPU backend on the desktop, <code>MapBuffer</code> waits when a copy
 is still on its way. The same line of code can be free on one API and cost a good part of a frame on another.</p></div>
 <div class="box warn"><b>A missing barrier nobody sees</b>

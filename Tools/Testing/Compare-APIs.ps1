@@ -99,7 +99,8 @@ foreach ($case in $Cases)
     $name = $case -replace "[:@]", "_"
     $common = @("--clean-view") + $Extra
     if ($view) { $common += "--debug-view", $view }
-    $rays = if ($RayTracing -and $Rhi -ne "webgpu") { @() } else { @("--no-ray-tracing") }
+    # (@() around the if: a list of one comes out of it as plain text, and + would make one word of two options)
+    $rays = @(if ($RayTracing -and $Rhi -ne "webgpu") { } else { "--no-ray-tracing" })
     $apis = [ordered]@{ $Rhi = if ($Rhi -eq "webgpu") { @("--rhi", "webgpu", "--webgpu-api", $Api) } else { @("--rhi", $Rhi) + $rays }; vulkan = $rays }
     if ($Baseline) { $apis.vulkan2 = $rays }
     $jobs = @(); $delay = 0

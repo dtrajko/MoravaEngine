@@ -390,9 +390,8 @@ switches the overlap off, to compare.</p>
   <tr><th>Metal</th><td><code>CAMetalLayer</code>; the program allows 2 or 3 <i>drawables</i></td><td><code>nextDrawable()</code>, which waits up to a second for a free one</td><td>present the drawable</td></tr>
   <tr><th>WebGPU</th><td>a configured surface; in a browser, a canvas; the library decides the number</td><td><code>getCurrentTexture()</code></td><td>in a program <code>Present</code>; in a browser it happens by itself</td></tr>
 </table></div>
-<p>The 2 in this table is the smallest number that is allowed, not a recommendation. Three images are the sensible number everywhere.</p>
-<p class="meta">This engine uses Vulkan's row and WebGPU's in a program. The rows for DirectX 12 and Metal come from their documentation and
-are not tested here.</p>
+<p>The 2 in this table is the smallest number that is allowed, not a recommendation. With VSync, three images are the sensible number everywhere.</p>
+<p class="meta">This engine uses Vulkan's row, DirectX 12's (with three images, without VSync six: chapter 13 tells why) and WebGPU's in a program. Metal's comes from its documentation and is not tested here.</p>
 <p>The wait for the slot at the start of <code>Draw</code> is the same on every API. On Vulkan this engine waits a second time, just before it hands the frame to the GPU (chapter 12).</p>
 </section>
 

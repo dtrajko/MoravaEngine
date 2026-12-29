@@ -210,7 +210,7 @@ return gpu.RayTracing ? QualityTier::High : QualityTier::Medium;</pre>
   <tr><th>API</th><th>The GPU's clock</th></tr>
   <tr><td>Vulkan</td><td><code>vkCmdWriteTimestamp2</code>. The GPU may write the time at the asked stage or later, so very short passes are measured roughly.</td></tr>
   <tr><td>WebGPU</td><td>An optional feature. Time can be taken only at the start and the end of a pass, so our implementation adds an empty compute pass wherever it wants to know the time.</td></tr>
-  <tr><td>DirectX 12</td><td>Timestamp queries are written when all work before them is finished. The number has to be divided by the queue's frequency. <code>SetStablePowerState</code> keeps the clocks from changing, for development only. (From Microsoft's documentation, not tested here.)</td></tr>
+  <tr><td>DirectX 12</td><td>Timestamp queries are written when all work before them is finished. The number has to be divided by the queue's frequency. Our implementation does this. <code>SetStablePowerState</code> keeps the clocks from changing, for development only; we don't use it.</td></tr>
 </table></div>
 <p>There are finished tools as well. PresentMon measures the frames of any Windows game from outside, so it can check our own numbers. The GPU makers' profilers go deeper and tell which part of the GPU is busy inside a pass.</p>
 </section>

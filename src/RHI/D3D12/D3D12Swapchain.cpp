@@ -16,6 +16,12 @@ namespace RHI::D3D12
 		return mode == PresentMode::VSync ? "VSync" : mode == PresentMode::Mailbox ? "mailbox" : "immediate";
 	}
 
+	// Without waiting for the screen the back buffers must never run out: the GPU works on two frames, the screen shows one, the next to
+	// be shown waits for the refresh, and those it overtook come back late. With three the GPU waited for the screen to give one back
+	// (Racing at 180 Hz: 270 frames per second), with four sometimes (365, once 240), with six not any more (390, as with eight). With
+	// VSync each one more would only be a finished frame more in line, shown later
+	static uint32_t GetWantedBackBuffers(PresentMode mode) { return mode == PresentMode::VSync ? 3 : 6; }
+
 	// (Here, not in the header: else its virtual table is in two object files, which the incremental linker refuses, LNK1163)
 	D3D12Swapchain::D3D12Swapchain(D3D12Device& device, const SwapchainDesc& desc) : m_Device(device), m_Desc(desc)
 	{
@@ -50,7 +56,7 @@ namespace RHI::D3D12
 
 		// 8 bits a channel, linear (the composite writes display colors), as Vulkan's
 		m_Desc.BackBufferFormat = Format::RGBA8_UNORM;
-		m_Desc.BackBufferCount = 3;
+		m_Desc.BackBufferCount = GetWantedBackBuffers(m_PresentMode);
 		DXGI_SWAP_CHAIN_DESC1 desc = {};
 		desc.Width = m_Desc.BackBufferWidth;   // (0: the window's)
 		desc.Height = m_Desc.BackBufferHeight;
@@ -123,18 +129,23 @@ namespace RHI::D3D12
 
 	void D3D12Swapchain::ResizeSwapchain(uint32_t width, uint32_t height)
 	{
-		if (width == m_Desc.BackBufferWidth && height == m_Desc.BackBufferHeight)
+		if (width != m_Desc.BackBufferWidth || height != m_Desc.BackBufferHeight)
 		{
-			return;
+			Remake(width, height);
 		}
+	}
+
+	void D3D12Swapchain::Remake(uint32_t width, uint32_t height)
+	{
 		ReleaseBackBuffers();
+		m_Desc.BackBufferCount = GetWantedBackBuffers(m_PresentMode);
 		m_Desc.BackBufferWidth = width;
 		m_Desc.BackBufferHeight = height;
 		if (width == 0 || height == 0)
 		{
 			return; // (minimized)
 		}
-		if (m_Device.CheckResult(m_Swapchain->ResizeBuffers(m_Desc.BackBufferCount, width, height, DXGI_FORMAT_UNKNOWN, m_Flags), "the swapchain's new size"))
+		if (m_Device.CheckResult(m_Swapchain->ResizeBuffers(m_Desc.BackBufferCount, width, height, DXGI_FORMAT_UNKNOWN, m_Flags), "the swapchain's new size or number of back buffers"))
 		{
 			TakeBackBuffers();
 		}
@@ -155,6 +166,10 @@ namespace RHI::D3D12
 
 	bool D3D12Swapchain::BeginFrame()
 	{
+		if (!m_BackBuffers.empty() && m_Desc.BackBufferCount != GetWantedBackBuffers(m_PresentMode))
+		{
+			Remake(m_Desc.BackBufferWidth, m_Desc.BackBufferHeight); // (VSync on or off since the last frame)
+		}
 		if (m_BackBuffers.empty())
 		{
 			return false;

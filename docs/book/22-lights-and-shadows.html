@@ -297,8 +297,8 @@ All modern APIs have them.</p>
   <tr><th>Metal</th><td><code>sample_compare</code></td><td>a float, set in the command encoder</td><td>a border color</td></tr>
   <tr><th>WebGPU</th><td><code>textureSampleCompare</code></td><td>a whole number</td><td>no border: the edge texel repeats</td></tr>
 </table></div>
-<p class="meta">Vulkan and WebGPU are used by this engine's renderer. DirectX 12 and Metal come from their documentation and are not tested here.</p>
-<p>The table has two traps for a renderer with more than one backend. The engine's default bias is 1.25; its WebGPU backend rounds it to 1.
+<p class="meta">Vulkan, WebGPU and DirectX 12 are used by this engine's renderer. Metal's row comes from its documentation and is not tested here.</p>
+<p>The table has two traps for a renderer with more than one backend. The engine's default bias is 1.25; its WebGPU and DirectX 12 backends round it to 1.
 And with a white border, everything outside the map counts as lit, while WebGPU repeats the outermost texel instead. A shadow at the map's edge would go
 on forever. So on WebGPU the shader adds the border itself. The result of a lookup is at least this:</p>
 <pre data-source="Resources/Shaders/Include/FrameSet.glslh">float LitOutsideMap(vec2 uv) { return any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) ? 1.0 : 0.0; }</pre>

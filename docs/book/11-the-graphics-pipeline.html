@@ -225,6 +225,10 @@ keys are different, so an old result is never used by mistake. It just isn't fou
   <tr><td>the third start</td><td>5.3 s</td></tr>
 </table></div>
 <p>Half of the first start was spent on compiling.</p>
+<p>So should the DirectX 12 backend get such a cache too? DirectX 12 offers one: a finished pipeline can hand out its compiled form
+(<code>GetCachedBlob</code>), and the next start gives it back. We tried it before building it. About 60 pipelines of the first second needed 0.23 seconds
+together, and 0.2 of them went to the five shaders that trace rays. With their saved forms they took exactly as long: the largest 74 ms without, 75 ms with. For the others the driver's own cache
+is fast enough already. So this backend has no file, and we know why. <b>First measure, then build.</b></p>
 </section>
 
 <section>
@@ -233,10 +237,10 @@ keys are different, so an old result is never used by mistake. It just isn't fou
   <tr><th></th><th>The object</th><th>What is not in it</th><th>Kept between runs</th></tr>
   <tr><th>Vulkan</th><td><code>VkPipeline</code></td><td>what is named as dynamic state; newer versions allow more and more</td><td><code>VkPipelineCache</code> (we don't use it), the driver's own cache</td></tr>
   <tr><th>WebGPU</th><td><code>GPURenderPipeline</code></td><td>viewport, scissor, blend constant, stencil reference</td><td>up to the implementation; in Dawn, by callbacks</td></tr>
-  <tr><th>DirectX 12</th><td>pipeline state object (PSO)</td><td>viewport, scissor, blend factor, stencil reference</td><td>not covered here</td></tr>
+  <tr><th>DirectX 12</th><td>pipeline state object (PSO)</td><td>viewport, scissor, blend factor, stencil reference</td><td><code>ID3D12PipelineLibrary</code> or a cached PSO (we use neither), the driver's own cache</td></tr>
   <tr><th>Metal</th><td><code>MTLRenderPipelineState</code></td><td>the depth test, which is an object of its own, and which side is drawn</td><td><code>MTLBinaryArchive</code></td></tr>
 </table></div>
-<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p class="meta">Vulkan's, WebGPU's and DirectX 12's rows are used by this engine. Metal's comes from its documentation and is not tested here.</p>
 <p>Apple's documentation gives the same advice as this chapter: make pipelines at a time that isn't critical, such as the start of the app,
 because the driver may need time for each. WebGPU can also make a pipeline in the background
 (<code>createRenderPipelineAsync</code>) and tell the program when it is ready. Our engine doesn't use that. It waits.</p>
@@ -295,10 +299,11 @@ from its contents. If that doesn't fit, the file counts as missing, and the pipe
   <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/pipeline_cache/README.html">Vulkan Samples: Pipeline cache</a> (Khronos): why pipelines made during the game cause long frames.</li>
   <li><a href="https://docs.vulkan.org/samples/latest/samples/extensions/shader_object/README.html">Vulkan Samples: Shader Object</a> (Khronos): shaders and settings without pipelines.</li>
   <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12">Managing Graphics Pipeline State in Direct3D 12</a> (Microsoft): what is in a pipeline state object and what isn't.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nn-d3d12-id3d12pipelinelibrary">ID3D12PipelineLibrary</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12pipelinestate-getcachedblob">GetCachedBlob</a> (Microsoft): DirectX 12's two ways to keep compiled pipelines.</li>
   <li><a href="https://developer.apple.com/documentation/metal/mtlrenderpipelinedescriptor">MTLRenderPipelineDescriptor</a>, <a href="https://developer.apple.com/documentation/metal/mtldepthstencilstate">MTLDepthStencilState</a> and <a href="https://developer.apple.com/documentation/metal/mtlbinaryarchive">MTLBinaryArchive</a> (Apple): Metal.</li>
   <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C), and <a href="https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/createRenderPipelineAsync">createRenderPipelineAsync()</a> (MDN): pipelines made in the background.</li>
 </ul>
-<p class="meta">Opened and checked on December 27, 2026 (the pages on pipelines, the pipeline cache, Direct3D 12 and MTLBinaryArchive on December 25).</p>
+<p class="meta">Opened and checked on December 27, 2026 (the pages on pipelines, the pipeline cache, Direct3D 12 and MTLBinaryArchive on December 25, ID3D12PipelineLibrary and GetCachedBlob on December 29).</p>
 </section>
 
 <nav class="pages"><a href="index.html#contents">Contents</a></nav>

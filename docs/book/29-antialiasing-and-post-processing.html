@@ -324,7 +324,7 @@ brightness, two for the tint. The limits fit better there.) The method is called
 
 <section>
 <h2 id="apis">In other APIs</h2>
-<p>Everything above is ordinary drawing: a rectangle, a texture to read, an image to write. Nothing of it belongs to one API, and the engine runs the same shaders on Vulkan and WebGPU. Only MSAA is part of the APIs, and so is the step that averages its samples, the <i>resolve</i>:</p>
+<p>Everything above is ordinary drawing: a rectangle, a texture to read, an image to write. Nothing of it belongs to one API, and the engine runs the same shaders on Vulkan, WebGPU and DirectX 12. Only MSAA is part of the APIs, and so is the step that averages its samples, the <i>resolve</i>:</p>
 <div class="table"><table>
   <tr><th>Vulkan</th><td>a resolve attachment of the render pass, or <code>vkCmdResolveImage</code></td></tr>
   <tr><th>DirectX 12</th><td><code>ResolveSubresource</code></td></tr>

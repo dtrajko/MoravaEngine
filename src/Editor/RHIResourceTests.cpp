@@ -197,6 +197,55 @@ namespace RHIResourceTests
 		RHI::GraphicsPipelineHandle m_Pipeline;
 	};
 
+	// Bytes written into a buffer the GPU still reads (CpuAccess::Write, by a command list of writes alone, as Upload::WriteBuffer
+	// makes them in the middle of a frame): what was submitted before sees the old ones, what is submitted after the new ones, the
+	// later of two writes on top. Many times, so that the GPU is still busy with the copies
+	static void CheckKeptWrites(RHI::Device* device, ResourceChecks& checks)
+	{
+		using namespace RHI;
+		constexpr uint32_t Count = 256 * 1024, Rounds = 24;
+		BufferDesc desc;
+		desc.ByteSize = Count * sizeof(uint32_t);
+		desc.CpuAccess = CpuAccess::Write;
+		desc.IsVertexBuffer = true;
+		desc.DebugName = "written while it is read";
+		BufferHandle source = device->CreateBuffer(desc);
+		desc.CpuAccess = CpuAccess::Read;
+		desc.IsVertexBuffer = false;
+		desc.DebugName = "what each round saw";
+		std::vector<BufferHandle> seen;
+		CommandListHandle writes = device->CreateCommandList(), copies = device->CreateCommandList();
+		std::vector<uint32_t> values(Count);
+		for (uint32_t round = 0; round < Rounds; round++)
+		{
+			std::fill(values.begin(), values.end(), round);
+			const uint32_t last = round + 1000;
+			writes->Open();
+			writes->WriteBuffer(source.Get(), values.data(), (size_t)desc.ByteSize, 0);
+			writes->Close();
+			device->ExecuteCommandList(writes.Get());
+			writes->Open();
+			writes->WriteBuffer(source.Get(), &last, sizeof(last), desc.ByteSize - sizeof(last));
+			writes->Close();
+			device->ExecuteCommandList(writes.Get());
+			seen.push_back(device->CreateBuffer(desc));
+			copies->Open();
+			copies->CopyBuffer(seen.back().Get(), 0, source.Get(), 0, desc.ByteSize);
+			copies->Close();
+			device->ExecuteCommandList(copies.Get());
+		}
+		device->WaitForIdle();
+		uint32_t wrong = 0;
+		for (uint32_t round = 0; round < Rounds; round++)
+		{
+			const uint32_t* mapped = (const uint32_t*)device->MapBuffer(seen[round].Get(), CpuAccess::Read);
+			const bool isGood = mapped && std::all_of(mapped, mapped + Count - 1, [round](uint32_t value) { return value == round; }) && mapped[Count - 1] == round + 1000;
+			wrong += isGood ? 0 : 1;
+			device->UnmapBuffer(seen[round].Get());
+		}
+		checks.Expect(wrong == 0, "writes into a buffer the GPU reads: " + std::to_string(wrong) + " of " + std::to_string(Rounds) + " rounds saw other bytes");
+	}
+
 	static bool IsNear(const uint8_t* texel, const glm::ivec4& color, int tolerance = 1)
 	{
 		return std::abs(texel[0] - color.r) <= tolerance && std::abs(texel[1] - color.g) <= tolerance && std::abs(texel[2] - color.b) <= tolerance && std::abs(texel[3] - color.a) <= tolerance;
@@ -381,6 +430,7 @@ namespace RHIResourceTests
 	bool Run(RHI::Device* device)
 	{
 		ResourceChecks checks;
+		CheckKeptWrites(device, checks);
 		{
 			TextureDrawing drawing;
 			if (!drawing.Create(device, checks))

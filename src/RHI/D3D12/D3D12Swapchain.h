@@ -37,6 +37,7 @@ namespace RHI::D3D12
 
 	private:
 		bool TakeBackBuffers();
+		void Remake(uint32_t width, uint32_t height); // of this size, with as many back buffers as the present mode wants
 		void ReleaseBackBuffers(); // the GPU done with them, and none of the engine's references keeps DXGI's
 
 		D3D12Device& m_Device;
