@@ -131,7 +131,11 @@ vec3 LightOnPaint(vec3 P, vec3 N)
 			arriving += radiance * dot(N, L);
 		}
 	}
+#ifdef RENDERER_BASIC
+	const float occlusion = 1.0;
+#else
 	const float occlusion = textureLod(u_AOImage, gl_FragCoord.xy / vec2(textureSize(u_AOImage, 0)), 0.0).r;
+#endif
 	const vec3 V = normalize(u_CameraPosition - P);
 	return arriving + IndirectDiffuse(P, N, V) * WaterSkylightAt(P) * occlusion;
 }

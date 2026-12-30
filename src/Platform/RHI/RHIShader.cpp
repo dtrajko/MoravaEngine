@@ -58,7 +58,7 @@ void RHIShader::Reload(bool forceCompile)
 	if (AssetFiles::IsPackMounted())
 	{
 		std::vector<uint8_t> bytes;
-		isLoaded = AssetFiles::ReadCooked(m_Path, AssetPack::Kind::Shader, bytes) && ReadCooked(bytes, stages);
+		isLoaded = ReadPacked(m_Path, bytes) && ReadCooked(bytes, stages);
 		if (!isLoaded)
 		{
 			error = "it isn't in the pack, or its entry is damaged";
@@ -67,7 +67,7 @@ void RHIShader::Reload(bool forceCompile)
 	}
 	else
 	{
-		isLoaded = GetSPIRV(m_Path, stages, forceCompile, error);
+		isLoaded = GetSPIRV(m_Path, stages, forceCompile, RHI::GetRendererLevel(), error);
 	}
 	if (!isLoaded)
 	{
@@ -128,9 +128,33 @@ void RHIShader::SetCompilers(SPIRVCompiler spirv, TextCompiler wgsl, TextCompile
 	s_DXILCompiler = dxil;
 }
 
-// Each stage from the cache beside the shader, or compiled and put there
-bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool forceCompile, std::string& error)
+bool RHIShader::HasBasicVariant(const std::string& path)
 {
+	return ShaderSource::Mentions(path, "RENDERER_BASIC");
+}
+
+std::string RHIShader::GetBasicPackName(const std::string& path)
+{
+	return path + ".basic";
+}
+
+bool RHIShader::ReadPacked(const std::string& path, std::vector<uint8_t>& bytes)
+{
+	return (RHI::IsBasicLevel() && AssetFiles::ReadCooked(GetBasicPackName(path), AssetPack::Kind::Shader, bytes)) ||
+		AssetFiles::ReadCooked(path, AssetPack::Kind::Shader, bytes);
+}
+
+// The Basic level's cached files are beside the normal ones ("..._basic"); most shaders are the same at both and have one
+static std::string GetCacheName(const std::string& cachedAs, const std::string& path, RHI::RendererLevel& level)
+{
+	level = level == RHI::RendererLevel::Basic && RHIShader::HasBasicVariant(path) ? level : RHI::RendererLevel::Normal;
+	return level == RHI::RendererLevel::Basic ? cachedAs + "_basic" : cachedAs;
+}
+
+// Each stage from the cache beside the shader, or compiled and put there
+bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool forceCompile, RHI::RendererLevel level, std::string& error)
+{
+	const std::string cachedAs = GetCacheName("cached_vulkan", path, level);
 	std::string source;
 	if (!ShaderSource::ReadTextFile(path, source))
 	{
@@ -140,7 +164,7 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 	const std::filesystem::path file = path;
 	for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 	{
-		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + ".cached_vulkan" + GetCacheExtension(stage));
+		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + "." + cachedAs + GetCacheExtension(stage));
 		std::vector<uint32_t>& words = stages[stage];
 
 		// A cached file older than the shader or a file it includes is ignored, so shader edits take effect
@@ -156,7 +180,7 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 			error = "the shader cache has no current '" + cached.string() + "', and a player doesn't compile shaders (build a pack, or run the editor once)";
 			return false;
 		}
-		if (!s_SPIRVCompiler(text, stage, path, words, error))
+		if (!s_SPIRVCompiler(text, stage, path, level, words, error))
 		{
 			return false;
 		}
@@ -180,24 +204,24 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 static const std::string s_WGSLVersion = "// WGSL 1\n";
 static const std::string s_DXILVersion = "// DXIL 2\n"; // (the DXIL follows it)
 
-bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error)
+bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error, RHI::RendererLevel level)
 {
 	stages.clear();
 	if (AssetFiles::IsPackMounted())
 	{
 		return GetPacked(path, stages, "WGSL", error);
 	}
-	return GetCompiled(path, stages, s_WGSLCompiler, "cached_webgpu", "wgsl", s_WGSLVersion, "webgpu", error);
+	return GetCompiled(path, stages, s_WGSLCompiler, "cached_webgpu", "wgsl", s_WGSLVersion, "webgpu", level, error);
 }
 
-bool RHIShader::GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error)
+bool RHIShader::GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error, RHI::RendererLevel level)
 {
 	stages.clear();
 	if (AssetFiles::IsPackMounted())
 	{
 		return GetPacked(path, stages, "DXIL", error);
 	}
-	if (!GetCompiled(path, stages, s_DXILCompiler, "cached_d3d12", "dxil", s_DXILVersion, "d3d12", error))
+	if (!GetCompiled(path, stages, s_DXILCompiler, "cached_d3d12", "dxil", s_DXILVersion, "d3d12", level, error))
 	{
 		return false;
 	}
@@ -213,7 +237,7 @@ bool RHIShader::GetPacked(const std::string& path, std::map<RHI::ShaderType, std
 {
 	std::vector<uint8_t> bytes;
 	StageWords spirv;
-	if (!AssetFiles::ReadCooked(path, AssetPack::Kind::Shader, bytes) || !ReadCooked(bytes, spirv, &stages) || stages.empty())
+	if (!ReadPacked(path, bytes) || !ReadCooked(bytes, spirv, &stages) || stages.empty())
 	{
 		stages.clear();
 		error = std::string("the pack has no ") + what + " of it";
@@ -223,8 +247,9 @@ bool RHIShader::GetPacked(const std::string& path, std::map<RHI::ShaderType, std
 }
 
 bool RHIShader::GetCompiled(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, TextCompiler compiler, const std::string& cachedAs,
-	const std::string& extension, const std::string& version, const std::string& rhi, std::string& error)
+	const std::string& extension, const std::string& version, const std::string& rhi, RHI::RendererLevel level, std::string& error)
 {
+	const std::string cacheName = GetCacheName(cachedAs, path, level);
 	std::string source;
 	if (!ShaderSource::ReadTextFile(path, source))
 	{
@@ -234,7 +259,7 @@ bool RHIShader::GetCompiled(const std::string& path, std::map<RHI::ShaderType, s
 	const std::filesystem::path file = path;
 	for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 	{
-		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + "." + cachedAs + GetCacheExtension(stage) + "." + extension);
+		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + "." + cacheName + GetCacheExtension(stage) + "." + extension);
 		std::string& result = stages[stage];
 		if (!ShaderSource::IsOlderThanSource(cached, file) && ShaderSource::ReadTextFile(cached, result) && result.compare(0, version.size(), version) == 0)
 		{
@@ -246,7 +271,7 @@ bool RHIShader::GetCompiled(const std::string& path, std::map<RHI::ShaderType, s
 			return false;
 		}
 		std::string compiled;
-		if (!compiler(text, stage, path, compiled, error))
+		if (!compiler(text, stage, path, level, compiled, error))
 		{
 			return false;
 		}
@@ -268,10 +293,10 @@ bool RHIShader::GetCompiled(const std::string& path, std::map<RHI::ShaderType, s
 
 static const std::pair<RHI::ShaderType, uint32_t> s_CookedStageFlags[] = { { RHI::ShaderType::Vertex, 0x1 }, { RHI::ShaderType::Fragment, 0x10 }, { RHI::ShaderType::Compute, 0x20 } };
 
-bool RHIShader::Cook(const std::string& path, std::vector<uint8_t>& bytes, std::string& error)
+bool RHIShader::Cook(const std::string& path, std::vector<uint8_t>& bytes, std::string& error, RHI::RendererLevel level)
 {
 	StageWords stages;
-	if (!GetSPIRV(path, stages, false, error))
+	if (!GetSPIRV(path, stages, false, level, error))
 	{
 		return false;
 	}

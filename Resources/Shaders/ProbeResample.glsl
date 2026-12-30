@@ -11,8 +11,9 @@
 #include "Include/ProbeUpdate.glslh"
 
 #include "Include/Samplers.glslh" // the samplers its textures are read with
-layout (binding = 0) uniform textureCubeArray u_CaptureRadiance; // a cube per slot: rgb = the light a surface sends to the probe
-layout (binding = 1) uniform textureCubeArray u_CaptureDistance; // r = its distance from the probe (negative: its back), ProbeMissDistance: none
+// A cube per slot, read as the six layers it was drawn into (CubeLookup): not every GPU has arrays of cube maps
+layout (binding = 0) uniform texture2DArray u_CaptureRadiance; // rgb = the light a surface sends to the probe
+layout (binding = 1) uniform texture2DArray u_CaptureDistance; // r = its distance from the probe (negative: its back), ProbeMissDistance: none
 layout (binding = 2) uniform textureCube u_EnvRadianceTex;
 layout (binding = 3, rgba16f) restrict writeonly uniform image2D o_RayBuffer;
 
@@ -26,6 +27,22 @@ vec3 RotateVectorAboutY(float angle, vec3 vec)
 	return rotationMatrix * vec;
 }
 
+// Where a direction meets a cube: xy = the place on the face, z = the face (0 to 5: +X, -X, +Y, -Y, +Z, -Z), as the graphics
+// APIs define it
+vec3 CubeLookup(vec3 direction)
+{
+	vec3 size = abs(direction);
+	if (size.z >= size.x && size.z >= size.y)
+	{
+		return vec3(vec2(direction.z < 0.0 ? -direction.x : direction.x, -direction.y) / size.z * 0.5 + 0.5, direction.z < 0.0 ? 5.0 : 4.0);
+	}
+	if (size.y >= size.x)
+	{
+		return vec3(vec2(direction.x, direction.y < 0.0 ? -direction.z : direction.z) / size.y * 0.5 + 0.5, direction.y < 0.0 ? 3.0 : 2.0);
+	}
+	return vec3(vec2(direction.x < 0.0 ? direction.z : -direction.z, -direction.y) / size.x * 0.5 + 0.5, direction.x < 0.0 ? 1.0 : 0.0);
+}
+
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 void main()
 {
@@ -36,7 +53,8 @@ void main()
 		return;
 	}
 	vec3 direction = ProbeRayDirection(ray);
-	float distance = textureLod(samplerCubeArray(u_CaptureDistance, s_NearestClamp), vec4(direction, float(slot)), 0.0).r;
+	vec3 texel = CubeLookup(direction) + vec3(0.0, 0.0, float(6 * slot));
+	float distance = textureLod(sampler2DArray(u_CaptureDistance, s_NearestClamp), texel, 0.0).r;
 	vec3 radiance;
 	if (distance >= ProbeMissDistance * 0.5)
 	{
@@ -49,7 +67,7 @@ void main()
 	}
 	else
 	{
-		radiance = textureLod(samplerCubeArray(u_CaptureRadiance, s_NearestClamp), vec4(direction, float(slot)), 0.0).rgb;
+		radiance = textureLod(sampler2DArray(u_CaptureRadiance, s_NearestClamp), texel, 0.0).rgb;
 	}
 	imageStore(o_RayBuffer, ivec2(ray, slot), vec4(radiance, distance));
 }

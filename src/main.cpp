@@ -57,6 +57,10 @@ int main(int argc, char** argv)
 	const ApplicationCommandLine options = ApplicationCommandLine::Parse(argc, argv);
 	RHI::SetAskedGpu(options.Gpu); // (the tests' too)
 	RHI::SwitchOffFeatures(options.Without);
+	if (options.Basic)
+	{
+		RHI::UseBasicLevel("--basic");
+	}
 	if (WebGPUTests::IsAsked(options))
 	{
 		return WebGPUTests::Run(options);

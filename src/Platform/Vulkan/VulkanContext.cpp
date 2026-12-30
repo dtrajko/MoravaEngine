@@ -197,8 +197,8 @@ void VulkanContext::Init()
 	const VkPhysicalDeviceFeatures& supportedFeatures = m_PhysicalDevice->GetFeatures();
 	const auto enable = [](VkBool32 isSupported, RHI::Feature feature) { return isSupported && !RHI::IsSwitchedOff(feature) ? VK_TRUE : VK_FALSE; };
 	VkPhysicalDeviceFeatures enabledFeatures = {};
-	enabledFeatures.imageCubeArray = VK_TRUE;                    // (required: VulkanSupport has looked for these two)
-	enabledFeatures.shaderStorageImageExtendedFormats = VK_TRUE; // images of one and two channels written by shaders
+	enabledFeatures.shaderStorageImageExtendedFormats = VK_TRUE; // images of one and two channels written by shaders (required: VulkanSupport has looked for it)
+	enabledFeatures.imageCubeArray = enable(supportedFeatures.imageCubeArray, RHI::Feature::TextureCubeArray); // (the Basic level: without)
 	enabledFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy; // (no pass uses it so far)
 	enabledFeatures.wideLines = enable(supportedFeatures.wideLines, RHI::Feature::WideLines);
 	enabledFeatures.fillModeNonSolid = enable(supportedFeatures.fillModeNonSolid, RHI::Feature::WireframeFill);

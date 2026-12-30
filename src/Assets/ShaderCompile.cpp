@@ -63,10 +63,20 @@ namespace ShaderCompile
 		return stage == RHI::ShaderType::Vertex ? shaderc_vertex_shader : stage == RHI::ShaderType::Fragment ? shaderc_fragment_shader : shaderc_compute_shader;
 	}
 
-	static bool Compile(const std::string& source, RHI::ShaderType stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error)
+	// The renderer's Basic level (RHI/GpuFeatures.h): what the shaders ask for
+	static void DefineLevel(shaderc::CompileOptions& options, RHI::RendererLevel level)
+	{
+		if (level == RHI::RendererLevel::Basic)
+		{
+			options.AddMacroDefinition("RENDERER_BASIC", "1");
+		}
+	}
+
+	static bool Compile(const std::string& source, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::vector<uint32_t>& spirv, std::string& error)
 	{
 		shaderc::Compiler compiler;
 		shaderc::CompileOptions options;
+		DefineLevel(options, level);
 		// shaderc's version numbers are Vulkan's own encoding (variant 0), so the target version converts as it is
 		static_assert(static_cast<uint32_t>(shaderc_env_version_vulkan_1_2) == VK_API_VERSION_1_2, "shaderc's Vulkan version encoding changed");
 		options.SetTargetEnvironment(shaderc_target_env_vulkan, static_cast<shaderc_env_version>(MoravaVulkanVersion));
@@ -96,10 +106,11 @@ namespace ShaderCompile
 
 #if defined(GRAPHICS_API_WEBGPU)
 	// For Vulkan 1.1 (SPIR-V 1.3): the newest Tint reads
-	static bool CompileForWebGPU(std::string source, RHI::ShaderType stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error)
+	static bool CompileForWebGPU(std::string source, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::vector<uint32_t>& spirv, std::string& error)
 	{
 		shaderc::Compiler compiler;
 		shaderc::CompileOptions options;
+		DefineLevel(options, level);
 		options.SetTargetEnvironment(shaderc_target_env_vulkan, shaderc_env_version_vulkan_1_1);
 		options.SetIncluder(std::make_unique<Includer>());
 		options.AddMacroDefinition("RHI_WEBGPU", "1");
@@ -154,10 +165,10 @@ namespace ShaderCompile
 		}
 	}
 
-	bool CompileWGSL(const std::string& source, RHI::ShaderType stage, const std::string& path, std::string& wgsl, std::string& error)
+	bool CompileWGSL(const std::string& source, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::string& wgsl, std::string& error)
 	{
 		std::vector<uint32_t> spirv;
-		if (!CompileForWebGPU(source, stage, path, spirv, error))
+		if (!CompileForWebGPU(source, stage, path, level, spirv, error))
 		{
 			return false;
 		}
@@ -213,7 +224,7 @@ namespace ShaderCompile
 		for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 		{
 			std::vector<uint32_t> vulkan, webgpu;
-			if (!Compile(text, stage, path, vulkan, error) || !CompileForWebGPU(text, stage, path, webgpu, error))
+			if (!Compile(text, stage, path, RHI::GetRendererLevel(), vulkan, error) || !CompileForWebGPU(text, stage, path, RHI::GetRendererLevel(), webgpu, error))
 			{
 				return error;
 			}
@@ -240,7 +251,7 @@ namespace ShaderCompile
 #endif
 
 #if defined(GRAPHICS_API_D3D12)
-	bool CompileDXIL(const std::string& stageSource, RHI::ShaderType stage, const std::string& path, std::string& dxil, std::string& error)
+	bool CompileDXIL(const std::string& stageSource, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::string& dxil, std::string& error)
 	{
 		constexpr uint32_t DrawSpace = 4; // (after the binding sets' 0 to 3)
 		std::string source = stageSource;
@@ -249,6 +260,7 @@ namespace ShaderCompile
 		options.SetTargetEnvironment(shaderc_target_env_vulkan, static_cast<shaderc_env_version>(MoravaVulkanVersion));
 		options.SetIncluder(std::make_unique<Includer>());
 		options.AddMacroDefinition("RHI_D3D12", "1");
+		DefineLevel(options, level);
 		if (stage == RHI::ShaderType::Vertex)
 		{
 			// The shader's main becomes a function (it may return early), as for WebGPU
@@ -304,7 +316,7 @@ namespace ShaderCompile
 		for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 		{
 			std::vector<uint32_t> spirv;
-			if (!Compile(text, stage, path, spirv, error))
+			if (!Compile(text, stage, path, RHI::GetRendererLevel(), spirv, error))
 			{
 				return false;
 			}

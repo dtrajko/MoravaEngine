@@ -16,6 +16,7 @@ int GetShadowCascade(float viewDistance)
 	return 3;
 }
 
+#ifndef RENDERER_BASIC // (the Basic level has no maps of tinted glass: it lets all the light through)
 // What tinted glass leaves of a light at a point of a map (uv, its layer or cube, its depth there). Behind the glass's
 // nearest surface the transmittance applies, in front of it nothing does. The lookups are a filter's: 3 x 3, a step apart,
 // wider where the glass is frosted (the corners and the center tell how frosted, so the edge softens on both sides).
@@ -85,6 +86,7 @@ vec3 GlassLightPoint(vec3 offset, vec3 tangent, vec3 bitangent, int slot, float 
 	}
 	return light / 9.0;
 }
+#endif
 
 // How much of the sun reaches the point in one cascade: white lit, black in shadow, tinted behind glass
 vec3 SampleShadowCascade(int cascade, vec3 worldPosition, vec3 geometryNormal)
@@ -115,10 +117,12 @@ vec3 SampleShadowCascade(int cascade, vec3 worldPosition, vec3 geometryNormal)
 		}
 	}
 	lit /= 25.0;
+#ifndef RENDERER_BASIC
 	if (u_GlassShadowParams.x > 0.5 && lit > 0.0)
 	{
 		return lit * GlassLightSun(uv, cascade, shadowCoord.z, max(pcfStep, vec2(u_ShadowMapTexelSize)));
 	}
+#endif
 	return vec3(lit);
 }
 
@@ -201,10 +205,12 @@ vec3 SpotShadow(int slot, vec3 worldPosition, vec3 geometryNormal, vec3 L, float
 		}
 	}
 	lit /= 25.0;
+#ifndef RENDERER_BASIC
 	if (u_GlassShadowParams.x > 0.5 && lit > 0.0)
 	{
 		return lit * GlassLightSpot(uv, slot, shadowCoord.z, max(pcfStep, vec2(u_LocalShadowParams.z)));
 	}
+#endif
 	return vec3(lit);
 }
 
@@ -213,6 +219,9 @@ vec3 SpotShadow(int slot, vec3 worldPosition, vec3 geometryNormal, vec3 L, float
 // view depth in the face the direction selects, see ComputePointShadowFaceViewProjections).
 vec3 PointShadow(int slot, vec3 worldPosition, vec3 geometryNormal, vec3 lightPosition, vec3 L, float distance)
 {
+#ifdef RENDERER_BASIC
+	return vec3(1.0); // (the Basic level has no such maps)
+#else
 	if (u_LocalShadowParams.w <= 0.0)
 	{
 		return vec3(1.0); // no point shadow maps (likewise)
@@ -246,6 +255,7 @@ vec3 PointShadow(int slot, vec3 worldPosition, vec3 geometryNormal, vec3 lightPo
 		return lit * GlassLightPoint(offset, tangent, bitangent, slot, depth, max(pcfStep, 2.0 * z * u_LocalShadowParams.w));
 	}
 	return vec3(lit);
+#endif
 }
 
 #endif

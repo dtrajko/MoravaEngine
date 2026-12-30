@@ -144,12 +144,13 @@ namespace VulkanSupport
 		RHI::GpuAbilities abilities;
 		abilities.HasFeature = [&](RHI::Feature feature)
 		{
-			// (Of the required ones only: GetFeatureTable)
+			// (Of those the normal level needs only: GetFeatureTable)
 			return feature == RHI::Feature::TextureCubeArray && features.imageCubeArray == VK_TRUE;
 		};
 		abilities.Limits = GetLimits(device);
 		abilities.GetFormatSupport = [&](RHI::Format format) { return GetFormatSupport(device, format); };
-		const std::vector<std::string> missing = RHI::FindMissing(abilities);
+		gpu.OnlyBasic = RHI::FindMissing(abilities, RHI::RendererLevel::Normal);
+		const std::vector<std::string> missing = RHI::FindMissing(abilities, RHI::RendererLevel::Basic);
 		gpu.Missing.insert(gpu.Missing.end(), missing.begin(), missing.end());
 		if (!features.shaderStorageImageExtendedFormats)
 		{

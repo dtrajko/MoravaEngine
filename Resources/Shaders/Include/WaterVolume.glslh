@@ -75,6 +75,9 @@ float WaterSunEntering()
 // rays haven't gathered yet).
 float WaterCaustics(vec3 position, vec3 travel, float depth)
 {
+#ifdef RENDERER_BASIC
+	return 1.0; // (the Basic level draws no caustics)
+#else
 	float strength = u_CausticsParams.x;
 	if (strength <= 0.0)
 	{
@@ -89,6 +92,7 @@ float WaterCaustics(vec3 position, vec3 travel, float depth)
 	float light = 0.25 * (texture(u_CausticsMap, uv + vec2(-texel.x, -texel.y)).r + texture(u_CausticsMap, uv + vec2(texel.x, -texel.y)).r +
 		texture(u_CausticsMap, uv + vec2(-texel.x, texel.y)).r + texture(u_CausticsMap, uv + vec2(texel.x, texel.y)).r);
 	return max(mix(1.0, light, strength * fade), 0.0);
+#endif
 }
 
 // How deep a point is under the scene's water: false above the water or outside its rectangle (or with no water)

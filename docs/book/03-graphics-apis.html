@@ -234,7 +234,7 @@ up. Chapter 17 sorts this out.</p></div>
 <div class="box warn"><b>Relying on a format or a limit</b>
 <p>The light probes used an image with two 16-bit numbers per pixel that a shader both reads and writes. Vulkan on this desktop allows that, WebGPU
 doesn't, and the format had to change to four numbers. WebGPU promises only 16 textures per shader stage, while the engine's materials bind 18 to 26.
-It works because the desktop offers 48. On a weaker device it wouldn't. Ask for the limits when the program starts.</p></div>
+It works because the desktop offers 48. On a weaker device it wouldn't, and the engine now has simpler shaders for those. Ask for the limits when the program starts.</p></div>
 </section>
 
 <section>

@@ -13,8 +13,8 @@ namespace RHI
 	const std::vector<FeatureInfo>& GetFeatureTable()
 	{
 		static const std::vector<FeatureInfo> s_Table = {
-			{ { Feature::TextureCubeArray }, "cube-arrays", "cube map arrays", FeatureNeed::Required,
-				"the shadows of point lights, the cubes the light probes capture", "" },
+			{ { Feature::TextureCubeArray }, "cube-arrays", "cube map arrays", FeatureNeed::NormalLevel,
+				"the shadows of point lights", "the Basic level" },
 			{ { Feature::RayQuery, Feature::RayTracingAccelStruct, Feature::BindlessResources, Feature::BufferDeviceAddress }, "ray-tracing", "ray tracing", FeatureNeed::Optional,
 				"reflections, ambient occlusion and light probes with rays, the path tracer",
 				"reflections and ambient occlusion from what is on the screen, light probes that draw the scene into cubes; no path tracer" },
@@ -46,18 +46,18 @@ namespace RHI
 	const std::vector<LimitInfo>& GetLimitTable()
 	{
 		static const std::vector<LimitInfo> s_Table = {
-			{ "textures in a shader", &Limits::MaxSampledTexturesPerStage, 26, "the mesh shaders: 6 maps of the material, 18 of the scene; glass: 2 more, what is behind it" },
-			{ "samplers in a shader", &Limits::MaxSamplersPerStage, 4, "the shared samplers" },
-			{ "storage buffers in a shader", &Limits::MaxStorageBuffersPerStage, 4, "the light on particles, decals" },
-			{ "writable textures in a shader", &Limits::MaxStorageTexturesPerStage, 3, "the light probes' first fill" },
-			{ "constant buffers in a shader", &Limits::MaxConstantBuffersPerStage, 6, "the light probes' capture" },
-			{ "binding layouts", &Limits::MaxBindingLayouts, 4, "the frame, the material, the object, the draw" },
-			{ "images drawn into at once", &Limits::MaxRenderTargets, 2, "the G-buffer, the light probes' capture" },
-			{ "threads in a thread group", &Limits::MaxComputeThreadsPerGroup, 256, "ambient occlusion, light culling" },
-			{ "threads in a row of a thread group", &Limits::MaxComputeThreadGroupSizeX, 64, "the passes over lists" },
-			{ "bytes a thread group shares", &Limits::MaxComputeSharedMemorySize, 8192, "light culling" },
-			{ "texture width and height", &Limits::MaxTextureDimension2D, 4096, "the shadow maps of the Ultra level, 4K images" },
-			{ "texture array layers", &Limits::MaxTextureArrayLayers, 192, "the light probes' cubes" },
+			{ "textures in a shader", &Limits::MaxSampledTexturesPerStage, 26, 16, "the mesh shaders: 6 maps of the material, 18 of the scene; glass: 2 more, what is behind it. At the Basic level 8 of the scene" },
+			{ "samplers in a shader", &Limits::MaxSamplersPerStage, 4, 4, "the shared samplers" },
+			{ "storage buffers in a shader", &Limits::MaxStorageBuffersPerStage, 4, 4, "the light on particles, decals" },
+			{ "writable textures in a shader", &Limits::MaxStorageTexturesPerStage, 3, 3, "the light probes' first fill" },
+			{ "constant buffers in a shader", &Limits::MaxConstantBuffersPerStage, 6, 6, "the light probes' capture" },
+			{ "binding layouts", &Limits::MaxBindingLayouts, 4, 4, "the frame, the material, the object, the draw" },
+			{ "images drawn into at once", &Limits::MaxRenderTargets, 2, 2, "the G-buffer, the light probes' capture" },
+			{ "threads in a thread group", &Limits::MaxComputeThreadsPerGroup, 256, 256, "ambient occlusion, light culling" },
+			{ "threads in a row of a thread group", &Limits::MaxComputeThreadGroupSizeX, 64, 64, "the passes over lists" },
+			{ "bytes a thread group shares", &Limits::MaxComputeSharedMemorySize, 8192, 8192, "light culling" },
+			{ "texture width and height", &Limits::MaxTextureDimension2D, 4096, 4096, "the shadow maps of the Ultra level, 4K images" },
+			{ "texture array layers", &Limits::MaxTextureArrayLayers, 192, 192, "the light probes' cubes" },
 		};
 		return s_Table;
 	}
@@ -79,21 +79,22 @@ namespace RHI
 		return s_Table;
 	}
 
-	std::vector<std::string> FindMissing(const GpuAbilities& gpu)
+	std::vector<std::string> FindMissing(const GpuAbilities& gpu, RendererLevel level)
 	{
 		std::vector<std::string> missing;
 		for (const FeatureInfo& info : GetFeatureTable())
 		{
-			if (info.Need == FeatureNeed::Required && !std::all_of(info.Features.begin(), info.Features.end(), gpu.HasFeature))
+			if (level == RendererLevel::Normal && info.Need == FeatureNeed::NormalLevel && !std::all_of(info.Features.begin(), info.Features.end(), gpu.HasFeature))
 			{
 				missing.push_back(std::string("it lacks ") + info.Name);
 			}
 		}
 		for (const LimitInfo& info : GetLimitTable())
 		{
-			if (gpu.Limits.*info.Value < info.Least)
+			const uint32_t least = info.GetLeast(level);
+			if (gpu.Limits.*info.Value < least)
 			{
-				missing.push_back(std::string("it allows ") + std::to_string(gpu.Limits.*info.Value) + " " + info.Name + ", and " + std::to_string(info.Least) + " are needed");
+				missing.push_back(std::string("it allows ") + std::to_string(gpu.Limits.*info.Value) + " " + info.Name + ", and " + std::to_string(least) + " are needed");
 			}
 		}
 		for (const FormatNeed& need : GetFormatTable())
@@ -121,14 +122,41 @@ namespace RHI
 		bool isInTable = true;
 		for (const LimitInfo& info : GetLimitTable())
 		{
-			if (needs.*info.Value > info.Least)
+			const uint32_t least = info.GetLeast(GetRendererLevel());
+			if (needs.*info.Value > least)
 			{
 				Log::GetLogger()->error("Shader '{0}' needs {1} {2}, but the table of what the renderer needs (RHI/GpuFeatures.cpp) says {3}: a GPU it lets through may not run this shader",
-					name, needs.*info.Value, info.Name, info.Least);
+					name, needs.*info.Value, info.Name, least);
 				isInTable = false;
 			}
 		}
 		return isInTable;
+	}
+
+	// ---- The level
+
+	static RendererLevel s_Level = RendererLevel::Normal;
+	static std::string s_BasicReason;
+
+	RendererLevel GetRendererLevel() { return s_Level; }
+	const std::string& GetBasicReason() { return s_BasicReason; }
+
+	void UseBasicLevel(const std::string& reason)
+	{
+		s_Level = RendererLevel::Basic;
+		s_BasicReason = s_BasicReason.empty() ? reason : s_BasicReason;
+	}
+
+	bool IsLeftOutAtBasicLevel(Feature feature)
+	{
+		switch (feature)
+		{
+		case Feature::TextureCubeArray:
+		case Feature::RayQuery: case Feature::RayTracingAccelStruct: case Feature::BindlessResources: case Feature::BufferDeviceAddress:
+			return true;
+		default:
+			return false;
+		}
 	}
 
 	// ---- Pretending to be a weaker GPU
@@ -162,7 +190,7 @@ namespace RHI
 		}
 	}
 
-	bool IsSwitchedOff(Feature feature) { return s_SwitchedOff.count(feature) > 0; }
+	bool IsSwitchedOff(Feature feature) { return s_SwitchedOff.count(feature) > 0 || (IsBasicLevel() && IsLeftOutAtBasicLevel(feature)); }
 
 	std::string DescribeSwitchedOff()
 	{
@@ -172,7 +200,7 @@ namespace RHI
 		for (const FeatureInfo& info : GetFeatureTable())
 		{
 			optional += info.Need == FeatureNeed::Optional ? 1 : 0;
-			if (IsSwitchedOff(info.Features[0]) && count++ < shown)
+			if (s_SwitchedOff.count(info.Features[0]) > 0 && count++ < shown) // (only by --without: the level has a row of its own)
 			{
 				text += (text.empty() ? "" : ", ") + std::string(info.Option);
 			}
@@ -209,6 +237,11 @@ namespace RHI
 
 	void LogFeatures(const Device& device)
 	{
+		if (IsBasicLevel())
+		{
+			Log::GetLogger()->warn("Renderer: the Basic level ({0}): no ambient occlusion, no reflections but the environment's, no caustics, no shadows of point lights and tinted glass",
+				GetBasicReason());
+		}
 		std::string has, hasNot;
 		for (const FeatureInfo& info : GetFeatureTable())
 		{
@@ -229,7 +262,7 @@ namespace RHI
 		gpu.HasFeature = [&](Feature feature) { return device.QueryFeatureSupport(feature); };
 		gpu.Limits = device.GetLimits();
 		gpu.GetFormatSupport = [&](Format format) { return device.QueryFormatSupport(format); };
-		for (const std::string& missing : FindMissing(gpu))
+		for (const std::string& missing : FindMissing(gpu, GetRendererLevel()))
 		{
 			Log::GetLogger()->error("GPU: {0} doesn't have all the renderer needs: {1}", device.GetDeviceInfo().Name, missing);
 		}
@@ -260,18 +293,20 @@ namespace RHI
 		}
 		expect(count == (size_t)Feature::COUNT && features.size() == count, "a feature is missing in the table, or there twice");
 
-		// A GPU with the required things only; then without one of each kind
-		const auto isRequired = [](Feature feature)
+		// A GPU with what the normal level needs and no more; then without one of each kind
+		constexpr RendererLevel Normal = RendererLevel::Normal, Basic = RendererLevel::Basic;
+		const auto isNeeded = [](Feature feature)
 		{
 			const std::vector<FeatureInfo>& table = GetFeatureTable();
 			return std::any_of(table.begin(), table.end(), [&](const FeatureInfo& info)
-				{ return info.Need == FeatureNeed::Required && std::find(info.Features.begin(), info.Features.end(), feature) != info.Features.end(); });
+				{ return info.Need == FeatureNeed::NormalLevel && std::find(info.Features.begin(), info.Features.end(), feature) != info.Features.end(); });
 		};
 		GpuAbilities least;
-		least.HasFeature = isRequired;
+		least.HasFeature = isNeeded;
 		for (const LimitInfo& info : GetLimitTable())
 		{
 			least.Limits.*info.Value = info.Least;
+			expect(info.LeastBasic <= info.Least, "the Basic level needs more of something than the normal one");
 		}
 		least.GetFormatSupport = [](Format format)
 		{
@@ -284,16 +319,23 @@ namespace RHI
 			}
 			return FormatSupport::None;
 		};
-		expect(FindMissing(least).empty(), "a GPU with all that is required is refused");
+		expect(FindMissing(least, Normal).empty() && FindMissing(least, Basic).empty(), "a GPU with all that is needed is refused");
 		GpuAbilities gpu = least;
 		gpu.HasFeature = [](Feature) { return false; };
-		expect(FindMissing(gpu) == std::vector<std::string>{ "it lacks cube map arrays" }, "a GPU without a required feature");
+		expect(FindMissing(gpu, Normal) == std::vector<std::string>{ "it lacks cube map arrays" }, "a GPU without a needed feature");
+		expect(FindMissing(gpu, Basic).empty(), "a GPU without cube map arrays can't draw at the Basic level");
 		gpu = least;
 		gpu.Limits.MaxSampledTexturesPerStage = 16;
-		expect(FindMissing(gpu) == std::vector<std::string>{ "it allows 16 textures in a shader, and 26 are needed" }, "a GPU with too low a limit");
+		expect(FindMissing(gpu, Normal) == std::vector<std::string>{ "it allows 16 textures in a shader, and 26 are needed" }, "a GPU with too low a limit");
+		expect(FindMissing(gpu, Basic).empty(), "a GPU with 16 textures can't draw at the Basic level");
+		gpu.Limits.MaxSampledTexturesPerStage = 15;
+		expect(FindMissing(gpu, Basic) == std::vector<std::string>{ "it allows 15 textures in a shader, and 16 are needed" }, "a GPU with too low a limit for the Basic level");
+		// WebGPU's guaranteed minimum (the defaults of Limits) is enough for the Basic level: any GPU a browser draws with
+		gpu.Limits = Limits();
+		expect(FindMissing(gpu, Basic).empty(), "the Basic level needs more than WebGPU's minimum");
 		gpu = least;
 		gpu.GetFormatSupport = [&](Format format) { return format == Format::R8_UNORM ? FormatSupport::ShaderSample : least.GetFormatSupport(format); };
-		expect(FindMissing(gpu) == std::vector<std::string>{ "it can't use images of the format R8_UNORM as needed" }, "a GPU without a format");
+		expect(FindMissing(gpu, Basic) == std::vector<std::string>{ "it can't use images of the format R8_UNORM as needed" }, "a GPU without a format");
 		if (passed)
 		{
 			Log::GetLogger()->info("GPU features self-test passed ({0} features, {1} limits, {2} formats)", GetFeatureTable().size(), GetLimitTable().size(), GetFormatTable().size());

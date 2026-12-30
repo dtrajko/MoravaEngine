@@ -1,6 +1,7 @@
 #include "RHI/GpuChoice.h"
 
 #include "Core/Log.h"
+#include "RHI/GpuFeatures.h"
 
 #include <algorithm>
 #include <cctype>
@@ -64,6 +65,11 @@ namespace RHI
 			reason = "its own driver";
 			return a.Layered ? 1 : -1;
 		}
+		if (a.OnlyBasic.empty() != b.OnlyBasic.empty() && a.Kind != GpuKind::Software && b.Kind != GpuKind::Software)
+		{
+			reason = "everything the renderer uses";
+			return a.OnlyBasic.empty() ? -1 : 1;
+		}
 		if (a.Kind != b.Kind)
 		{
 			reason = GetKindName(std::min(a.Kind, b.Kind)); // (the enum's order is the ranking)
@@ -108,6 +114,10 @@ namespace RHI
 		{
 			reason = "the speed test fails on the other one";
 			return a.SpeedTestFailed ? 1 : -1;
+		}
+		if (a.OnlyBasic.empty() != b.OnlyBasic.empty())
+		{
+			return Compare(a, b, reason);
 		}
 		const auto hasMemory = [](const GpuDescription& gpu) { return gpu.Memory == 0 || gpu.Memory >= NeededMemory; };
 		if (hasMemory(a) != hasMemory(b))
@@ -244,6 +254,10 @@ namespace RHI
 		{
 			text += "; can't run the engine: " + missing;
 		}
+		for (size_t i = 0; gpu.Missing.empty() && i < gpu.OnlyBasic.size(); i++)
+		{
+			text += (i == 0 ? "; only the Basic level: " : ", ") + gpu.OnlyBasic[i];
+		}
 		return text;
 	}
 
@@ -271,6 +285,15 @@ namespace RHI
 		LogGpus(gpus, choice);
 		s_Gpus = gpus;
 		s_GpuChoice = choice;
+		if (choice.Index >= 0 && !gpus[choice.Index].OnlyBasic.empty())
+		{
+			std::string reason;
+			for (const std::string& missing : gpus[choice.Index].OnlyBasic)
+			{
+				reason += (reason.empty() ? "the GPU: " : ", ") + missing;
+			}
+			UseBasicLevel(reason);
+		}
 	}
 
 	const std::vector<GpuDescription>& GetGpus() { return s_Gpus; }
@@ -304,6 +327,11 @@ namespace RHI
 		};
 		GpuDescription smallGtx = gtx;
 		smallGtx.Memory = 1 * GB;
+		const auto onlyBasic = [](GpuDescription gpu)
+		{
+			gpu.OnlyBasic = { "it allows 16 textures in a shader, and 26 are needed" };
+			return gpu;
+		};
 
 		struct Test
 		{
@@ -342,6 +370,10 @@ namespace RHI
 			{ "measured: the test crashes on the card", { withoutTest(rtx), withSpeed(iris, 6, 0) }, "", 1, false },
 			{ "one of them not measured: by their kinds", { withSpeed(radeon, 14, 8), gtx }, "", 1, false },
 			{ "measured beside the processor drawing", { software, withSpeed(iris, 6, 0), withSpeed(rtx, 45, 40) }, "", 2, false },
+			{ "a card with the Basic level only beside a GPU with everything", { onlyBasic(gtx), iris }, "", 1, false },
+			{ "measured: the same, though the card is faster", { withSpeed(onlyBasic(gtx), 20, 0), withSpeed(iris, 6, 0) }, "", 1, false },
+			{ "a GPU with the Basic level only beside the processor drawing", { software, onlyBasic(iris) }, "", 1, false },
+			{ "only a GPU with the Basic level", { onlyBasic(iris) }, "", 0, false },
 			{ "measured: the slower one asked for", { withSpeed(iris, 6, 0), withSpeed(rtx, 45, 40) }, "1", 0, false },
 		};
 		bool passed = true;

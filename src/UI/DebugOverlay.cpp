@@ -199,6 +199,10 @@ namespace
 		{
 			AddRow(rows, "Render scale", frame.RenderScale);
 		}
+		if (!frame.Level.empty())
+		{
+			AddRow(rows, "Renderer", frame.Level, HeaderColor);
+		}
 		if (!frame.SwitchedOff.empty())
 		{
 			AddRow(rows, "Switched off", frame.SwitchedOff, HeaderColor);

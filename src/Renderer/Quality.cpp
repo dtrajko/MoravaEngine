@@ -1,6 +1,7 @@
 #include "Quality.h"
 
 #include "Core/Log.h"
+#include "RHI/GpuFeatures.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -170,6 +171,13 @@ RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 			settings.ShadowedSpotLights = 2;
 			settings.ShadowedPointLights = 1;
 			break;
+	}
+	if (RHI::IsBasicLevel()) // (whatever the tier: the shaders have none of it)
+	{
+		settings.RayTracing = false;
+		settings.AmbientOcclusion.Enabled = false;
+		settings.Reflections.ScreenSpace = false;
+		settings.ShadowedPointLights = 0;
 	}
 	return settings;
 }

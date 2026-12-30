@@ -16,6 +16,8 @@
 .EXAMPLE
     .\Compare-APIs.ps1 -Rhi vulkan -Without read-write-textures,float32-filter -Cases "GI_Cube"   (one API, without and with these features)
 .EXAMPLE
+    .\Compare-APIs.ps1 -Rhi vulkan -Basic -Cases "Old_Stove_Corner","Outpost:BaseNight"   (one API, the renderer's Basic level and its normal one)
+.EXAMPLE
     .\Compare-APIs.ps1 -Rhi d3d12 -RayTracing -Baseline -Cases "GI_Cube@13","Chrome_and_Checkers@16" -Seconds 14
 #>
 param(
@@ -29,6 +31,7 @@ param(
     [int]$Seconds = 9,                       # each run's --exit-after
     [int]$MaxSeconds = 0,
     [string]$Without = "",                   # not two APIs, but -Rhi (vulkan too) without these GPU features (--without) and with all of them
+    [switch]$Basic,                          # not two APIs, but -Rhi (vulkan too) at the renderer's Basic level (--basic) and at the normal one without ray tracing
     [string]$Config = "RelWithDebInfo",
     [string]$Out = (Join-Path $env:TEMP "MoravaCompareAPIs"),
     [string[]]$Extra = @()
@@ -105,7 +108,13 @@ foreach ($case in $Cases)
     # (@() around the if: a list of one comes out of it as plain text, and + would make one word of two options)
     $rays = @(if ($RayTracing -and $Rhi -ne "webgpu") { } else { "--no-ray-tracing" })
     $second = "vulkan"
-    if ($Without)
+    if ($Basic)
+    {
+        $first = @(if ($Rhi -eq "webgpu") { "--rhi", "webgpu", "--webgpu-api", $Api } else { "--rhi", $Rhi })
+        $apis = [ordered]@{ basic = $first + @("--basic"); normal = $first + @("--no-ray-tracing") }
+        $second = "normal"
+    }
+    elseif ($Without)
     {
         $first = @(if ($Rhi -eq "webgpu") { "--rhi", "webgpu", "--webgpu-api", $Api } else { "--rhi", $Rhi })
         $apis = [ordered]@{ without = $first + @("--without", $Without); all = $first }
@@ -113,7 +122,7 @@ foreach ($case in $Cases)
     }
     else
     {
-        if ($Rhi -eq "vulkan") { throw "-Rhi vulkan compares Vulkan with itself: with -Without <features>" }
+        if ($Rhi -eq "vulkan") { throw "-Rhi vulkan compares Vulkan with itself: with -Without <features> or -Basic" }
         $apis = [ordered]@{ $Rhi = if ($Rhi -eq "webgpu") { @("--rhi", "webgpu", "--webgpu-api", $Api) } else { @("--rhi", $Rhi) + $rays }; vulkan = $rays }
     }
     if ($Baseline) { $apis["${second}2"] = $apis[$second] }
@@ -130,7 +139,7 @@ foreach ($case in $Cases)
         $delay += 2 # (apart: the prefab self-test's file)
     }
     $notes = Receive-Job $jobs -Wait -AutoRemoveJob -ErrorAction Continue
-    $tested = if ($Without) { "without" } else { $Rhi }
+    $tested = if ($Basic) { "basic" } elseif ($Without) { "without" } else { $Rhi }
     $line = if ((Test-Path "$Out\${name}_$tested.png") -and (Test-Path "$Out\${name}_$second.png")) {
         [MoravaCompare]::Run("$Out\${name}_$tested.png", "$Out\${name}_$second.png", "$Out\$name.png") } else { "no pictures (see the logs)" }
     "{0,-34} {1}" -f $case, $line

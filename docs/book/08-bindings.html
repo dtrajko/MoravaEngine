@@ -265,7 +265,7 @@ the pass binds the frame's set itself, and there is nothing to copy.</p></div>
 for place 2 belongs at place 2 in every shader.</p></div>
 <div class="box warn"><b>More textures than the browser guarantees</b>
 <p>A shader stage of ours reads up to 26 textures. WebGPU guarantees 16, and so does Vulkan's core. The desktop computer the engine is made on allows 48 through WebGPU, so everything works there. In a browser on another machine, the pipeline might not be created
-at all.</p></div>
+at all. The renderer's Basic level is for such machines: its shared group has 8 textures instead of 18, and with 6 for the material and 2 for what is behind glass a shader reads exactly 16.</p></div>
 <div class="box warn"><b>The table is full</b>
 <p>If a scene uses more than 2048 textures, <code>GetSlot</code> returns "no place", which is the same number as "no map". The ray then takes the plain value in the material's entry, and for a material with a color map that is the map's average color. The picture loses detail
 but doesn't break, and the log has a warning.</p></div>

@@ -505,11 +505,28 @@ namespace PackBuilder
 			const char* second = usesD3D12 ? "DirectX 12" : project.Build.UsesWebGPU() ? "WebGPU" : nullptr;
 			std::string withoutSecond;
 			const auto entryName = [](const std::string& path) { return fs::u8path(path).stem().u8string(); };
+			using Level = RHI::RendererLevel;
+			// A shader with what the second API needs of it, for one of the renderer's levels (false: it doesn't compile for Vulkan)
+			const auto cook = [&](const std::string& shader, Level level, std::vector<uint8_t>& bytes, bool& hasSecond, std::string& shaderError)
+			{
+				if (!RHIShader::Cook(shader, bytes, shaderError, level))
+				{
+					return false;
+				}
+				std::map<RHI::ShaderType, std::string> stages;
+				hasSecond = second && (usesD3D12 ? RHIShader::GetDXIL(shader, stages, shaderError, level) : RHIShader::GetWGSL(shader, stages, shaderError, level));
+				if (hasSecond)
+				{
+					RHIShader::CookCompiled(stages, bytes);
+				}
+				return true;
+			};
 			for (const std::string& shader : shaders)
 			{
 				std::vector<uint8_t> bytes;
 				std::string shaderError;
-				if (!RHIShader::Cook(shader, bytes, shaderError))
+				bool hasSecond = false;
+				if (!cook(shader, Level::Normal, bytes, hasSecond, shaderError))
 				{
 					// The folder also holds the older scenes' shaders, which aren't Vulkan's. One the renderer loads compiles in the
 					// editor every day, and a game missing one says so when it starts
@@ -517,22 +534,30 @@ namespace PackBuilder
 					m_ShadersLeftOut++;
 					continue;
 				}
-				if (second)
+				if (hasSecond)
 				{
-					std::map<RHI::ShaderType, std::string> stages;
-					if (usesD3D12 ? RHIShader::GetDXIL(shader, stages, shaderError) : RHIShader::GetWGSL(shader, stages, shaderError))
-					{
-						RHIShader::CookCompiled(stages, bytes);
-						m_ShadersSecond++;
-					}
-					else
-					{
-						withoutSecond += (withoutSecond.empty() ? "" : ", ") + entryName(shader); // (WebGPU: the ray tracing ones, which it never loads)
-					}
+					m_ShadersSecond++;
+				}
+				else if (second)
+				{
+					withoutSecond += (withoutSecond.empty() ? "" : ", ") + entryName(shader); // (WebGPU: the ray tracing ones, which it never loads)
 				}
 				AddEntry(writer, 0, AssetType::None, AssetPack::Kind::Shader, ProjectPaths::ToStored(shader), bytes);
 				m_Shaders++;
+
+				// The renderer's Basic level, for GPUs that can't draw at the normal one (RHI/GpuFeatures.h): the shaders that differ
+				if (RHIShader::HasBasicVariant(shader))
+				{
+					if (!cook(shader, Level::Basic, bytes, hasSecond, shaderError))
+					{
+						Fail("Shader '" + shader + "' doesn't compile for the renderer's Basic level: " + shaderError);
+						return false;
+					}
+					AddEntry(writer, 0, AssetType::None, AssetPack::Kind::Shader, ProjectPaths::ToStored(RHIShader::GetBasicPackName(shader)), bytes);
+					m_ShadersBasic++;
+				}
 			}
+			Log::GetLogger()->info("Pack: {0} shaders once more for the renderer's Basic level", m_ShadersBasic);
 			if (second)
 			{
 				Log::GetLogger()->info("Pack: {0} of {1} shaders for {2} too; without: {3}", m_ShadersSecond, m_Shaders, second, withoutSecond.empty() ? "none" : withoutSecond);
@@ -596,7 +621,7 @@ namespace PackBuilder
 		std::vector<std::string> m_Errors;
 		std::vector<std::string> m_ProjectFolders; // the project's folders that go in whole
 		std::string m_ScriptAssembly;              // where the game's script assembly was copied from
-		uint32_t m_ModelsImported = 0, m_ModelsCached = 0, m_MapsCooked = 0, m_MapsCached = 0, m_Shaders = 0, m_ShadersSecond = 0, m_ShadersLeftOut = 0, m_Entries = 0;
+		uint32_t m_ModelsImported = 0, m_ModelsCached = 0, m_MapsCooked = 0, m_MapsCached = 0, m_Shaders = 0, m_ShadersSecond = 0, m_ShadersBasic = 0, m_ShadersLeftOut = 0, m_Entries = 0;
 		uint64_t m_StoredBytes = 0, m_OriginalBytes = 0;
 	};
 

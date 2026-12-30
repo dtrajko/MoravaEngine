@@ -92,6 +92,9 @@ Application* Application::Get()
 //                           texture-compression, read-write-textures, float32-filter, depth-clamp, wireframe, wide-lines, timers,
 //                           statistics, or all (src/RHI/GpuFeatures.cpp has the table)
 //   --no-ray-tracing        the same as --without ray-tracing
+//   --basic                 the renderer's Basic level, as on a GPU that allows 16 textures in a shader and has no cube map arrays: no
+//                           ambient occlusion, no reflections but the environment's, no caustics, no shadows of point lights and
+//                           tinted glass, no ray tracing (src/RHI/GpuFeatures.h). With WebGPU: its guaranteed limits only
 //   --gpu <number or name>  the GPU that draws, by its number in --list-gpus or a part of its name (default: the player's
 //                           choice in the settings, else the best one that can run the engine)
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
@@ -495,6 +498,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--no-ray-tracing")
 		{
 			commandLine.Without += (commandLine.Without.empty() ? "" : ",") + std::string("ray-tracing");
+		}
+		else if (option == "--basic")
+		{
+			commandLine.Basic = true;
 		}
 		else if (option == "--without" && hasValue)
 		{

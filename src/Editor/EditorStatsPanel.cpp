@@ -533,17 +533,18 @@ static void FeatureTable()
 				continue;
 			}
 			const bool isThere = device.QueryFeatureSupport(info.Features[0]);
-			const char* state = RHI::IsSwitchedOff(info.Features[0]) ? "switched off (--without)" : isThere ? "yes" : "no";
+			const char* state = !RHI::IsSwitchedOff(info.Features[0]) ? (isThere ? "yes" : "no") :
+				RHI::IsBasicLevel() && RHI::IsLeftOutAtBasicLevel(info.Features[0]) ? "not at the Basic level" : "switched off (--without)";
 			if (row(info.Name, isThere, state))
 			{
-				const std::string without = info.Need == RHI::FeatureNeed::Required ? "Required: the engine doesn't start without it" : std::string("Without it: ") + info.Without;
-				ImGui::SetTooltip("Used for: %s\n%s", info.Use, without.c_str());
+				ImGui::SetTooltip("Used for: %s\nWithout it: %s", info.Use, info.Without);
 			}
 		}
 		for (const RHI::LimitInfo& info : RHI::GetLimitTable())
 		{
 			const uint32_t value = device.GetLimits().*info.Value;
-			if (row(info.Name, value >= info.Least, std::to_string(value) + " (needed: " + std::to_string(info.Least) + ")"))
+			const uint32_t least = info.GetLeast(RHI::GetRendererLevel());
+			if (row(info.Name, value >= least, std::to_string(value) + " (needed: " + std::to_string(least) + ")"))
 			{
 				ImGui::SetTooltip("Used for: %s", info.Use);
 			}

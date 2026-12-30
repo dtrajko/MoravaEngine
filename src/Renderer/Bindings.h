@@ -35,7 +35,8 @@ namespace Bindings
 	constexpr uint32_t RayTracingSetIndex = 3;   // the scene for the rays: the top level structure, the instance table, the material buffer
 	constexpr uint32_t TextureTableCapacity = 2048;
 
-	// The frame set's bindings (the shared samplers, 18 to 21, are added by the set itself)
+	// The frame set's bindings (the shared samplers, 18 to 21, are added by the set itself). At the renderer's Basic level the set
+	// has no PointShadowMaps, Caustics, AmbientOcclusion, Reflections and nothing of glass
 	enum FrameBinding : uint32_t
 	{
 		Camera = 0,                // constant buffer (Include/FrameCamera.glslh)
@@ -128,7 +129,7 @@ namespace Bindings
 	{
 	public:
 		// The set of these contents (the one before when they are the same). Null: a binding has no resource (logged once;
-		// the set before is kept). The point light shadow maps may be missing (a GPU without cube map arrays has none)
+		// the set before is kept). What the Basic level's set hasn't got is ignored (RHI/GpuFeatures.h)
 		RHI::BindingSet* Update(const FrameContents& contents);
 		RHI::BindingSet* Get() const { return m_Set.Get(); }
 		void Reset();

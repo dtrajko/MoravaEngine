@@ -2,6 +2,7 @@
 
 #include "Core/Assertions.h"
 
+#include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <regex>
@@ -53,6 +54,18 @@ namespace ShaderSource
 		std::set<std::filesystem::path> includes;
 		CollectShaderIncludes(shader, includes);
 		return includes;
+	}
+
+	bool Mentions(const std::filesystem::path& shader, const std::string& word)
+	{
+		std::string text;
+		if (ReadTextFile(shader, text) && text.find(word) != std::string::npos)
+		{
+			return true;
+		}
+		const std::set<std::filesystem::path> includes = GetIncludes(shader);
+		return std::any_of(includes.begin(), includes.end(), [&](const std::filesystem::path& include)
+			{ return ReadTextFile(include, text) && text.find(word) != std::string::npos; });
 	}
 
 	bool IsOlderThanSource(const std::filesystem::path& cached, const std::filesystem::path& shader)

@@ -59,11 +59,13 @@ vec3 AirSunShadow(vec3 P)
 	}
 	vec2 uv = coord.xy * 0.5 + 0.5;
 	vec3 lit = vec3(SHADOW_LOOKUP(textureLod(u_ShadowMap, vec4(uv, float(cascade), coord.z), 0.0), uv));
+#ifndef RENDERER_BASIC // (the Basic level has no maps of tinted glass and no shadows of point lights: Include/FrameSet.glslh)
 	if (u_GlassShadowParams.x > 0.5 && lit.x > 0.0)
 	{
 		float inFront = SHADOW_LOOKUP(textureLod(u_ShadowGlassDepth, vec4(uv, float(cascade), coord.z), 0.0), uv);
 		lit *= mix(textureLod(u_ShadowTransmittance, vec3(uv, float(cascade)), 0.0).rgb, vec3(1.0), inFront);
 	}
+#endif
 	float fadeStart = shadowDistance * 0.9; // (as the surfaces' shadows)
 	return mix(lit, vec3(1.0), clamp((viewDistance - fadeStart) / (shadowDistance - fadeStart), 0.0, 1.0));
 }
@@ -82,12 +84,14 @@ float AirSpotShadow(int slot, vec3 P)
 
 float AirPointShadow(int slot, vec3 offset)
 {
-	if (u_LocalShadowParams.w <= 0.0)
+#ifndef RENDERER_BASIC
+	if (u_LocalShadowParams.w > 0.0)
 	{
-		return 1.0;
+		float z = max(abs(offset.x), max(abs(offset.y), abs(offset.z)));
+		return textureLod(u_PointShadowMaps, vec4(offset, float(slot)), u_PointShadowDepthParams[slot].x - u_PointShadowDepthParams[slot].y / z, 0.0);
 	}
-	float z = max(abs(offset.x), max(abs(offset.y), abs(offset.z)));
-	return textureLod(u_PointShadowMaps, vec4(offset, float(slot)), u_PointShadowDepthParams[slot].x - u_PointShadowDepthParams[slot].y / z, 0.0);
+#endif
+	return 1.0;
 }
 
 // The falloff of Include/ShadeSurface.glslh, but no closer than 30 cm: a ray passing a lamp's middle isn't a white dot

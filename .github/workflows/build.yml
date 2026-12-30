@@ -153,6 +153,21 @@ jobs:
             exit 1
           fi
 
+      # And at the renderer's Basic level (src/RHI/GpuFeatures.h, for GPUs with 16 textures in a shader): its own shaders and sets
+      - name: Smoke test at the renderer's Basic level
+        if: matrix.weak-gpu-smoke-test
+        run: |
+          set -o pipefail
+          xvfb-run -a -s '-screen 0 1920x1080x24' timeout 600 build/MoravaEngine --scene Scenes/GI_Cube.mscene --exit-after 10 --basic 2>&1 | tee basic-smoke-test.log
+          if ! grep -q "Renderer: the Basic level" basic-smoke-test.log; then
+            echo "::error::--basic: the renderer drew at its normal level (see the log)"
+            exit 1
+          fi
+          if grep -E "VulkanDebugCallback|self-test failed|the table of what the renderer needs|doesn't have all the renderer needs|isn't the declared frame set" basic-smoke-test.log; then
+            echo "::error::The Basic level uses something it shouldn't, or its shaders and the renderer differ"
+            exit 1
+          fi
+
       # The editor cooks the sample into its pack, without a window: a missing asset fails here. The player runs from this
       # pack alone, and has neither assimp nor shaderc in it
       - name: Build the sample's pack
@@ -328,6 +343,7 @@ jobs:
           path: |
             smoke-test.log
             weak-gpu-smoke-test.log
+            basic-smoke-test.log
             erika-smoke-test.log
             collector-smoke-test.log
             build-game.log
