@@ -58,6 +58,7 @@ namespace RHI::D3D12
 			return false;
 		}
 		SetName(m_Resource.Get(), m_Desc.DebugName);
+		m_Memory.Set(m_Desc, m_Allocation->GetSize());
 		if (m_Desc.IsAccelStructBuildInput)
 		{
 			m_View = device.GetShaderHeap().Allocate();
@@ -187,6 +188,7 @@ namespace RHI::D3D12
 			return false;
 		}
 		SetName(m_Resource.Get(), m_Desc.DebugName);
+		m_Memory.Set(m_Desc, m_Allocation->GetSize());
 		States.assign((size_t)m_Desc.MipLevels * GetSlices(), state);
 		return true;
 	}

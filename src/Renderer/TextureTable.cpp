@@ -98,3 +98,15 @@ void TextureTable::Clear()
 	m_Index.clear();
 	m_Writes.clear();
 }
+
+void TextureTable::WriteAgain()
+{
+	m_Writes.clear();
+	for (uint32_t index = 0; index < (uint32_t)m_Slots.size(); index++)
+	{
+		if (Ref<Texture2D> texture = m_Slots[index].Texture)
+		{
+			m_Writes.push_back({ index, RHI::TextureHandle(texture->GetRHITexture()) });
+		}
+	}
+}

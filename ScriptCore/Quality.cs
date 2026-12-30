@@ -3,9 +3,10 @@ namespace Morava
     /// <summary>
     /// How much of the renderer's work the game asks of the computer: a Settings menu's Quality. High is the scenes as they
     /// were made in the editor; Ultra asks more (larger shadow maps, ray-traced effects at full resolution), Medium and Low
-    /// less (no ray tracing, smaller shadow maps; Low also without ambient occlusion, and drawn at 75 % of the size). Until the player chooses, the game
-    /// picks a tier for the GPU (automatic: High on a graphics card with ray tracing, Medium on one without, Low on a GPU in
-    /// the processor), or the project's default.
+    /// less (no ray tracing, smaller shadow maps; Low also without ambient occlusion, drawn at 75 % of the size, and
+    /// from the next scene on with smaller textures). Until the player chooses, the game picks a tier for the GPU (automatic: by its
+    /// speed, which a short test measures once, its memory and the window's size; High only with ray tracing, never Ultra), or
+    /// the project's default.
     /// </summary>
     public static unsafe class Quality
     {

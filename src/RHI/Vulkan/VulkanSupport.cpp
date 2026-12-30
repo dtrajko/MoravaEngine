@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "Platform/Vulkan/VulkanDevice.h"
 #include "RHI/GpuFeatures.h"
+#include "RHI/GpuSpeed.h"
 #include "RHI/Vulkan/VulkanRHI.h"
 
 #include <algorithm>
@@ -94,6 +95,7 @@ namespace VulkanSupport
 		RHI::GpuDescription gpu;
 		gpu.Name = properties.deviceName;
 		gpu.API = GetVersionName(properties.apiVersion);
+		gpu.Driver = std::to_string(properties.driverVersion);
 		switch (properties.deviceType)
 		{
 		case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU: gpu.Kind = RHI::GpuKind::Discrete; break;
@@ -167,6 +169,7 @@ namespace VulkanSupport
 		{
 			gpus.push_back(Describe(device));
 		}
+		RHI::AddGpuSpeeds(gpus);
 		return gpus;
 	}
 

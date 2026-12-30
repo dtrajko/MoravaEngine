@@ -64,16 +64,22 @@ player is linked in such a way that <code>vulkan-1.dll</code> is loaded only whe
 may play at all? Then, among those: who plays best?</p>
 <p>The first question is easy to answer. A GPU without something that the engine can't do without is out, however fast it is. The order of the two questions matters. If one took the best looking GPU first and checked it afterwards, an old
 graphics card beside a new and capable GPU in the processor would mean that the game doesn't start. Ours made this mistake until December 2026.</p>
-<p>The second question has no exact answer, because no driver says how fast its GPU is. So the engine compares what it does know. The kind comes first: a graphics card before a GPU in the processor, and last a program that only pretends to be a GPU and
-lets the processor draw:</p>
+<p>For the second question, a coach has two ways: read what is written about the players, or let them run. No driver says how fast its GPU is, so for a long time the engine could only read. The kind came first: a graphics card before a GPU in
+the processor, and last a program that only pretends to be a GPU and lets the processor draw:</p>
 <pre data-source="src/RHI/GpuChoice.cpp">if (a.Kind != b.Kind)
 {
 	reason = GetKindName(std::min(a.Kind, b.Kind)); // (the enum's order is the ranking)
 	return a.Kind &lt; b.Kind ? -1 : 1;
 }</pre>
-<p>Between two of the same kind, ray tracing decides, and then the larger memory. This is a guess, and a guess can be wrong. That is why the log names every GPU and the reason for the choice, and why the user can choose another one: a script finds
+<p>Between two of the same kind, ray tracing decided, and then the larger memory. That is a guess, and an old graphics card beside a new processor makes it wrong. So today the engine lets them run. Each GPU does the usual work of a picture, textures
+and light, for 0.15 seconds, and then the same with rays if it can trace them. The time is fixed and the work isn't: with a fixed amount of work, the slowest GPU would keep the player waiting longest. One number comes out, 85 parts from the first test
+and 15 parts from the second.</p>
+<p>Two details make this harder than it sounds. A GPU without work slows itself down to save power, like a runner who sits on the bench, and the first steps after that say little. Therefore the best of many short runs counts. And a driver can crash,
+which it does most likely on exactly the odd computers one would like to know about. So the test isn't run by the game but by a second copy of the program, without a visible window. If the copy crashes, the game writes down that this GPU failed, and
+goes on with the other. The results are kept in a file, and only a new driver is tested again.</p>
+<p>If one of the GPUs can't be measured, the old comparison is used for all of them. In both cases the log names every GPU and the reason for the choice, and the user can choose another one: a script finds
 the names in <code>Application.GraphicsCards</code> and can offer them in the settings. The new choice counts from the next start on, since everything the game has loaded lies in the memory of the old one.</p>
-<p>How does one test this on a computer with only one GPU? The function that chooses never talks to a GPU. It gets a list of descriptions and gives back a number. So a test can invent computers. Ours invents 20 of them, at every start.</p>
+<p>How does one test this on a computer with only one GPU? The function that chooses never talks to a GPU. It gets a list of descriptions and gives back a number. So a test can invent computers. Ours invents 29 of them, at every start.</p>
 
 <h3 id="settings">Not chosen is not the same as "off"</h3>
 <p>The user can choose resolution, VSync, quality, volumes and keys. The project has values for these, too. How do the two go together?</p>
@@ -94,14 +100,24 @@ std::optional&lt;bool&gt; VSync;</pre>
   <tr><th>Ambient occlusion (chapter 28)</th><td>no</td><td>half resolution</td><td>as in the scene</td><td>full resolution</td></tr>
   <tr><th>Coarser models (chapter 27)</th><td>from 0.4 of the distance</td><td>from 0.6</td><td>as in the scene</td><td>as in the scene</td></tr>
 </table></div>
-<p>At the first start nobody has chosen, and most people never will. So the engine guesses from two facts about the GPU:</p>
-<pre data-source="src/Renderer/QualityTier.h">if (!gpu.Discrete)
+<p>At the first start nobody has chosen, and most people never will. So the engine guesses. It knows the GPU's speed from the test above, and we measured what a frame costs at each level on one graphics card, in the heaviest scene we have. The rest
+is the calculation one does before a long drive: so many kilometers, so fast a car, will I be there in time? Here the kilometers are pixels. Our reference card needs 0.62 milliseconds for every frame at High, and 1.82 more for each million pixels. A screen of
+1920 x 1080 has about two million, which makes 4.4 milliseconds. A card with half the speed needs 8.8.</p>
+<p>The engine takes the highest level that should be ready in 10 milliseconds:</p>
+<pre data-source="src/Renderer/Quality.cpp">for (const TierCost&amp; cost : TierCosts)
 {
-	return QualityTier::Low;
+	const bool hasRays = cost.RayTracingShare == 0.0f || gpu.RayTracing;
+	const bool hasMemory = gpu.Memory == 0 || gpu.Memory &gt;= cost.Memory;
+	if (hasRays &amp;&amp; hasMemory &amp;&amp; EstimateGpuMs(cost.Tier, gpu) &lt;= FrameBudgetMs)
+	{
+		return cost.Tier;
+	}
 }
-return gpu.RayTracing ? QualityTier::High : QualityTier::Medium;</pre>
-<p><i>Discrete</i> means a card of its own, not a part of the processor. The guess is rough: it doesn't know the screen's resolution, or whether the card is ten years old. <i>Ultra</i> is never guessed. Who wants that should ask for it.</p>
-<p>The level changes a copy of the scene's settings, in every frame. So a new choice in the menu counts at once, and the way back is no problem, as the original was never touched.</p>
+return QualityTier::Low;</pre>
+<p>For 60 pictures a second there would be 16.7 milliseconds. The difference is a reserve, because an explosion or a view across the whole valley costs more than the place where we measured. It is still a guess, only a better one than before: until
+December 2026 the engine asked only whether the GPU is a card of its own and whether it traces rays. <i>Ultra</i> is never guessed. Who wants that should ask for it.</p>
+<p>The level changes a copy of the scene's settings, in every frame. So a new choice in the menu counts at once, and the way back is no problem, as the original was never touched. One part has to wait: at Low,
+large textures are loaded without their largest mip level (chapter 7), which leaves a quarter of their memory. To change that means reading the files again, so it happens when the next scene is loaded.</p>
 
 <h3 id="save">Progress that can't be half written</h3>
 <p>A script saves with a few words, here at the end of a mission:</p>

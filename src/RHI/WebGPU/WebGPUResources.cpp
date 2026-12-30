@@ -29,6 +29,7 @@ namespace RHI::WebGPU
 		{
 			Shadow.resize((size_t)m_Size);
 		}
+		m_Memory.Set(m_Desc, m_Size);
 		return device.Checked([&] { m_Buffer = device.Get().CreateBuffer(&desc); });
 	}
 
@@ -78,6 +79,7 @@ namespace RHI::WebGPU
 		desc.viewFormatCount = viewFormats.size();
 		desc.viewFormats = viewFormats.data();
 		m_Usage = desc.usage;
+		m_Memory.Set(m_Desc);
 		return device.Checked([&] { m_Texture = device.Get().CreateTexture(&desc); });
 	}
 

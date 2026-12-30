@@ -117,6 +117,7 @@ namespace RHI::Vulkan
 			m_Address = vkGetBufferDeviceAddress(device, &addressInfo);
 		}
 		SetObjectName(device, VK_OBJECT_TYPE_BUFFER, (uint64_t)m_Buffer, m_Desc.DebugName);
+		m_Memory.Set(m_Desc, m_AllocationInfo.size);
 		return true;
 	}
 
@@ -131,6 +132,7 @@ namespace RHI::Vulkan
 			vmaDestroyBuffer(::VulkanAllocator::GetVMAAllocator(), m_Buffer, m_Allocation);
 			m_Buffer = VK_NULL_HANDLE;
 			m_Allocation = nullptr;
+			m_Memory.Clear();
 		}
 	}
 

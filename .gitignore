@@ -395,6 +395,7 @@ Resources/Shaders/cached
 Resources/Cache/Fonts/
 Resources/Cache/Cooked/
 Resources/Cache/Pipelines/
+Resources/Cache/GpuSpeeds.txt
 Projects/*/Library/
 Projects/*/Build/
 

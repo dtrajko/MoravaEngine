@@ -106,6 +106,14 @@ int main(int argc, char** argv)
 		Log::GetLogger()->critical("The editor can't start: {0}", reason);
 		return 1;
 	}
+	if (RendererAPI::Current() == RendererAPIType::Vulkan)
+	{
+		if (options.MeasureThisGpu)
+		{
+			return RHIContext::MeasureThisGpu();
+		}
+		RHIContext::MeasureGpus();
+	}
 	// View > Vulkan Validation off: as --no-validation (the command line's --validation or --no-validation wins)
 	if (!Editor::ReadValidationSetting())
 	{

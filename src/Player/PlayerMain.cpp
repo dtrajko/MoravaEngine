@@ -38,7 +38,7 @@ int main(int argc, char** argv)
 	// from doesn't matter
 	const ApplicationCommandLine commandLine = ApplicationCommandLine::Parse(argc, argv);
 	const bool startedAsGame = commandLine.PackPath.empty() && commandLine.ProjectPath.empty() && commandLine.ScenePath.empty();
-	PlayerProduct::SetMessagesShown(startedAsGame && commandLine.ExitAfterSeconds <= 0.0f);
+	PlayerProduct::SetMessagesShown(startedAsGame && commandLine.ExitAfterSeconds <= 0.0f && !commandLine.MeasureThisGpu);
 	std::string packPath = commandLine.PackPath;
 	if (packPath.empty() && commandLine.ProjectPath.empty())
 	{
@@ -108,7 +108,7 @@ int main(int argc, char** argv)
 		{
 			graphicsAPI = project.Build.GetFirstAPI();
 		}
-		if (project.Shipped)
+		if (project.Shipped && !commandLine.MeasureThisGpu) // (the log file is the game's that waits for this one)
 		{
 			PlayerProduct::StartLogFile(project, commandLine.Verbose);
 			PlayerProduct::InstallCrashHandler(project);
@@ -142,6 +142,7 @@ int main(int argc, char** argv)
 		window.Fullscreen = player.Fullscreen.value_or(project.Window.Fullscreen);
 		if (commandLine.Gpu.empty())
 		{
+			// The player's own choice wins over every measurement
 			RHI::SetAskedGpu(player.Gpu.value_or(""));
 		}
 		window.VSync = !commandLine.NoVSync && player.VSync.value_or(project.Window.VSync);
@@ -199,6 +200,11 @@ int main(int argc, char** argv)
 		PlayerProduct::ShowFatalMessage(reason + "\n\nInstalling the latest driver for the graphics card may help.");
 		return 1;
 	}
+	if (commandLine.MeasureThisGpu)
+	{
+		return RHIContext::MeasureThisGpu();
+	}
+	RHIContext::MeasureGpus();
 
 	RHIContext::SetNoDeviceHandler([]()
 	{

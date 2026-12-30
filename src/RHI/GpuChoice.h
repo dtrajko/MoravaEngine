@@ -9,8 +9,9 @@
 
 /**
  * Which of the computer's GPUs draws (docs/rendering/RHI_Plan.html, G1). Many laptops have two: one in the processor and a
- * graphics card. A backend describes each GPU it finds; ChooseGpu drops those that can't run the engine and ranks the rest.
- * It only compares descriptions, so it is tested with computers nobody here has (SelfTestGpuChoice).
+ * graphics card. A backend describes each GPU it finds; ChooseGpu drops those that can't run the engine and ranks the rest: by
+ * their measured speeds (G2.3: RHI/GpuSpeed.h) when all of them have one, else by what they are. It only compares descriptions,
+ * so it is tested with computers nobody here has (SelfTestGpuChoice).
  */
 namespace RHI
 {
@@ -32,7 +33,16 @@ namespace RHI
 		bool RayTracing = false;
 		bool Layered = false;             // a driver on top of another API's: the same GPU, slower
 		std::vector<std::string> Missing; // what the engine needs and it doesn't have, in words for a player (empty: it can run the engine)
+		std::string Driver;               // its version, as the API tells it: only to know a new one (GpuSpeed.h)
+		float Speed = 0.0f;               // as measured (GpuSpeed; 0: not measured)
+		float RayTracingSpeed = 0.0f;
+		bool SpeedTestFailed = false;     // the test crashed or never ended on it
 	};
+
+	// A GPU's own driver, and not the processor drawing: only such GPUs are compared by speed
+	bool IsWorthMeasuring(const GpuDescription& gpu);
+	// One number for a GPU's speed: 85 parts what it draws, 15 parts its ray tracing (a first guess, for games like the ones here)
+	float GetGpuScore(const GpuDescription& gpu);
 
 	struct GpuChoice
 	{
@@ -58,7 +68,7 @@ namespace RHI
 	// A driver's version from Windows' number of it: "610.88 (32.0.16.1088)" for NVIDIA, whose own version is in it; else the number
 	std::string GetDriverVersion(const std::string& windowsNumber, const std::string& vendor);
 
-	// "NVIDIA GeForce RTX 3070 Ti: a graphics card, 7.8 GB, Vulkan 1.3, ray tracing"
+	// "NVIDIA GeForce RTX 3070 Ti: a graphics card, 7.8 GB, Vulkan 1.3, ray tracing, speed 100.0 and 100.0"
 	std::string DescribeGpu(const GpuDescription& gpu);
 	// The list with its numbers, and which one is used and why
 	void LogGpus(const std::vector<GpuDescription>& gpus, const GpuChoice& choice);

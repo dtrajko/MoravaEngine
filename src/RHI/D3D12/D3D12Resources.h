@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHI/D3D12/D3D12Common.h"
+#include "RHI/GpuMemory.h"
 
 #include <D3D12MemAlloc.h>
 
@@ -46,6 +47,7 @@ namespace RHI::D3D12
 		ComPtr<ID3D12Resource> m_Resource;
 		uint64_t m_Size = 0;
 		uint8_t* m_Mapped = nullptr;
+		GpuMemoryEntry m_Memory;
 		uint32_t m_View = DescriptorHeap::None; // (IsAccelStructBuildInput) the shaders' raw view of all of it: GetShaderAddress
 	};
 
@@ -90,6 +92,7 @@ namespace RHI::D3D12
 		ComPtr<D3D12MA::Allocation> m_Allocation;
 		ComPtr<ID3D12Resource> m_Resource;
 		bool m_IsTarget = false;
+		GpuMemoryEntry m_Memory;
 		std::mutex m_TargetsMutex;
 		std::map<TargetKey, uint32_t> m_Targets;   // in the device's heap of color or depth targets
 	};

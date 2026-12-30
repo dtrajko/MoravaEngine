@@ -3,13 +3,16 @@
 #include "Core/Application.h"
 #include "Core/EnginePaths.h"
 #include "Core/Log.h"
+#include "Core/Process.h"
 #include "Core/Window.h"
 
 #include "Game/GameSettings.h"
 
 #include "Project/Project.h"
 
-#include "RHI/GpuChoice.h"
+#include "Renderer/GpuSpeedTest.h"
+
+#include "RHI/GpuSpeed.h"
 
 #if defined(GRAPHICS_API_WEBGPU)
 #include "RHI/WebGPU/WebGPURHI.h"
@@ -19,11 +22,30 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <thread>
 
 
 static RHI::GraphicsAPI s_GraphicsAPI = RHI::GraphicsAPI::VULKAN;
 static void (*s_NoDeviceHandler)() = nullptr;
+
+// A game's own folder may not be writable: what it keeps goes where its log is (empty: not kept)
+static std::string GetCacheFolder()
+{
+	if (Project::GetOpen() && Project::GetOpen()->Shipped)
+	{
+		return GameSettings::GetUserDataFolder(*Project::GetOpen());
+	}
+	return RESOURCES_DIR "/Cache";
+}
+
+static void SetGpuSpeedFile()
+{
+	const std::string folder = GetCacheFolder();
+	RHI::SetGpuSpeedFile(folder.empty() ? std::string() : folder + "/GpuSpeeds.txt");
+}
 
 bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 {
@@ -33,6 +55,7 @@ bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 		RHI::D3D12::PretendMissing();
 	}
 #endif
+	SetGpuSpeedFile();
 	if (commandLine.GraphicsAPI.empty() || commandLine.GraphicsAPI == "vulkan")
 	{
 		s_GraphicsAPI = RHI::GraphicsAPI::VULKAN;
@@ -81,9 +104,11 @@ enum class GpuFound
 	Yes,
 };
 
+static std::vector<RHI::GpuDescription> s_FoundGpus; // the last look's, for MeasureGpus: a look takes a tenth of a second
+
 static GpuFound LookForGpu(RHI::GraphicsAPI api, std::string& reason)
 {
-	const std::vector<RHI::GpuDescription> gpus = RHI::FindGpus(api, reason);
+	const std::vector<RHI::GpuDescription>& gpus = s_FoundGpus = RHI::FindGpus(api, reason);
 	const int best = RHI::ChooseGpu(gpus, std::string()).Index;
 	return best < 0 ? GpuFound::None : gpus[best].Kind == RHI::GpuKind::Software ? GpuFound::Software : GpuFound::Yes;
 }
@@ -110,7 +135,120 @@ bool RHIContext::FindGpu(bool mayChange, std::string& reason)
 		s_GraphicsAPI = other;
 		return true;
 	}
+	s_FoundGpus.clear(); // (the other API's)
 	return found != GpuFound::None;
+}
+
+// The line MeasureThisGpu writes for MeasureGpus, and its exit codes
+static constexpr const char* SpeedLine = "GPU-SPEED";
+static constexpr int ExitNotMeasured = 5; // nothing is wrong with the GPU: a shader is missing, or it isn't there any more
+
+void RHIContext::MeasureGpus()
+{
+	const ApplicationCommandLine& commandLine = Application::Get()->GetCommandLine();
+	const std::vector<RHI::GpuDescription>& gpus = s_FoundGpus;
+	std::vector<int> measured = RHI::FindGpusToMeasure(gpus, RHI::GetAskedGpu());
+	if (commandLine.MeasureGpus)
+	{
+		measured.clear();
+		for (int i = 0; i < (int)gpus.size(); i++)
+		{
+			if (gpus[i].Missing.empty()) // (the processor drawing too: to try this on a computer with one GPU)
+			{
+				measured.push_back(i);
+			}
+		}
+	}
+	for (int index : measured)
+	{
+		const RHI::GpuDescription& gpu = gpus[index];
+		std::vector<std::string> arguments = { "--measure-this-gpu", "--no-validation", "--gpu", std::to_string(index + 1), "--rhi",
+			s_GraphicsAPI == RHI::GraphicsAPI::WEBGPU ? "webgpu" : s_GraphicsAPI == RHI::GraphicsAPI::D3D12 ? "d3d12" : "vulkan" };
+		if (s_GraphicsAPI == RHI::GraphicsAPI::WEBGPU)
+		{
+			arguments.insert(arguments.end(), { "--webgpu-api", gpu.API.find("D3D12") != std::string::npos ? "d3d12" : "vulkan" });
+		}
+		// The same game: its pack has the test's shaders (a finished game finds its pack by itself)
+		if (!commandLine.PackPath.empty())
+		{
+			arguments.insert(arguments.end(), { "--pack", commandLine.PackPath });
+		}
+		if (!commandLine.ProjectPath.empty())
+		{
+			arguments.insert(arguments.end(), { "--project", commandLine.ProjectPath });
+		}
+		else if (!commandLine.ScenePath.empty())
+		{
+			arguments.insert(arguments.end(), { "--scene", commandLine.ScenePath });
+		}
+		const auto start = std::chrono::steady_clock::now();
+		RHI::GpuSpeed speed;
+		bool hasLine = false;
+		std::string error;
+		const int exitCode = Process::Run(Process::GetExecutablePath().u8string(), arguments, std::string(), [&](const std::string& line)
+		{
+			if (line.compare(0, std::string(SpeedLine).size(), SpeedLine) == 0)
+			{
+				hasLine = std::sscanf(line.c_str() + std::string(SpeedLine).size(), "%f %f", &speed.Speed, &speed.RayTracingSpeed) == 2;
+			}
+		}, error);
+		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+		if (hasLine)
+		{
+			Log::GetLogger()->info("GPU {0}, {1}: speed {2:.1f}, ray tracing {3:.1f} (an RTX 3070 Ti has 100), measured in {4:.1f} s", index + 1, gpu.Name,
+				speed.Speed, speed.RayTracingSpeed, seconds);
+		}
+		else if (exitCode == ExitNotMeasured || exitCode == -1)
+		{
+			Log::GetLogger()->warn("GPU {0}, {1}: its speed wasn't measured{2}", index + 1, gpu.Name, error.empty() ? "" : " (" + error + ")");
+			continue; // (tried again in the next run)
+		}
+		else
+		{
+			speed.Failed = true;
+			Log::GetLogger()->warn("GPU {0}, {1}: the speed test failed on it after {2:.1f} s (exit code {3}); not tried again with this driver", index + 1, gpu.Name,
+				seconds, exitCode);
+		}
+		RHI::KeepGpuSpeed(gpu, speed);
+	}
+}
+
+int RHIContext::MeasureThisGpu()
+{
+	// A driver can hang: then this process ends all the same, and the game starts. (A first start can take seconds)
+	std::thread([]()
+	{
+		std::this_thread::sleep_for(std::chrono::seconds(15));
+		std::_Exit(3);
+	}).detach();
+	// To see what happens then: MORAVA_GPU_SPEED_TEST=crash or hang in the environment
+	if (const char* test = std::getenv("MORAVA_GPU_SPEED_TEST"))
+	{
+		if (std::string(test) == "crash")
+		{
+			std::_Exit(4);
+		}
+		while (std::string(test) == "hang")
+		{
+			std::this_thread::sleep_for(std::chrono::seconds(1));
+		}
+	}
+
+	WindowSpecification window("Morava GPU speed test", 320, 200);
+	window.VSync = false;
+	window.Hidden = true;
+	Application::Get()->InitWindow(window);
+	std::optional<RHI::GpuSpeed> speed;
+	if (RHI::GetGpuChoice().AskedProblem.empty())
+	{
+		speed = RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::TimerQueries) ? GpuSpeedTest::Measure() : RHI::GpuSpeed();
+	}
+	if (speed)
+	{
+		std::printf("\n%s %.3f %.3f\n", SpeedLine, speed->Speed, speed->RayTracingSpeed);
+	}
+	std::fflush(stdout);
+	std::_Exit(speed ? 0 : ExitNotMeasured); // (at once: there is nothing to save)
 }
 
 void RHIContext::ListGpus()
@@ -169,13 +307,8 @@ void RHIContext::CreateDevice()
 	desc.EnableValidation = commandLine.Validation;
 	// (As Vulkan's validation layer: VulkanContext)
 	desc.SkipValidation = !commandLine.Validation && (commandLine.NoValidation || (Project::GetOpen() && Project::GetOpen()->Shipped));
-	desc.PipelineCacheFolder = RESOURCES_DIR "/Cache/Pipelines";
-	if (Project::GetOpen() && Project::GetOpen()->Shipped)
-	{
-		// A game's own folder may not be writable: its caches go where its log is (empty: not kept)
-		const std::string folder = GameSettings::GetUserDataFolder(*Project::GetOpen());
-		desc.PipelineCacheFolder = folder.empty() ? std::string() : folder + "/Pipelines";
-	}
+	const std::string cacheFolder = GetCacheFolder();
+	desc.PipelineCacheFolder = cacheFolder.empty() ? std::string() : cacheFolder + "/Pipelines";
 	if (!RHI::CreateDevice(desc))
 	{
 		Log::GetLogger()->critical("No graphics device for the window: the application ends");

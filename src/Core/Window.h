@@ -22,6 +22,7 @@ struct WindowSpecification
 	// Fullscreen at this size, when the primary monitor has a video mode of it (0: at the monitor's own)
 	uint32_t FullscreenWidth = 0, FullscreenHeight = 0;
 	bool VSync = true;
+	bool Hidden = false; // never shown: a device needs a window (--measure-this-gpu)
 
 	WindowSpecification(std::string title = "Untitled", uint32_t width = 1280, uint32_t height = 720)
 	: Title(title), Width(width), Height(height) {}

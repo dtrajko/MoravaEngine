@@ -63,6 +63,15 @@ void PlayerLayer::OnAttach()
 		return;
 	}
 
+	// What the game remembered from its last run, in the user's folder: the player's settings and the game's (the C# Settings
+	// class), and its progress (SaveData). Without a project: for this run only. Before the scene: the quality level says how
+	// large its textures are
+	const Project* project = Project::GetOpen();
+	m_Systems.OpenSettings(project ? GameSettings::GetUserFile(*project, GameSettings::SettingsFile) : std::string(),
+		project ? GameSettings::GetUserFile(*project, GameSettings::SaveDataFile) : std::string());
+	StartQuality();
+	ApplyTextureDetail();
+
 	std::string name, error;
 	if (!SceneLoader::Open(scenePath, m_Scene, name, m_RenderSettings, error))
 	{
@@ -97,11 +106,6 @@ void PlayerLayer::OnAttach()
 	}
 	m_Input.SetMap(GameSystems::LoadInputMap());
 	m_Systems.SetSceneInfo(name, m_ScenePath);
-	// What the game remembered from its last run, in the user's folder: the player's settings and the game's (the C# Settings
-	// class), and its progress (SaveData). Without a project: for this run only
-	const Project* project = Project::GetOpen();
-	m_Systems.OpenSettings(project ? GameSettings::GetUserFile(*project, GameSettings::SettingsFile) : std::string(),
-		project ? GameSettings::GetUserFile(*project, GameSettings::SaveDataFile) : std::string());
 	const PlayerSettings& player = m_Systems.GetSettings().GetPlayer();
 	m_Resolution = player.Resolution.value_or(PlayerResolution());
 	GLFWwindow* window = Application::Get()->GetWindow()->GetHandle();
@@ -109,7 +113,6 @@ void PlayerLayer::OnAttach()
 	{
 		PlaceWindow(window); // the player's window size, fitted to the monitor
 	}
-	StartQuality();
 	UpdateDisplayState(Application::Get()->GetWindow()->GetHandle()); // the scripts' OnCreate may ask
 	m_Systems.Begin(&m_Scene, &m_Input);
 	m_Playing = true;
@@ -189,9 +192,9 @@ void PlayerLayer::SetQuality(QualityTier tier, const char* why)
 	if (tier == QualityTier::Auto)
 	{
 		const QualityGPU gpu = Renderer::GetQualityGPU();
-		tier = ChooseQualityTier(gpu);
-		Log::GetLogger()->info("Quality: {0}, {1} (chosen for this GPU: {2}, {3} ray tracing): {4}", GetQualityTierName(tier), why,
-			gpu.Discrete ? "a graphics card" : "in the processor", gpu.RayTracing ? "with" : "without", Quality::Describe(tier));
+		tier = Quality::ChooseTier(gpu);
+		Log::GetLogger()->info("Quality: {0}, {1} (chosen for this GPU: {2}): {3}", GetQualityTierName(tier), why, Quality::DescribeChoice(gpu),
+			Quality::Describe(tier));
 	}
 	else
 	{
@@ -207,6 +210,12 @@ void PlayerLayer::SetRenderScale(float scale)
 	Renderer::SetRenderScale(option > 0.0f ? option : scale);
 	Log::GetLogger()->info("Render scale: {0:.0f} %, {1}", Renderer::GetRenderScale() * 100.0f,
 		option > 0.0f ? "as --render-scale asks" : scale > 0.0f ? "the player's choice" : "the quality level's");
+}
+
+void PlayerLayer::ApplyTextureDetail()
+{
+	const std::string& option = Application::Get()->GetCommandLine().TextureDetail; // holds for the run
+	Renderer::SetReducedTextures(option.empty() ? Quality::HasReducedTextures(Renderer::GetQualityTier()) : option == "reduced");
 }
 
 void PlayerLayer::StartQuality()
@@ -509,11 +518,6 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	UpdateDisplayState(window);
 	m_GameLoop.Frame(ts.GetSeconds(), &m_Systems);
 	Renderer::SetGameTime(true, m_GameLoop.GetTimeScale()); // the particles move on the game's time
-	std::string load;
-	if (m_Systems.TakeSceneLoad(load))
-	{
-		LoadScene(load.empty() ? m_ScenePath : load);
-	}
 	bool fullscreen = false;
 	if (m_Systems.TakeFullscreenRequest(fullscreen) && fullscreen != (glfwGetWindowMonitor(window) != nullptr))
 	{
@@ -523,6 +527,14 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	if (m_Systems.TakeQuit())
 	{
 		Application::Get()->GetWindow()->SetShouldClose(true); // as if the window was closed: this frame is the last
+	}
+	// The scene last: the game systems start anew with it, and what a script asked for in the same frame would be lost. The
+	// quality level chosen then counts for it
+	std::string load;
+	if (m_Systems.TakeSceneLoad(load))
+	{
+		UpdateDisplayState(window);
+		LoadScene(load.empty() ? m_ScenePath : load);
 	}
 
 	// The view fills the window: the camera's aspect ratio follows it (the swapchain's size, in pixels)
@@ -567,6 +579,7 @@ void PlayerLayer::LoadScene(const std::string& path)
 {
 	const auto start = std::chrono::steady_clock::now();
 	Renderer::WaitIdle(); // the scene's models may still be drawn by frames in flight
+	ApplyTextureDetail(); // (the player may have chosen another quality level since the last scene)
 	std::string name, error;
 	RenderSettings settings;
 	if (!SceneLoader::Open(path, m_Scene, name, settings, error))

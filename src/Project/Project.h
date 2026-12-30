@@ -39,7 +39,7 @@ struct ProjectBuild
 	std::string Version = "1.0.0";         // up to four numbers
 	std::string Icon;                      // a square image, relative to the project folder (empty: none)
 	std::vector<ProjectBuildScene> Scenes; // the scenes it ships (empty: all the project's); the start scene always
-	// The quality tier until the player chooses one (11.4); Auto: the GPU's (ChooseQualityTier)
+	// The quality tier until the player chooses one (11.4); Auto: the GPU's (Quality::ChooseTier)
 	QualityTier DefaultQuality = QualityTier::Auto;
 	// The graphics API the game runs on, as --rhi names it: "vulkan"; "d3d12" (Windows only) and "webgpu" (Windows only so
 	// far), both with Vulkan on a computer without a GPU for them; or "automatic": Vulkan, and WebGPU on a computer without a

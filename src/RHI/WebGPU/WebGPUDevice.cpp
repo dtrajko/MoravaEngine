@@ -1,4 +1,5 @@
 #include "RHI/WebGPU/WebGPUCommandList.h"
+#include "RHI/GpuSpeed.h"
 #include "RHI/GpuFeatures.h"
 
 #include "Core/Log.h"
@@ -126,6 +127,7 @@ namespace RHI::WebGPU
 		adapter.GetInfo(&info);
 		GpuDescription gpu;
 		gpu.Name = std::string(std::string_view(info.device));
+		gpu.Driver = std::string(std::string_view(info.description));
 		gpu.API = std::string("WebGPU on ") + (info.backendType == wgpu::BackendType::D3D12 ? "D3D12" : info.backendType == wgpu::BackendType::Vulkan ? "Vulkan" : "another API");
 		gpu.Kind = info.adapterType == wgpu::AdapterType::DiscreteGPU ? GpuKind::Discrete : info.adapterType == wgpu::AdapterType::IntegratedGPU ? GpuKind::Integrated :
 			info.adapterType == wgpu::AdapterType::CPU ? GpuKind::Software : GpuKind::Other;
@@ -171,6 +173,7 @@ namespace RHI::WebGPU
 				here.push_back(wgpu::Adapter::Acquire(found[i]));
 				gpusHere.push_back(Describe(here.back()));
 			}
+			AddGpuSpeeds(gpusHere);
 			const GpuChoice choiceHere = ChooseGpu(gpusHere, GetAskedGpu());
 			const bool software = choiceHere.Index >= 0 && gpusHere[choiceHere.Index].Kind == GpuKind::Software;
 			if (choice.Index < 0 || (choiceHere.Index >= 0 && !software))

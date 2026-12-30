@@ -406,6 +406,75 @@ Ref<Texture2D> ResourceManager::LoadTexture2D(std::string filePath, bool sRGB)
     return texture;
 }
 
+#if defined(GRAPHICS_API_VULKAN)
+static bool s_ReducedMaterialMaps = false;
+
+// A map's cooked file into the texture (null: a new one). Decoded where the GPU can't sample its blocks. False: there is no cooked file
+static bool LoadCookedMap(const std::string& filePath, TextureCook::MapKind kind, Ref<RHITexture2D>& texture)
+{
+    TextureCook::CookedTexture cooked;
+    double milliseconds = 0.0;
+    if (!TextureCook::Read(filePath, kind, cooked, milliseconds))
+    {
+        return false;
+    }
+    if (s_ReducedMaterialMaps)
+    {
+        cooked.DropLargestLevels(TextureCook::GetLevelsToDrop(cooked.Width, cooked.Height));
+    }
+    if (RHITexture2D::IsSupported(cooked))
+    {
+        if (texture)
+        {
+            texture->Replace(cooked);
+        }
+        else
+        {
+            texture = Ref<RHITexture2D>::Create(filePath, cooked);
+        }
+        return true;
+    }
+    std::vector<uint8_t> rgba;
+    uint32_t width = 0, height = 0;
+    if (!TextureCook::ReadPixels(filePath, kind, rgba, width, height, s_ReducedMaterialMaps))
+    {
+        return false;
+    }
+    const ImageFormat format = kind == TextureCook::MapKind::Color ? ImageFormat::SRGB : ImageFormat::RGBA;
+    if (texture)
+    {
+        texture->Replace(format, width, height, rgba.data());
+    }
+    else
+    {
+        texture = Ref<RHITexture2D>::Create(format, width, height, rgba.data());
+        texture->SetPath(filePath);
+    }
+    return true;
+}
+#endif
+
+uint32_t ResourceManager::SetReducedMaterialMaps(bool reduced)
+{
+    uint32_t changed = 0;
+#if defined(GRAPHICS_API_VULKAN)
+    if (s_ReducedMaterialMaps == reduced)
+    {
+        return 0;
+    }
+    s_ReducedMaterialMaps = reduced;
+    for (auto& [key, texture] : s_HazelTextures2D)
+    {
+        if (key.CookedKind >= 0)
+        {
+            Ref<RHITexture2D> map = texture.As<RHITexture2D>();
+            changed += LoadCookedMap(texture->GetPath(), (TextureCook::MapKind)key.CookedKind, map) ? 1 : 0;
+        }
+    }
+#endif
+    return changed;
+}
+
 Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind)
 {
     const bool sRGB = kind == TextureCook::MapKind::Color;
@@ -423,32 +492,17 @@ Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, Tex
             return entry->second;
         }
 
-        TextureCook::CookedTexture cooked;
-        double milliseconds = 0.0;
-        if (TextureCook::Read(filePath, kind, cooked, milliseconds))
+        const auto start = std::chrono::steady_clock::now();
+        Ref<RHITexture2D> cooked;
+        if (LoadCookedMap(filePath, kind, cooked))
         {
-            const auto start = std::chrono::steady_clock::now();
-            Ref<Texture2D> texture;
-            std::vector<uint8_t> rgba;
-            uint32_t width = 0, height = 0;
-            if (!RHITexture2D::IsSupported(cooked) && TextureCook::ReadPixels(filePath, kind, rgba, width, height))
-            {
-                // A size WebGPU doesn't take compressed: decoded
-                texture = Ref<RHITexture2D>::Create(sRGB ? ImageFormat::SRGB : ImageFormat::RGBA, width, height, rgba.data());
-                texture->SetPath(filePath);
-            }
-            else
-            {
-                texture = Ref<RHITexture2D>::Create(filePath, cooked);
-            }
-            const double upload = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-            s_HazelTextures2D.insert(std::make_pair(key, texture));
-            Log::GetLogger()->info("ResourceManager: A cooked texture read [key: '{0}', {1} x {2}, read {3:.1f} ms, upload {4:.1f} ms]", key.Path, cooked.Width, cooked.Height, milliseconds, upload);
-            return texture;
+            s_HazelTextures2D.insert(std::make_pair(key, cooked));
+            Log::GetLogger()->info("ResourceManager: A cooked texture read [key: '{0}', {1} x {2}, {3:.1f} ms]", key.Path, cooked->GetWidth(), cooked->GetHeight(),
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+            return cooked;
         }
 
         const bool alreadyLoaded = s_HazelTextures2D.count({ key.Path, sRGB }) > 0;
-        const auto start = std::chrono::steady_clock::now();
         Ref<Texture2D> texture = LoadTexture2D(filePath, sRGB);
         if (texture && texture->Loaded())
         {
@@ -470,13 +524,11 @@ Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, Tex
         {
             return entry->second;
         }
-        std::vector<uint8_t> rgba;
-        uint32_t width = 0, height = 0;
-        if (TextureCook::ReadPixels(filePath, kind, rgba, width, height))
+        Ref<RHITexture2D> decoded;
+        if (LoadCookedMap(filePath, kind, decoded))
         {
-            Ref<Texture2D> texture = Ref<RHITexture2D>::Create(sRGB ? ImageFormat::SRGB : ImageFormat::RGBA, width, height, rgba.data());
-            s_HazelTextures2D.insert(std::make_pair(key, texture));
-            return texture;
+            s_HazelTextures2D.insert(std::make_pair(key, decoded));
+            return decoded;
         }
     }
 #endif

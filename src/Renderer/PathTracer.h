@@ -53,8 +53,10 @@ public:
 
 	void Create();
 	void Destroy();
-	// Follows the viewport: a new image of this size, without samples. The set that shows it is made again (GetImageTexture)
+	// Follows the viewport. The image itself (16 bytes a pixel) is made by the first Record, and goes with Release while nothing is path
+	// traced; the set that shows it is made again (GetImageTexture)
 	void Resize(uint32_t width, uint32_t height);
+	void Release();
 
 	// After RayTracing::Record (rayTracing: its GetSets); frameSet: the per-frame set 0. sceneVersion: a number that
 	// changes whenever the scene does (meshes, materials, lights, environment). skyboxLod: the level of the environment
@@ -65,7 +67,7 @@ public:
 	// The next Record starts the average over
 	void Restart() { m_Samples = 0; }
 
-	RHI::Texture* GetImageTexture() const { return m_Image.Get(); }
+	RHI::Texture* GetImageTexture() const { return m_Image.Get(); } // null: nothing traced yet
 	// Paths per pixel in the image
 	uint32_t GetSamples() const { return m_Samples; }
 	uint32_t GetWidth() const { return m_Image ? m_Image->GetDesc().Width : 0; }
@@ -76,6 +78,7 @@ private:
 	RHI::ComputePipelineHandle m_Pipeline; // on a device with ray tracing
 	RHI::BindingSetHandle m_ImageSet;      // its set 1: the image
 	RHI::TextureHandle m_Image;
+	uint32_t m_Width = 0, m_Height = 0;    // the viewport's
 	uint32_t m_Samples = 0;
 	uint64_t m_Version = 0; // of everything the image's samples were traced with
 };

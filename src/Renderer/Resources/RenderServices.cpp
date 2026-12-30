@@ -116,6 +116,8 @@ void RenderServices::Init()
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EnvironmentMipFilter.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EnvironmentIrradiance.glsl");
 
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GpuSpeedTest.glsl"); // (GpuSpeedTest loads it itself: here the editor puts it into the cache)
+
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Grid.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SceneComposite.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ViewportComposite.glsl"); // EditorAppScene: composite with bloom

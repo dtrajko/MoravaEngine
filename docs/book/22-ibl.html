@@ -100,7 +100,8 @@ float theta = acos(cubeTC.y);
    vec2 uv = vec2(phi / (2.0 * PI) + 0.5, theta / PI);</pre>
 <p>Straight up, (0, 1, 0), has theta = 0: the top row of the image. A direction on the horizon has theta = π / 2: the middle row.</p>
 <p>The sizes:</p>
-<pre data-source="src/Renderer/Renderer.cpp">const uint32_t cubemapSize = 1024;
+<pre data-source="src/Renderer/Renderer.cpp">const uint32_t cubemapSize = 1024; // the sky itself
+...
 const uint32_t irradianceMapSize = 32;</pre>
 
 <h3 id="irradiance">The irradiance map</h3>
@@ -124,12 +125,12 @@ should be. The value stored is therefore the irradiance divided by π, ready to 
 <p>A texture's <i>mip levels</i> (chapter 7) are smaller and smaller copies of it. Here they hold something else: each level is the environment
 reflected by a rougher surface. It fits well, since a blurrier image needs fewer pixels.</p>
 <pre data-source="src/Renderer/Renderer.cpp">const float deltaRoughness = 1.0f / glm::max((float)s_Data.envFiltered-&gt;GetMipLevelCount() - 1.0f, 1.0f);
-for (uint32_t i = 0, size = cubemapSize; i &lt; mipFilterLevels; i++, size /= 2)
+for (uint32_t i = 0, size = filteredSize; i &lt; mipFilterLevels; i++, size /= 2)
 {
 	const float roughness = glm::max(i * deltaRoughness, 0.05f);
 	dispatch(s_EnvMapCompute.MipFilterPipeline.Get(), sets[1 + i].Get(), size, &amp;roughness, sizeof(roughness));
 }</pre>
-<p>1024 pixels halve ten times down to 1, so there are 11 levels, for the roughnesses 0.05 (not 0, as in chapter 21), 0.1, 0.2 and so on up to 1.</p>
+<p>This cube has 1024 pixels too, or 512 at the lowest quality level (chapter 45), to save memory. 1024 pixels halve ten times down to 1, so there are 11 levels, for the roughnesses 0.05 (not 0, as in chapter 21), 0.1, 0.2 and so on up to 1.</p>
 <p>Here the directions are not spread evenly. With a smooth surface nearly all of them would miss the narrow cone that matters. The shader draws them from the GGX
 distribution of chapter 21 instead, most of them where most facets point: <i>importance sampling</i>. That way 1,024 samples per pixel do.</p>
 <p>A small bright lamp in the photo is still a problem: a few samples hit it by chance, others don't, and the blurred picture gets speckles. The remedy is to read an average instead of a single pixel, from

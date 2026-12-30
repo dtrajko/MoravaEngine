@@ -342,6 +342,14 @@ namespace TerrainRenderer
 		s_ByModel.clear();
 	}
 
+	void ForgetBindings()
+	{
+		for (auto& [entity, gpu] : s_Terrains)
+		{
+			gpu.Set = nullptr; // (freed after the frames in flight)
+		}
+	}
+
 	void SetViewPosition(const glm::vec3& worldPosition, float detailZoom)
 	{
 		s_ViewPosition = worldPosition;
