@@ -37,6 +37,7 @@ jobs:
             cc: clang
             cxx: clang++
             cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_SCENE=ENV_MAP_VULKAN "-DCMAKE_CXX_FLAGS=-Xclang -fno-pch-timestamp"
+            weak-gpu-smoke-test: true # a scene without the optional GPU features (not in GCC Vulkan: that check is required, and slow)
           - name: GCC OpenGL
             cc: gcc
             cxx: g++
@@ -139,7 +140,7 @@ jobs:
       # The same scene as on a GPU without any of the optional features (src/RHI/GpuFeatures.h): what replaces them has to run,
       # and as Vulkan doesn't get them either, its validation layer reports a pass that uses one all the same
       - name: Smoke test without the optional GPU features
-        if: matrix.smoke-test && !matrix.player-smoke-test
+        if: matrix.weak-gpu-smoke-test
         run: |
           set -o pipefail
           xvfb-run -a -s '-screen 0 1920x1080x24' timeout 600 build/MoravaEngine --scene Scenes/GI_Cube.mscene --exit-after 10 --without all 2>&1 | tee weak-gpu-smoke-test.log
@@ -320,12 +321,13 @@ jobs:
           grep -q "The game crashed" "$USER_FOLDER/Player.log" || { echo "::error::A crash left no line in the log"; exit 1; }
 
       - name: Smoke test log
-        if: always() && (matrix.smoke-test || matrix.player-smoke-test)
+        if: always() && (matrix.smoke-test || matrix.player-smoke-test || matrix.weak-gpu-smoke-test)
         uses: actions/upload-artifact@v7.0.2
         with:
           name: smoke-test-log-linux-${{ strategy.job-index }}
           path: |
             smoke-test.log
+            weak-gpu-smoke-test.log
             erika-smoke-test.log
             collector-smoke-test.log
             build-game.log
