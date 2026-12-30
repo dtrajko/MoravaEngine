@@ -17,6 +17,7 @@
 #include "Platform/Vulkan/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
 #include "RHI/GpuChoice.h"
+#include "RHI/GpuFeatures.h"
 #include "RHI/Vulkan/VulkanSupport.h"
 #endif
 
@@ -55,6 +56,7 @@ int main(int argc, char** argv)
 
 	const ApplicationCommandLine options = ApplicationCommandLine::Parse(argc, argv);
 	RHI::SetAskedGpu(options.Gpu); // (the tests' too)
+	RHI::SwitchOffFeatures(options.Without);
 	if (WebGPUTests::IsAsked(options))
 	{
 		return WebGPUTests::Run(options);
@@ -113,10 +115,6 @@ int main(int argc, char** argv)
 			commandLine.NoValidation = true;
 			Application::Get()->SetCommandLine(commandLine);
 		}
-	}
-	if (Application::Get()->GetCommandLine().NoRayTracing)
-	{
-		VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
 	}
 	VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain
 #endif

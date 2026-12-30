@@ -1,10 +1,12 @@
 #include "RHI/WebGPU/WebGPUCommandList.h"
+#include "RHI/GpuFeatures.h"
 
 #include "Core/Log.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <functional>
 #include <thread>
 
 #if !defined(__EMSCRIPTEN__)
@@ -34,6 +36,72 @@ namespace RHI::WebGPU
 		}
 		delete device;
 		return nullptr;
+	}
+
+	static RHI::Limits ConvertLimits(const wgpu::Limits& limits)
+	{
+		RHI::Limits result;
+		result.MaxTextureDimension2D = limits.maxTextureDimension2D;
+		result.MaxTextureArrayLayers = limits.maxTextureArrayLayers;
+		result.MaxBindingLayouts = std::min(limits.maxBindGroups, MaxBindingLayouts);
+		result.MaxSampledTexturesPerStage = limits.maxSampledTexturesPerShaderStage;
+		result.MaxSamplersPerStage = limits.maxSamplersPerShaderStage;
+		result.MaxStorageBuffersPerStage = limits.maxStorageBuffersPerShaderStage;
+		result.MaxStorageTexturesPerStage = limits.maxStorageTexturesPerShaderStage;
+		result.MaxConstantBuffersPerStage = limits.maxUniformBuffersPerShaderStage;
+		result.MaxConstantBufferBindingSize = limits.maxUniformBufferBindingSize;
+		result.MaxStorageBufferBindingSize = limits.maxStorageBufferBindingSize;
+		result.ConstantBufferOffsetAlignment = limits.minUniformBufferOffsetAlignment;
+		result.StorageBufferOffsetAlignment = limits.minStorageBufferOffsetAlignment;
+		result.MaxRenderTargets = limits.maxColorAttachments;
+		result.MaxComputeThreadGroupSizeX = limits.maxComputeWorkgroupSizeX;
+		result.MaxComputeThreadGroupSizeY = limits.maxComputeWorkgroupSizeY;
+		result.MaxComputeThreadGroupSizeZ = limits.maxComputeWorkgroupSizeZ;
+		result.MaxComputeThreadsPerGroup = limits.maxComputeInvocationsPerWorkgroup;
+		result.MaxComputeSharedMemorySize = limits.maxComputeWorkgroupStorageSize;
+		return result;
+	}
+
+	// Before there is a device, or with it: has says which of WebGPU's features are there
+	static FormatSupport FindFormatSupport(Format format, const std::function<bool(wgpu::FeatureName)>& has)
+	{
+		using S = FormatSupport;
+		const S sampled = S::Texture | S::ShaderLoad | S::ShaderSample;
+		const S target = S::RenderTarget | S::Blendable;
+		const S load = S::ShaderStorageLoad, store = S::ShaderStorageStore;
+		const bool tier1 = has(wgpu::FeatureName::TextureFormatsTier1), tier2 = has(wgpu::FeatureName::TextureFormatsTier2);
+		const S storeTier1 = tier1 ? store : S::None, loadTier2 = tier2 ? load : S::None;
+		const S filter32 = has(wgpu::FeatureName::Float32Filterable) ? S::ShaderSample : S::None;
+		const S blend32 = has(wgpu::FeatureName::Float32Blendable) ? S::Blendable : S::None;
+		S result = S::None;
+		switch (format)
+		{
+		case Format::R8_UNORM: result = sampled | target | storeTier1 | loadTier2; break;
+		case Format::RG8_UNORM: result = sampled | target | storeTier1; break;
+		case Format::RGBA8_UNORM: result = sampled | target | store | loadTier2; break;
+		case Format::SRGBA8_UNORM: case Format::SBGRA8_UNORM: result = sampled | target; break;
+		case Format::BGRA8_UNORM: result = sampled | target | (has(wgpu::FeatureName::BGRA8UnormStorage) ? store : S::None); break;
+		case Format::RGBA8_UINT: case Format::RGBA16_UINT: case Format::RGBA32_UINT: case Format::RGBA32_SINT:
+			result = S::Texture | S::ShaderLoad | S::RenderTarget | store | loadTier2; break;
+		case Format::R16_UINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | S::IndexBuffer | storeTier1 | loadTier2; break;
+		case Format::R16_FLOAT: result = sampled | target | storeTier1 | loadTier2; break;
+		case Format::RG16_FLOAT: result = sampled | target | storeTier1; break;   // (never read and written at once)
+		case Format::RGBA16_FLOAT: result = sampled | target | store | loadTier2; break;
+		case Format::R32_UINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | S::IndexBuffer | store | load | S::ShaderAtomic; break;
+		case Format::R32_SINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | store | load | S::ShaderAtomic; break;
+		case Format::R32_FLOAT: result = S::Texture | S::ShaderLoad | S::RenderTarget | filter32 | blend32 | store | load; break;
+		case Format::RG32_SINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | store; break;
+		case Format::RG32_FLOAT: result = S::Texture | S::ShaderLoad | S::RenderTarget | filter32 | blend32 | store; break;
+		case Format::RGBA32_FLOAT: result = S::Texture | S::ShaderLoad | S::RenderTarget | filter32 | blend32 | store | loadTier2; break;
+		case Format::R10G10B10A2_UNORM: result = sampled | target | storeTier1; break;
+		case Format::R11G11B10_FLOAT: result = sampled | (has(wgpu::FeatureName::RG11B10UfloatRenderable) ? target : S::None) | storeTier1; break;
+		case Format::D16: case Format::D24S8: case Format::D32: result = S::Texture | S::ShaderLoad | S::DepthStencil; break;
+		case Format::D32S8: result = has(wgpu::FeatureName::Depth32FloatStencil8) ? S::Texture | S::ShaderLoad | S::DepthStencil : S::None; break;
+		case Format::BC5_UNORM: case Format::BC7_UNORM: case Format::BC7_UNORM_SRGB:
+			result = has(wgpu::FeatureName::TextureCompressionBC) ? sampled : S::None; break;
+		default: break;
+		}
+		return ConvertVertexFormat(format) != wgpu::VertexFormat{} ? result | S::Buffer | S::VertexBuffer : result;
 	}
 
 #if !defined(__EMSCRIPTEN__)
@@ -68,6 +136,13 @@ namespace RHI::WebGPU
 				gpu.Memory = std::max<uint64_t>(gpu.Memory, memory.heapInfo[i].size);
 			}
 		}
+		GpuAbilities abilities;
+		abilities.HasFeature = [](Feature feature) { return feature == Feature::TextureCubeArray; }; // (every WebGPU GPU, but not its compatibility mode)
+		wgpu::Limits limits = {};
+		adapter.GetLimits(&limits);
+		abilities.Limits = ConvertLimits(limits);
+		abilities.GetFormatSupport = [&](Format format) { return FindFormatSupport(format, [&](wgpu::FeatureName feature) { return adapter.HasFeature(feature); }); };
+		gpu.Missing = FindMissing(abilities);
 		return gpu;
 	}
 
@@ -198,14 +273,27 @@ namespace RHI::WebGPU
 			return false;
 		}
 
-		// Every feature the renderer can use that the GPU has, and all of its limits
+		// Every feature the renderer can use that the GPU has, and all of its limits; not those switched off (--without), so that
+		// WebGPU's own checks find what uses them all the same
+		const auto IsSwitchedOff = [](wgpu::FeatureName feature)
+		{
+			switch (feature)
+			{
+			case wgpu::FeatureName::TimestampQuery: return RHI::IsSwitchedOff(Feature::TimerQueries);
+			case wgpu::FeatureName::TextureCompressionBC: return RHI::IsSwitchedOff(Feature::TextureCompressionBC);
+			case wgpu::FeatureName::DepthClipControl: return RHI::IsSwitchedOff(Feature::DepthClamp);
+			case wgpu::FeatureName::TextureFormatsTier2: return RHI::IsSwitchedOff(Feature::StorageTextureReadWrite);
+			case wgpu::FeatureName::Float32Filterable: case wgpu::FeatureName::Float32Blendable: return RHI::IsSwitchedOff(Feature::Float32Filter);
+			default: return false;
+			}
+		};
 		std::vector<wgpu::FeatureName> features;
 		for (wgpu::FeatureName feature : { wgpu::FeatureName::TimestampQuery, wgpu::FeatureName::TextureCompressionBC, wgpu::FeatureName::DepthClipControl,
 			wgpu::FeatureName::Depth32FloatStencil8, wgpu::FeatureName::RG11B10UfloatRenderable, wgpu::FeatureName::BGRA8UnormStorage,
 			wgpu::FeatureName::Float32Filterable, wgpu::FeatureName::Float32Blendable, wgpu::FeatureName::IndirectFirstInstance,
 			wgpu::FeatureName::TextureFormatsTier1, wgpu::FeatureName::TextureFormatsTier2 })
 		{
-			if (m_Adapter.HasFeature(feature))
+			if (m_Adapter.HasFeature(feature) && !IsSwitchedOff(feature))
 			{
 				features.push_back(feature);
 			}
@@ -272,24 +360,7 @@ namespace RHI::WebGPU
 		m_Queue = m_Device.GetQueue();
 		m_FramesInFlight = std::clamp(desc.FramesInFlight, 1u, MaxFramesInFlight);
 
-		m_Limits.MaxTextureDimension2D = limits.maxTextureDimension2D;
-		m_Limits.MaxTextureArrayLayers = limits.maxTextureArrayLayers;
-		m_Limits.MaxBindingLayouts = std::min(limits.maxBindGroups, MaxBindingLayouts);
-		m_Limits.MaxSampledTexturesPerStage = limits.maxSampledTexturesPerShaderStage;
-		m_Limits.MaxSamplersPerStage = limits.maxSamplersPerShaderStage;
-		m_Limits.MaxStorageBuffersPerStage = limits.maxStorageBuffersPerShaderStage;
-		m_Limits.MaxStorageTexturesPerStage = limits.maxStorageTexturesPerShaderStage;
-		m_Limits.MaxConstantBuffersPerStage = limits.maxUniformBuffersPerShaderStage;
-		m_Limits.MaxConstantBufferBindingSize = limits.maxUniformBufferBindingSize;
-		m_Limits.MaxStorageBufferBindingSize = limits.maxStorageBufferBindingSize;
-		m_Limits.ConstantBufferOffsetAlignment = limits.minUniformBufferOffsetAlignment;
-		m_Limits.StorageBufferOffsetAlignment = limits.minStorageBufferOffsetAlignment;
-		m_Limits.MaxRenderTargets = limits.maxColorAttachments;
-		m_Limits.MaxComputeThreadGroupSizeX = limits.maxComputeWorkgroupSizeX;
-		m_Limits.MaxComputeThreadGroupSizeY = limits.maxComputeWorkgroupSizeY;
-		m_Limits.MaxComputeThreadGroupSizeZ = limits.maxComputeWorkgroupSizeZ;
-		m_Limits.MaxComputeThreadsPerGroup = limits.maxComputeInvocationsPerWorkgroup;
-		m_Limits.MaxComputeSharedMemorySize = limits.maxComputeWorkgroupStorageSize;
+		m_Limits = ConvertLimits(limits);
 
 		wgpu::AdapterInfo info = {};
 		m_Adapter.GetInfo(&info);
@@ -330,7 +401,7 @@ namespace RHI::WebGPU
 #endif
 	}
 
-	bool WebGPUDevice::QueryFeatureSupport(Feature feature) const
+	bool WebGPUDevice::HasFeature(Feature feature) const
 	{
 		switch (feature)
 		{
@@ -338,49 +409,15 @@ namespace RHI::WebGPU
 		case Feature::TextureCompressionBC: return Has(wgpu::FeatureName::TextureCompressionBC);
 		case Feature::DepthClamp: return Has(wgpu::FeatureName::DepthClipControl);
 		case Feature::TextureCubeArray: return true;
+		case Feature::StorageTextureReadWrite: return Has(wgpu::FeatureName::TextureFormatsTier2);
+		case Feature::Float32Filter: return Has(wgpu::FeatureName::Float32Filterable) && Has(wgpu::FeatureName::Float32Blendable);
 		default: return false;   // (DrawConstants: from a constant buffer, inside the backend)
 		}
 	}
 
-	FormatSupport WebGPUDevice::QueryFormatSupport(Format format) const
+	FormatSupport WebGPUDevice::GetFormatSupport(Format format) const
 	{
-		using S = FormatSupport;
-		const S sampled = S::Texture | S::ShaderLoad | S::ShaderSample;
-		const S target = S::RenderTarget | S::Blendable;
-		const S load = S::ShaderStorageLoad, store = S::ShaderStorageStore;
-		const bool tier1 = Has(wgpu::FeatureName::TextureFormatsTier1), tier2 = Has(wgpu::FeatureName::TextureFormatsTier2);
-		const S storeTier1 = tier1 ? store : S::None, loadTier2 = tier2 ? load : S::None;
-		const S filter32 = Has(wgpu::FeatureName::Float32Filterable) ? S::ShaderSample : S::None;
-		const S blend32 = Has(wgpu::FeatureName::Float32Blendable) ? S::Blendable : S::None;
-		S result = S::None;
-		switch (format)
-		{
-		case Format::R8_UNORM: result = sampled | target | storeTier1 | loadTier2; break;
-		case Format::RG8_UNORM: result = sampled | target | storeTier1; break;
-		case Format::RGBA8_UNORM: result = sampled | target | store | loadTier2; break;
-		case Format::SRGBA8_UNORM: case Format::SBGRA8_UNORM: result = sampled | target; break;
-		case Format::BGRA8_UNORM: result = sampled | target | (Has(wgpu::FeatureName::BGRA8UnormStorage) ? store : S::None); break;
-		case Format::RGBA8_UINT: case Format::RGBA16_UINT: case Format::RGBA32_UINT: case Format::RGBA32_SINT:
-			result = S::Texture | S::ShaderLoad | S::RenderTarget | store | loadTier2; break;
-		case Format::R16_UINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | S::IndexBuffer | storeTier1 | loadTier2; break;
-		case Format::R16_FLOAT: result = sampled | target | storeTier1 | loadTier2; break;
-		case Format::RG16_FLOAT: result = sampled | target | storeTier1; break;   // (never read and written at once)
-		case Format::RGBA16_FLOAT: result = sampled | target | store | loadTier2; break;
-		case Format::R32_UINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | S::IndexBuffer | store | load | S::ShaderAtomic; break;
-		case Format::R32_SINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | store | load | S::ShaderAtomic; break;
-		case Format::R32_FLOAT: result = S::Texture | S::ShaderLoad | S::RenderTarget | filter32 | blend32 | store | load; break;
-		case Format::RG32_SINT: result = S::Texture | S::ShaderLoad | S::RenderTarget | store; break;
-		case Format::RG32_FLOAT: result = S::Texture | S::ShaderLoad | S::RenderTarget | filter32 | blend32 | store; break;
-		case Format::RGBA32_FLOAT: result = S::Texture | S::ShaderLoad | S::RenderTarget | filter32 | blend32 | store | loadTier2; break;
-		case Format::R10G10B10A2_UNORM: result = sampled | target | storeTier1; break;
-		case Format::R11G11B10_FLOAT: result = sampled | (Has(wgpu::FeatureName::RG11B10UfloatRenderable) ? target : S::None) | storeTier1; break;
-		case Format::D16: case Format::D24S8: case Format::D32: result = S::Texture | S::ShaderLoad | S::DepthStencil; break;
-		case Format::D32S8: result = Has(wgpu::FeatureName::Depth32FloatStencil8) ? S::Texture | S::ShaderLoad | S::DepthStencil : S::None; break;
-		case Format::BC5_UNORM: case Format::BC7_UNORM: case Format::BC7_UNORM_SRGB:
-			result = Has(wgpu::FeatureName::TextureCompressionBC) ? sampled : S::None; break;
-		default: break;
-		}
-		return ConvertVertexFormat(format) != wgpu::VertexFormat{} ? result | S::Buffer | S::VertexBuffer : result;
+		return FindFormatSupport(format, [this](wgpu::FeatureName feature) { return Has(feature); });
 	}
 
 	// ---- Frames

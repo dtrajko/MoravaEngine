@@ -43,9 +43,9 @@ namespace RHI::WebGPU
 
 		GraphicsAPI GetGraphicsAPI() const override { return GraphicsAPI::WEBGPU; }
 		const DeviceInfo& GetDeviceInfo() const override { return m_Info; }
-		bool QueryFeatureSupport(Feature feature) const override;
+		bool HasFeature(Feature feature) const override;
 		const Limits& GetLimits() const override { return m_Limits; }
-		FormatSupport QueryFormatSupport(Format format) const override;
+		FormatSupport GetFormatSupport(Format format) const override;
 		NativeObject GetNativeObject(ObjectType) override { return NativeObject(); }
 		Swapchain* GetSwapchain() override { return m_Swapchain.get(); }
 

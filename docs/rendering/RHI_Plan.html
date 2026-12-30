@@ -186,7 +186,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
   (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
   D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, merged
-  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less, in work: G2.1, the render scale, built 2026-12-29 on branch <code>g2.1-render-scale</code> (<a href="#g21-built">as built</a>).
+  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less, in work: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, built 2026-12-30 on branch <code>g2.2-feature-table</code> (<a href="#g22-built">as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -245,6 +245,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#g1-built">G1 as built</a></li>
     <li class="sub2"><a href="#phase-g2">G2 living with less</a></li>
     <li class="sub2"><a href="#g21-built">G2.1 render scale, as built</a></li>
+    <li class="sub2"><a href="#g22-built">G2.2 what a GPU must have, as built</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (in work)</a></li>
     <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
@@ -1686,12 +1687,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         without Vulkan. <b>Not tested</b>: a real computer with two GPUs.</li>
       <li><b>Found on the way</b>: after each update of .NET the older version stayed in the build folder and went into every built game, 77 MB each. The build
         now empties that folder first.</li>
-      <li><b>Not yet</b>: WebGPU's limits aren't compared with what the renderer needs: with <a href="#phase-g2">G2</a>'s table.</li>
+      <li><b>Not in it</b>: WebGPU's limits weren't compared with what the renderer needs. Done with <a href="#g22-built">G2.2</a>'s table.</li>
     </ul>
   </div>
   <div class="box note" id="phase-g2"><b>G2 living with less <a class="permalink" href="#phase-g2" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li><b>In four PRs</b> (2026-12-29): <b>G2.1</b> the render scale (<a href="#g21-built">as built</a>); <b>G2.2</b> the table and the switches; <b>G2.3</b> smaller textures at Low, the speed test and the
+      <li><b>In four PRs</b> (2026-12-29): <b>G2.1</b> the render scale (<a href="#g21-built">as built</a>); <b>G2.2</b> the table and the switches (<a href="#g22-built">as built</a>); <b>G2.3</b> smaller textures at Low, the speed test and the
         better guess of the quality level; <b>G2.4</b> the Basic level.</li>
       <li><b>One table</b> of everything the renderer uses, for each API: required, optional with its replacement, or never needed.</li>
       <li><b>Pretending</b> to be a weaker GPU: each optional feature can be switched off by an option, as <code>--no-ray-tracing</code> does
@@ -1735,6 +1736,39 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Debug views</b> that show raw data are drawn straight at the view's size, without the two passes, so their values can be read.</li>
       <li><b>Not in it</b>: a scale that changes by itself with the frame rate, and scales over 100 %.</li>
       <li><b>Not checked yet</b>: AMD's and Intel's GPUs, and a weak GPU, for which it is made.</li>
+    </ul>
+  </div>
+  <div class="box" id="g22-built"><b>As built: G2.2 what a GPU must have, and what it may lack (branch g2.2-feature-table, 2026-12-30) <a class="permalink" href="#g22-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>One table</b> (<code>src/RHI/GpuFeatures.cpp</code>) for all three APIs: features, limits and texture formats. The editor shows it with this GPU's values: Renderer Stats &gt; GPU &gt; What it can do.
+        <div class="table-wrap"><table>
+          <tr><th>Optional feature</th><th>Name for <code>--without</code></th><th>Without it</th></tr>
+          <tr><td>ray tracing</td><td><code>ray-tracing</code></td><td>reflections and ambient occlusion from what is on the screen, light probes that draw the scene into cubes; no path tracer</td></tr>
+          <tr><td>BC texture compression</td><td><code>texture-compression</code></td><td>uncompressed material maps: more memory, the same picture</td></tr>
+          <tr><td>textures read and written in one pass</td><td><code>read-write-textures</code></td><td>the light probes keep the environment's light</td></tr>
+          <tr><td>32-bit float images filtered and blended</td><td><code>float32-filter</code></td><td>16 bits a channel</td></tr>
+          <tr><td>depth clamping</td><td><code>depth-clamp</code></td><td>a map camera cuts the terrain as everything else</td></tr>
+          <tr><td>triangles drawn as wires</td><td><code>wireframe</code></td><td>the meshes' edges as lines</td></tr>
+          <tr><td>lines wider than a pixel</td><td><code>wide-lines</code></td><td>lines of one pixel</td></tr>
+          <tr><td>timer queries</td><td><code>timers</code></td><td>no GPU times</td></tr>
+          <tr><td>pipeline statistics</td><td><code>statistics</code></td><td>no counts of vertices, triangles and pixels</td></tr>
+        </table></div></li>
+      <li><b>Required</b>: cube map arrays; 26 textures, 4 samplers, 4 storage buffers, 3 writable textures and 6 constant buffers in a shader; 256 threads in a group; eight texture formats. A GPU without one of these is
+        refused before a window opens, with the reason in words, on every API.</li>
+      <li><b>The switch</b>: <code>--without &lt;feature&gt;,&lt;feature&gt;</code>, or <code>--without all</code>. The API doesn't get the feature either, so its own checks report a pass that uses it all the same. F3 shows what is switched off.
+        <code>--no-ray-tracing</code> and <code>--no-texture-compression</code> are two of its cases.</li>
+      <li><b>The table is checked</b>: each shader is compared with it when it is loaded, and one that needs more is an error in the log. On its first run this corrected two of the table's own numbers.</li>
+      <li><b>Corrected on the way</b>:
+        <ul>
+          <li>On a GPU that can't filter 32-bit float images, WebGPU drew nothing: the environment's cube maps always had 32 bits a channel. They have 16 now, on every GPU, which also saves 128 MB.</li>
+          <li>Vulkan refused GPUs without wireframes (which have a replacement) or anisotropic filtering (which nothing uses). It didn't look for cube map arrays, and used one-channel writable images without asking for them.</li>
+          <li>The environment's compute shaders had 1,024 threads in a group; WebGPU promises 256. They have 64 now.</li>
+        </ul></li>
+      <li><b>Checked</b> (Debug, RTX 3070 Ti, with each API's validation): the Sample's Erika scene on all three APIs with everything, without everything, and without single features: no messages. Without the features that shouldn't change the
+        picture, GI_Cube and Chrome_and_Checkers differ by 0.2 to 0.5 of 255. CI runs GI_Cube with <code>--without all</code>.</li>
+      <li><b>Not checked yet</b>: a real GPU that lacks one of these.</li>
+      <li><b>Also in this PR</b>: the beams of Outpost's lamps start <a href="../games/Shooter_Plan.html#lamp-cones">inside the lamp</a>, and models have a <i>Cast Shadows</i> setting.</li>
+      <li><b>For the Basic level</b> (G2.4): 26 textures and cube map arrays are what weak GPUs and WebGPU's minimum (16 textures) don't have.</li>
     </ul>
   </div>
 

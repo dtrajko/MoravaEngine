@@ -101,9 +101,9 @@ desc.Width = m_Width;
 desc.Height = m_Height;
 desc.Format = GetRHIFormat(m_Format);
 ...
-desc.MipLevels = filtered ? Utils::CalculateMipCount(m_Width, m_Height) : 1;</pre>
+desc.MipLevels = Utils::CalculateMipCount(m_Width, m_Height);</pre>
 <p>Creating it only reserves memory. The pixels follow in a list of commands for the GPU:</p>
-<pre data-source="src/Platform/RHI/RHITexture.cpp">commandList-&gt;WriteTexture(m_Texture.Get(), 0, 0, m_Pixels.get(), (size_t)m_Width * RHI::GetFormatInfo(desc.Format).BytesPerBlock, 0);
+<pre data-source="src/Platform/RHI/RHITexture.cpp">commandList-&gt;WriteTexture(m_Texture.Get(), 0, 0, pixels, (size_t)m_Width * RHI::GetFormatInfo(desc.Format).BytesPerBlock, 0);
 if (desc.MipLevels &gt; 1)
 {
 	commandList-&gt;GenerateMips(m_Texture.Get());

@@ -61,7 +61,9 @@ public:
 	// Opaque meshes, still or skinned, of models hidden in the main view (ModelComponent::HiddenInMainView: the first-person
 	// player's own body). In this group only, so a ray that stands for what the main view shows can leave them out
 	static constexpr uint32_t MaskHiddenInMainView = 0x20;
-	static constexpr uint32_t MaskOpaqueInMainView = MaskOpaqueStatic | MaskOpaqueSkinned;
+	// Opaque meshes of models that cast no shadow (ModelComponent::CastShadows off): seen by all rays but those towards a light
+	static constexpr uint32_t MaskOpaqueNoShadow = 0x40;
+	static constexpr uint32_t MaskOpaqueInMainView = MaskOpaqueStatic | MaskOpaqueSkinned | MaskOpaqueNoShadow;
 	static constexpr uint32_t MaskOpaque = MaskOpaqueInMainView | MaskHiddenInMainView;
 	// GPUInstance::Flags
 	static constexpr uint32_t InstanceHiddenInMainView = 0x01; // of a model hidden in the main view (glass too)
@@ -114,7 +116,7 @@ public:
 	// each mesh's material (a mesh without one is left out, as in the mesh passes). hiddenInMainView: the model is
 	// ModelComponent::HiddenInMainView (see MaskHiddenInMainView).
 	void Submit(const Ref<::Model>& model, const std::vector<glm::mat4>& meshTransforms,
-		const std::vector<Ref<Material>>& materials, bool hiddenInMainView = false);
+		const std::vector<Ref<Material>>& materials, bool hiddenInMainView = false, bool castShadows = true);
 	// New meshes get their structures, the skinned models are skinned and refitted, the TLAS is built
 	// from the submitted meshes. Afterwards compute shaders can trace rays against this frame's scene.
 	void Record(RHI::CommandList* commandList);

@@ -20,6 +20,7 @@
 
 #include "Project/Project.h"
 
+#include "RHI/GpuFeatures.h"
 #include "RHI/Vulkan/VulkanSupport.h"
 
 #include <filesystem>
@@ -77,10 +78,7 @@ int main(int argc, char** argv)
 
 	Application::Get()->SetClient(std::make_unique<PlayerApplication>());
 	Application::Get()->SetCommandLine(commandLine); // the options: see ApplicationCommandLine::Parse
-	if (Application::Get()->GetCommandLine().NoRayTracing)
-	{
-		VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
-	}
+	RHI::SwitchOffFeatures(commandLine.Without); // before the window creates the device
 	if (commandLine.NoVulkan)
 	{
 		VulkanSupport::PretendMissing();

@@ -33,8 +33,8 @@ public:
 	// structures, buffer addresses, an array of all textures (descriptor indexing). The logical device then enables all
 	// of it (VulkanDevice). False: the effects keep to their rasterized versions.
 	bool IsRayTracingSupported() const { return m_RayTracingSupported; }
-	// Before the device is selected (the --no-ray-tracing command line option): as on a GPU without ray tracing
-	static void DisableRayTracing() { s_RayTracingDisabled = true; }
+	// That GPU has all of it: the extensions and every feature, on Vulkan 1.2 (whatever is switched off)
+	static bool HasRayTracing(VkPhysicalDevice device);
 	// Vulkan 1.2's features the RHI's Vulkan backend uses (every Vulkan 1.2 GPU has them): the timeline semaphore its
 	// submissions signal, and timer queries reset by the CPU
 	bool IsTimelineSemaphoreSupported() const { return m_TimelineSemaphoreSupported; }
@@ -69,7 +69,6 @@ private:
 	bool m_RayTracingSupported = false;
 	bool m_TimelineSemaphoreSupported = false;
 	bool m_HostQueryResetSupported = false;
-	static inline bool s_RayTracingDisabled = false;
 
 	std::vector<VkQueueFamilyProperties> m_QueueFamilyProperties;
 	std::unordered_set<std::string> m_SupportedExtensions;

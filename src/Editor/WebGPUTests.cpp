@@ -185,7 +185,7 @@ namespace WebGPUTests
 			cube.Width = cube.Height = CubeSize;
 			cube.ArraySize = 6;
 			cube.Dimension = TextureDimension::TextureCube;
-			cube.Format = Format::RGBA32_FLOAT;
+			cube.Format = Format::RGBA16_FLOAT;
 			cube.IsStorage = true;
 			cube.DebugName = "sky";
 			m_Cube = device->CreateTexture(cube);
@@ -247,7 +247,7 @@ namespace WebGPUTests
 			commands->SetComputeState(computeState);
 			const glm::vec4 sky(2.0f, 0.0f, 1.25f, 0.0f); // turbidity, the sun's azimuth and inclination (0: overhead)
 			commands->SetDrawConstants(sky);
-			commands->Dispatch(CubeSize / 32, CubeSize / 32, 6);
+			commands->Dispatch(CubeSize / 8, CubeSize / 8, 6);
 			commands->Close();
 			device->ExecuteCommandList(commands.Get());
 

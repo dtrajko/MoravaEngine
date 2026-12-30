@@ -1359,6 +1359,12 @@ static void ModelPropertiesControls(EntityID selectedModel)
 			ImGui::SetTooltip("Off: not drawn at all (no shadow, not in the rays or the probes): a weapon put away.\n"
 				"Its entity, transform and animation stay; a script can turn it on again");
 		}
+		ImGui::Checkbox("Cast Shadows", &modelComponent->CastShadows);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Off: every light shines through it, and it is drawn as before. For a lamp's housing with its\n"
+				"own light inside");
+		}
 		ImGui::Checkbox("Hidden In Main View", &modelComponent->HiddenInMainView);
 		if (ImGui::IsItemHovered())
 		{

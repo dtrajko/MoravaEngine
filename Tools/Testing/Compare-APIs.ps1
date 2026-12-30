@@ -14,11 +14,13 @@
 .EXAMPLE
     .\Compare-APIs.ps1 -Rhi d3d12 -Cases "Old_Stove_Corner","Outpost:BaseNight" -Config Debug -Seconds 25
 .EXAMPLE
+    .\Compare-APIs.ps1 -Rhi vulkan -Without read-write-textures,float32-filter -Cases "GI_Cube"   (one API, without and with these features)
+.EXAMPLE
     .\Compare-APIs.ps1 -Rhi d3d12 -RayTracing -Baseline -Cases "GI_Cube@13","Chrome_and_Checkers@16" -Seconds 14
 #>
 param(
     [Parameter(Mandatory)][string[]]$Cases,  # Scene, Project:Scene, either with @n: debug view n
-    [ValidateSet("webgpu", "d3d12")][string]$Rhi = "webgpu",  # the API compared with Vulkan (--rhi)
+    [ValidateSet("webgpu", "d3d12", "vulkan")][string]$Rhi = "webgpu",  # the API compared with Vulkan (--rhi)
     [string]$Api = "d3d12",                  # what WebGPU runs on: d3d12 or vulkan
     [switch]$RayTracing,                     # both with ray tracing (DirectX 12 and Vulkan; WebGPU has none)
     [switch]$Baseline,
@@ -26,6 +28,7 @@ param(
     [switch]$Foreground,                     # the windows on top (default: Run-Engine.ps1 -Background)
     [int]$Seconds = 9,                       # each run's --exit-after
     [int]$MaxSeconds = 0,
+    [string]$Without = "",                   # not two APIs, but -Rhi (vulkan too) without these GPU features (--without) and with all of them
     [string]$Config = "RelWithDebInfo",
     [string]$Out = (Join-Path $env:TEMP "MoravaCompareAPIs"),
     [string[]]$Extra = @()
@@ -101,8 +104,19 @@ foreach ($case in $Cases)
     if ($view) { $common += "--debug-view", $view }
     # (@() around the if: a list of one comes out of it as plain text, and + would make one word of two options)
     $rays = @(if ($RayTracing -and $Rhi -ne "webgpu") { } else { "--no-ray-tracing" })
-    $apis = [ordered]@{ $Rhi = if ($Rhi -eq "webgpu") { @("--rhi", "webgpu", "--webgpu-api", $Api) } else { @("--rhi", $Rhi) + $rays }; vulkan = $rays }
-    if ($Baseline) { $apis.vulkan2 = $rays }
+    $second = "vulkan"
+    if ($Without)
+    {
+        $first = @(if ($Rhi -eq "webgpu") { "--rhi", "webgpu", "--webgpu-api", $Api } else { "--rhi", $Rhi })
+        $apis = [ordered]@{ without = $first + @("--without", $Without); all = $first }
+        $second = "all"
+    }
+    else
+    {
+        if ($Rhi -eq "vulkan") { throw "-Rhi vulkan compares Vulkan with itself: with -Without <features>" }
+        $apis = [ordered]@{ $Rhi = if ($Rhi -eq "webgpu") { @("--rhi", "webgpu", "--webgpu-api", $Api) } else { @("--rhi", $Rhi) + $rays }; vulkan = $rays }
+    }
+    if ($Baseline) { $apis["${second}2"] = $apis[$second] }
     $jobs = @(); $delay = 0
     foreach ($key in $apis.Keys)
     {
@@ -116,10 +130,11 @@ foreach ($case in $Cases)
         $delay += 2 # (apart: the prefab self-test's file)
     }
     $notes = Receive-Job $jobs -Wait -AutoRemoveJob -ErrorAction Continue
-    $line = if ((Test-Path "$Out\${name}_$Rhi.png") -and (Test-Path "$Out\${name}_vulkan.png")) {
-        [MoravaCompare]::Run("$Out\${name}_$Rhi.png", "$Out\${name}_vulkan.png", "$Out\$name.png") } else { "no pictures (see the logs)" }
+    $tested = if ($Without) { "without" } else { $Rhi }
+    $line = if ((Test-Path "$Out\${name}_$tested.png") -and (Test-Path "$Out\${name}_$second.png")) {
+        [MoravaCompare]::Run("$Out\${name}_$tested.png", "$Out\${name}_$second.png", "$Out\$name.png") } else { "no pictures (see the logs)" }
     "{0,-34} {1}" -f $case, $line
-    if ($Baseline -and (Test-Path "$Out\${name}_vulkan2.png")) { "{0,-34} {1}" -f "  Vulkan twice", [MoravaCompare]::Run("$Out\${name}_vulkan2.png", "$Out\${name}_vulkan.png", "") }
+    if ($Baseline -and (Test-Path "$Out\${name}_${second}2.png")) { "{0,-34} {1}" -f "  the second one twice", [MoravaCompare]::Run("$Out\${name}_${second}2.png", "$Out\${name}_$second.png", "") }
     $notes | ForEach-Object { "    $_" }
 }
 "Pictures and logs: $Out ({0:N0} s)" -f ((Get-Date) - $started).TotalSeconds

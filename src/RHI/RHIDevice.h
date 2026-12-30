@@ -24,7 +24,8 @@ namespace RHI
 	constexpr uint32_t MaxFramesInFlight = 2;
 
 	// What the GPU and the backend can do beyond what all of them can (plan section 3.4); the renderer and the quality
-	// tiers choose their passes by it (Device::QueryFeatureSupport)
+	// tiers choose their passes by it (Device::QueryFeatureSupport). GpuFeatures.h says of each what it is used for, whether the
+	// renderer needs it, and what it does without it
 	enum class Feature : uint8_t
 	{
 		RayQuery,              // inline ray queries in shaders (Vulkan, DirectX 12 DXR 1.1)
@@ -40,8 +41,11 @@ namespace RHI
 		MultiDrawIndirect,
 		TextureCubeArray,      // TextureDimension::TextureCubeArray (Vulkan's imageCubeArray; WebGPU core, not its compatibility mode)
 		PipelineStatistics,    // PipelineStatisticsQuery (Vulkan's pipelineStatisticsQuery, DirectX 12; not WebGPU)
+		StorageTextureReadWrite, // a shader reads and writes the same texture, in more formats than R32 (WebGPU: its second tier of formats)
+		Float32Filter,         // R32, RG32 and RGBA32_FLOAT sampled with filters and blended (WebGPU: two optional features; many phones: not)
 		ComputeQueue,
 		CopyQueue,
+		COUNT
 	};
 
 	// The limits the renderer must stay within (each backend's own; WebGPU's defaults are the lowest: plan section 8)
@@ -181,7 +185,6 @@ namespace RHI
 		bool SkipValidation = false;     // Dawn's own checks of each command left out too (a shipped game, --no-validation)
 		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
 		bool PreferDiscreteGpu = true;
-		bool EnableRayTracing = true;    // false: as on a GPU without it (--no-ray-tracing)
 		std::string PipelineCacheFolder; // compiled pipelines are kept here between runs (empty: not kept; Vulkan, DirectX 12: their drivers keep them)
 	};
 
@@ -191,15 +194,20 @@ namespace RHI
 		virtual ~Device() = default;
 
 	protected:
+		// What the GPU and the backend have, whatever is switched off
+		virtual bool HasFeature(Feature feature) const = 0;
+		virtual FormatSupport GetFormatSupport(Format format) const = 0;
+
 		ImGuiRenderer* m_ImGuiRenderer = nullptr; // (not owned)
 
 	public:
 
 		virtual RHI::GraphicsAPI GetGraphicsAPI() const = 0;
 		virtual const DeviceInfo& GetDeviceInfo() const = 0;
-		virtual bool QueryFeatureSupport(Feature feature) const = 0;
+		// What the renderer asks: the GPU has it, and it isn't switched off (--without; GpuFeatures.h)
+		bool QueryFeatureSupport(Feature feature) const;
 		virtual const RHI::Limits& GetLimits() const = 0;
-		virtual FormatSupport QueryFormatSupport(Format format) const = 0;
+		FormatSupport QueryFormatSupport(Format format) const;
 		// The device's own native objects (ObjectType::VK_Device, VK_PhysicalDevice, VK_Instance, VK_Queue)
 		virtual NativeObject GetNativeObject(ObjectType type) = 0;
 

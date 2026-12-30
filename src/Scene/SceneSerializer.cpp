@@ -257,6 +257,10 @@ namespace SceneSerializer
 			{
 				out << YAML::Key << "Visible" << YAML::Value << false;
 			}
+			if (!model->CastShadows)
+			{
+				out << YAML::Key << "CastShadows" << YAML::Value << false;
+			}
 			out << YAML::EndMap;
 		}
 		if (const MeshPartComponent* part = scene.TryGet<MeshPartComponent>(entity))
@@ -1014,6 +1018,7 @@ namespace SceneSerializer
 			model.HiddenInMainView = modelNode["HiddenInMainView"].as<bool>(false);
 			model.ViewModel = modelNode["ViewModel"].as<bool>(false);
 			model.Visible = modelNode["Visible"].as<bool>(true);
+			model.CastShadows = modelNode["CastShadows"].as<bool>(true);
 		}
 		if (YAML::Node partNode = node["MeshPart"])
 		{

@@ -218,8 +218,8 @@ return texture(u_BRDFLUTTexture, clamp(vec2(NdotV, 1.0 - roughness), halfTexel, 
 <p>The environment's rotation has to be applied to every read: the skybox, the reflections and the diffuse light. If one is forgotten, the scene is lit from another side than the picture behind it shows. The comment in
 <code>EnvironmentIrradiance</code> is a reminder of that.</p></div>
 <div class="box warn"><b>Memory</b>
-<p>Our cube maps hold four 32-bit floats per pixel, 16 bytes. Six faces of 1024 × 1024 with all levels are 8.4 million pixels, 128 MB, and there are two such cubes: the plain one for the skybox and the filtered one. 16-bit
-floats would take half.</p></div>
+<p>Six faces of 1024 × 1024 with all levels are 8.4 million pixels, and there are two such cubes: the plain one for the skybox and the filtered one. With four 32-bit floats per pixel each took 128 MB, and that is how we had them at first.
+With 16-bit floats each takes 64 MB, and every GPU can filter them, which isn't true for 32 bits. The price: 65,504 is the largest number, so a brighter sun is cut off there.</p></div>
 </section>
 
 <section>

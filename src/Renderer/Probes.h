@@ -128,7 +128,7 @@ public:
 	static constexpr uint32_t CaptureResolution = 32; // of a cube face
 	static constexpr uint32_t CaptureSlots = ProbeVolumeSettings::MaxProbesPerFrame;
 	static constexpr RHI::Format CaptureRadianceFormat = RHI::Format::RGBA16_FLOAT;
-	static constexpr RHI::Format CaptureDistanceFormat = RHI::Format::R32_FLOAT;
+	static constexpr RHI::Format CaptureDistanceFormat = RHI::Format::R16_FLOAT; // (sampled: not every GPU does that with 32 bits)
 	static constexpr RHI::Format CaptureDepthFormat = RHI::Format::D32;
 	static constexpr RHI::Format RayBufferFormat = RHI::Format::RGBA16_FLOAT;
 	static constexpr float CaptureMissDistance = 10000.0f; // ProbeMissDistance in Include/ProbeUpdate.glslh

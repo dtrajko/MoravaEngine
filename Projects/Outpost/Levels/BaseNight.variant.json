@@ -7,8 +7,8 @@
   "Set": [
     {"Match": "Floodlight *", "Values": {"SpotLight.Enabled": true}},
     {"Match": "Searchlight *", "Values": {"SpotLight.Enabled": true}},
-    {"Match": "Floodlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf"}},
-    {"Match": "Searchlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_SearchlightHead.gltf"}},
+    {"Match": "Floodlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf", "Model.CastShadows": false}},
+    {"Match": "Searchlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_SearchlightHead.gltf", "Model.CastShadows": false}},
     { "Match": "Player", "Values": {
         "Transform.Translation": [108, -2, -2],
         "Script.ByNight": {"Bool": true},

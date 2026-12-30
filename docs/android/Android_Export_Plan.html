@@ -287,7 +287,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <ul>
         <li>the Vulkan version and whether the 1.2 core features are reported</li>
         <li><code>textureCompressionASTC_LDR</code>, max image size, memory heaps</li>
-        <li>the core features <code>VulkanContextH2M</code> turns on without checking: <code>fillModeNonSolid</code> (wireframe) and <code>samplerAnisotropy</code>. If a phone lacks either one, device creation fails, so Phase 1 makes them conditional.</li>
+        <li>the core features <code>VulkanContextH2M</code> turns on without checking: <code>fillModeNonSolid</code> (wireframe) and <code>samplerAnisotropy</code>. If a phone lacks either one, device creation fails, so Phase 1 makes them conditional. (Done 2026-12-30 with <a href="../rendering/RHI_Plan.html#g22-built">G2.2</a>: neither is required any more.)</li>
       </ul> Then check which of the 28 <code>nonuniformEXT</code> shaders the renderer loads with ray tracing off; any that load without descriptor indexing enabled is a bug on desktop GPUs too.</li>
     <li><b>ASTC encoding.</b> Build Arm's <code>astc-encoder</code> (Apache 2.0) into the cooking tools. Time it on Sample's textures at 6×6 and 4×4, and compare quality with the BC7 output.</li>
   </ul>
@@ -309,7 +309,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
         <li>the pack stores both forms where they differ</li>
         <li>on the desktop, tested by forcing the 1.1 path with a command-line switch</li>
       </ul></li>
-    <li><b>Optional device features:</b> <code>VulkanContextH2M</code> turns on <code>fillModeNonSolid</code> and <code>samplerAnisotropy</code> only when the device reports them, as it already does for <code>wideLines</code>. Without wireframe support, the wireframe debug view is hidden.</li>
+    <li><b>Optional device features:</b> <code>VulkanContextH2M</code> turns on <code>fillModeNonSolid</code> and <code>samplerAnisotropy</code> only when the device reports them, as it already does for <code>wideLines</code>. Without wireframe support, the wireframe debug view is hidden. (Done 2026-12-30 with <a href="../rendering/RHI_Plan.html#g22-built">G2.2</a>; without wireframe support the meshes' edges are drawn as lines.)</li>
     <li><b>Swapchain lifetime:</b> the swapchain can be destroyed and recreated around a lost surface. On the desktop this is tested by minimizing and restoring, and with a debug key that forces it.</li>
     <li><b>Input:</b> <code>InputSystem</code> reads keys, buttons, axes and gamepads from an <code>InputBackend</code>. The GLFW backend wraps today's polling. Touch is part of the interface from the start (empty on the desktop) so the C# API in Phase 3 has a single source.</li>
     <li><b>Files:</b> one place answers where the pack is (<code>OpenPackStream()</code>) and where writable data goes (<code>GetWritableFolder()</code>). <code>GameSettings.cpp</code>, <code>StoredValues</code> and save data use it.</li>

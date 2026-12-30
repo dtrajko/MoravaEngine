@@ -184,6 +184,16 @@ const RHI::RasterFillMode solid = RHI::RasterFillMode::Solid, wire = m_EdgeLines
 const RHI::PrimitiveType wirePrimitive = m_EdgeLines ? RHI::PrimitiveType::LineList : triangles;</pre>
 <p>If a third API without this feature arrives, these lines already work for it. The same is true for ray tracing: the path without it
 existed for older GPUs before WebGPU came, and WebGPU simply takes it.</p>
+<p>Who keeps track of all these questions? Think of a flight. Without a ticket nobody gets on board. Without a window seat you still arrive, you only see less. A GPU is checked in the same way: a few things are the ticket, the rest
+is comfort. The engine has one table of both, and each row says what a feature is for and what happens without it:</p>
+<pre data-source="src/RHI/GpuFeatures.cpp">{ { Feature::TextureCubeArray }, "cube-arrays", "cube map arrays", FeatureNeed::Required,
+	"the shadows of point lights, the cubes the light probes capture", "" },
+...
+{ { Feature::WireframeFill }, "wireframe", "triangles drawn as wires", FeatureNeed::Optional,
+	"the wireframe views", "the meshes' edges as lines, from an index buffer of their own" },</pre>
+<p>A GPU that lacks something required is refused before a window opens, with the reason. The optional rows have a second use. Our test computer has a strong GPU, so the replacements would never run, and code that never runs is
+usually broken. <code>--without wireframe</code> makes the device answer no, and <code>--without all</code> does it for every optional feature. The first run of that kind on WebGPU showed an empty window: the environment's cube maps had a format that
+such a GPU can't filter, and nobody had noticed.</p>
 
 <h3 id="strict">Third answer: follow the strictest</h3>
 <p>WebGPU guarantees four groups of bindings per pipeline. Most desktop GPUs offer more on Vulkan, but our interface has a fixed limit:</p>

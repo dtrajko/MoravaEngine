@@ -2,6 +2,9 @@
 #include "VulkanTarget.h"
 
 #include "Core/Log.h"
+#include "Platform/Vulkan/VulkanDevice.h"
+#include "RHI/GpuFeatures.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <algorithm>
 #include <cstring>
@@ -22,6 +25,65 @@ namespace VulkanSupport
 	static std::string GetVersionName(uint32_t version)
 	{
 		return "Vulkan " + std::to_string(VK_API_VERSION_MAJOR(version)) + "." + std::to_string(VK_API_VERSION_MINOR(version));
+	}
+
+	RHI::Limits GetLimits(VkPhysicalDevice device)
+	{
+		VkPhysicalDeviceProperties properties;
+		vkGetPhysicalDeviceProperties(device, &properties);
+		const VkPhysicalDeviceLimits& limits = properties.limits;
+		RHI::Limits result;
+		result.MaxTextureDimension2D = limits.maxImageDimension2D;
+		result.MaxTextureArrayLayers = limits.maxImageArrayLayers;
+		result.MaxBindingLayouts = std::min(limits.maxBoundDescriptorSets, 8u);
+		result.MaxSampledTexturesPerStage = limits.maxPerStageDescriptorSampledImages;
+		result.MaxSamplersPerStage = limits.maxPerStageDescriptorSamplers;
+		result.MaxStorageBuffersPerStage = limits.maxPerStageDescriptorStorageBuffers;
+		result.MaxStorageTexturesPerStage = limits.maxPerStageDescriptorStorageImages;
+		result.MaxConstantBuffersPerStage = limits.maxPerStageDescriptorUniformBuffers;
+		result.MaxConstantBufferBindingSize = limits.maxUniformBufferRange;
+		result.MaxStorageBufferBindingSize = limits.maxStorageBufferRange;
+		result.ConstantBufferOffsetAlignment = (uint32_t)limits.minUniformBufferOffsetAlignment;
+		result.StorageBufferOffsetAlignment = (uint32_t)limits.minStorageBufferOffsetAlignment;
+		result.MaxRenderTargets = limits.maxColorAttachments;
+		result.MaxComputeThreadGroupSizeX = limits.maxComputeWorkGroupSize[0];
+		result.MaxComputeThreadGroupSizeY = limits.maxComputeWorkGroupSize[1];
+		result.MaxComputeThreadGroupSizeZ = limits.maxComputeWorkGroupSize[2];
+		result.MaxComputeThreadsPerGroup = limits.maxComputeWorkGroupInvocations;
+		result.MaxComputeSharedMemorySize = limits.maxComputeSharedMemorySize;
+		return result;
+	}
+
+	RHI::FormatSupport GetFormatSupport(VkPhysicalDevice device, RHI::Format format)
+	{
+		const VkFormat vkFormat = RHI::Vulkan::ConvertFormat(format);
+		if (vkFormat == VK_FORMAT_UNDEFINED)
+		{
+			return RHI::FormatSupport::None;
+		}
+		VkFormatProperties properties = {};
+		vkGetPhysicalDeviceFormatProperties(device, vkFormat, &properties);
+		const VkFormatFeatureFlags optimal = properties.optimalTilingFeatures;
+		const VkFormatFeatureFlags buffer = properties.bufferFeatures;
+		RHI::FormatSupport support = RHI::FormatSupport::None;
+		if (buffer & (VK_FORMAT_FEATURE_UNIFORM_TEXEL_BUFFER_BIT | VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT)) support |= RHI::FormatSupport::Buffer;
+		if (format == RHI::Format::R16_UINT || format == RHI::Format::R32_UINT) support |= RHI::FormatSupport::IndexBuffer;
+		if (buffer & VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT) support |= RHI::FormatSupport::VertexBuffer;
+		if (optimal) support |= RHI::FormatSupport::Texture;
+		if (optimal & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) support |= RHI::FormatSupport::DepthStencil;
+		if (optimal & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT) support |= RHI::FormatSupport::RenderTarget;
+		if (optimal & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT) support |= RHI::FormatSupport::Blendable;
+		if (optimal & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) support |= RHI::FormatSupport::ShaderLoad;
+		if (optimal & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) support |= RHI::FormatSupport::ShaderSample;
+		if (optimal & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) support |= RHI::FormatSupport::ShaderStorageLoad | RHI::FormatSupport::ShaderStorageStore;
+		if (optimal & VK_FORMAT_FEATURE_STORAGE_IMAGE_ATOMIC_BIT) support |= RHI::FormatSupport::ShaderAtomic;
+		return support;
+	}
+
+	bool HasFloat32Filter(VkPhysicalDevice device)
+	{
+		const RHI::FormatSupport needed = RHI::FormatSupport::ShaderSample | RHI::FormatSupport::Blendable;
+		return (GetFormatSupport(device, RHI::Format::RGBA32_FLOAT) & needed) == needed;
 	}
 
 	// What the renderer can't run without is in Missing
@@ -59,8 +121,7 @@ namespace VulkanSupport
 		{
 			return std::any_of(extensions.begin(), extensions.end(), [&](const VkExtensionProperties& extension) { return strcmp(extension.extensionName, name) == 0; });
 		};
-		// (The features behind them are checked when the device is made: VulkanPhysicalDevice)
-		gpu.RayTracing = has(VK_KHR_RAY_QUERY_EXTENSION_NAME) && has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
+		gpu.RayTracing = VulkanPhysicalDevice::HasRayTracing(device);
 
 		if (properties.apiVersion < MoravaVulkanVersion)
 		{
@@ -78,13 +139,19 @@ namespace VulkanSupport
 		}
 		VkPhysicalDeviceFeatures features;
 		vkGetPhysicalDeviceFeatures(device, &features);
-		if (!features.samplerAnisotropy)
+		RHI::GpuAbilities abilities;
+		abilities.HasFeature = [&](RHI::Feature feature)
 		{
-			gpu.Missing.push_back("it lacks a feature (samplerAnisotropy)");
-		}
-		if (!features.fillModeNonSolid)
+			// (Of the required ones only: GetFeatureTable)
+			return feature == RHI::Feature::TextureCubeArray && features.imageCubeArray == VK_TRUE;
+		};
+		abilities.Limits = GetLimits(device);
+		abilities.GetFormatSupport = [&](RHI::Format format) { return GetFormatSupport(device, format); };
+		const std::vector<std::string> missing = RHI::FindMissing(abilities);
+		gpu.Missing.insert(gpu.Missing.end(), missing.begin(), missing.end());
+		if (!features.shaderStorageImageExtendedFormats)
 		{
-			gpu.Missing.push_back("it lacks a feature (fillModeNonSolid)");
+			gpu.Missing.push_back("its shaders can't write images of one or two channels (shaderStorageImageExtendedFormats)");
 		}
 		if (!has(VK_KHR_SWAPCHAIN_EXTENSION_NAME))
 		{

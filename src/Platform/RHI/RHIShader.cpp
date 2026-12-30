@@ -8,6 +8,7 @@
 #include "Core/Assertions.h"
 #include "Core/Log.h"
 #include "Renderer/ShaderSource.h"
+#include "RHI/GpuFeatures.h"
 #include "RHI/RHIDevice.h"
 
 #include <algorithm>
@@ -417,6 +418,55 @@ static ShaderUniformType GetUniformType(const spirv_cross::SPIRType& type)
 	}
 }
 
+// Whether the table of what the renderer needs of a GPU (RHI/GpuFeatures.h) knows what this stage needs
+static void CheckNeeds(const spirv_cross::Compiler& compiler, const spirv_cross::ShaderResources& resources, const std::string& name, RHI::ShaderType stage)
+{
+	bool tracesRays = false;
+	for (spv::Capability capability : compiler.get_declared_capabilities())
+	{
+		tracesRays = tracesRays || capability == spv::CapabilityRayQueryKHR;
+	}
+	if (tracesRays)
+	{
+		return; // (only GPUs with ray tracing get these, and they allow far more)
+	}
+	for (spv::Capability capability : compiler.get_declared_capabilities())
+	{
+		// What every GPU has, cube map arrays, writable images of one and two channels, and the size of an image: anything else needs a
+		// feature of the device
+		if (capability != spv::CapabilityShader && capability != spv::CapabilitySampledCubeArray && capability != spv::CapabilityStorageImageExtendedFormats &&
+			capability != spv::CapabilityImageQuery)
+		{
+			Log::GetLogger()->error("Shader '{0}', {1} stage: it uses SPIR-V capability {2}, which the table of what the renderer needs (RHI/GpuFeatures.cpp) doesn't know",
+				name, GetStageName(stage), (int)capability);
+		}
+	}
+	RHI::Limits needs = RHI::GetNoLimits();
+	needs.MaxSampledTexturesPerStage = (uint32_t)(resources.sampled_images.size() + resources.separate_images.size());
+	needs.MaxSamplersPerStage = (uint32_t)(resources.sampled_images.size() + resources.separate_samplers.size());
+	needs.MaxStorageBuffersPerStage = (uint32_t)resources.storage_buffers.size();
+	needs.MaxStorageTexturesPerStage = (uint32_t)resources.storage_images.size();
+	needs.MaxConstantBuffersPerStage = (uint32_t)(resources.uniform_buffers.size() + resources.push_constant_buffers.size()); // (WebGPU: the draw constants too)
+	for (const auto* declared : { &resources.uniform_buffers, &resources.storage_buffers, &resources.sampled_images, &resources.separate_images, &resources.separate_samplers, &resources.storage_images })
+	{
+		for (const spirv_cross::Resource& resource : *declared)
+		{
+			needs.MaxBindingLayouts = std::max(needs.MaxBindingLayouts, compiler.get_decoration(resource.id, spv::DecorationDescriptorSet) + 1);
+		}
+	}
+	if (stage == RHI::ShaderType::Fragment)
+	{
+		needs.MaxRenderTargets = (uint32_t)resources.stage_outputs.size();
+	}
+	if (stage == RHI::ShaderType::Compute)
+	{
+		const uint32_t x = compiler.get_execution_mode_argument(spv::ExecutionModeLocalSize, 0), y = compiler.get_execution_mode_argument(spv::ExecutionModeLocalSize, 1);
+		needs.MaxComputeThreadGroupSizeX = std::max(x, y);
+		needs.MaxComputeThreadsPerGroup = x * y * compiler.get_execution_mode_argument(spv::ExecutionModeLocalSize, 2);
+	}
+	RHI::CheckShaderNeeds(name, needs);
+}
+
 void RHIShader::Reflect(RHI::ShaderType stage, const std::vector<uint32_t>& words)
 {
 	const spirv_cross::Compiler compiler(words);
@@ -456,6 +506,7 @@ void RHIShader::Reflect(RHI::ShaderType stage, const std::vector<uint32_t>& word
 	add(resources.separate_samplers, BindingKind::Sampler);
 	add(resources.storage_images, BindingKind::StorageTexture);
 	add(resources.acceleration_structures, BindingKind::AccelStruct);
+	CheckNeeds(compiler, resources, m_Name, stage);
 
 	for (const spirv_cross::Resource& resource : resources.push_constant_buffers)
 	{

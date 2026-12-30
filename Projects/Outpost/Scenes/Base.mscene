@@ -34345,7 +34345,7 @@ Entities:
     Parent: 62701
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34386,7 +34386,7 @@ Entities:
     Parent: 62704
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34427,7 +34427,7 @@ Entities:
     Parent: 62707
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34468,7 +34468,7 @@ Entities:
     Parent: 62710
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34509,7 +34509,7 @@ Entities:
     Parent: 62713
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34550,7 +34550,7 @@ Entities:
     Parent: 62716
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34591,7 +34591,7 @@ Entities:
     Parent: 62719
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34632,7 +34632,7 @@ Entities:
     Parent: 62722
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34673,7 +34673,7 @@ Entities:
     Parent: 62725
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34714,7 +34714,7 @@ Entities:
     Parent: 62728
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.3, 0]
+      Translation: [0, 0.06, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34730,7 +34730,7 @@ Entities:
     Parent: 60000
     Tags: [Metal]
     Transform:
-      Translation: [-66.6, 9.15, -51.6]
+      Translation: [-66.6, 9.6, -51.6]
       Rotation: [0, -136.141, 0]
       Scale: [1, 1, 1]
     Model:
@@ -34758,7 +34758,7 @@ Entities:
     Tags: [Powered]
     Transform:
       Translation: [0, 0, 0]
-      Rotation: [75.548, 0, 0]
+      Rotation: [74.869, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_SearchlightHeadOff.gltf
@@ -34767,7 +34767,7 @@ Entities:
     Parent: 62731
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.4, 0]
+      Translation: [0, 0.04, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:
@@ -34783,7 +34783,7 @@ Entities:
     Parent: 60000
     Tags: [Metal]
     Transform:
-      Translation: [66.6, 9.15, 48.6]
+      Translation: [66.6, 9.6, 48.6]
       Rotation: [0, 50.057, 0]
       Scale: [1, 1, 1]
     Model:
@@ -34811,7 +34811,7 @@ Entities:
     Tags: [Powered]
     Transform:
       Translation: [0, 0, 0]
-      Rotation: [74.083, 0, 0]
+      Rotation: [73.343, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_SearchlightHeadOff.gltf
@@ -34820,7 +34820,7 @@ Entities:
     Parent: 62734
     Tags: [Powered]
     Transform:
-      Translation: [0, -0.4, 0]
+      Translation: [0, 0.04, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:

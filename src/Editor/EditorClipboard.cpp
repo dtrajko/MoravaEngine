@@ -103,6 +103,7 @@ struct ClipboardEntity
 	bool ModelHiddenInMainView = false;
 	bool ModelViewModel = false;
 	bool ModelVisible = true;
+	bool ModelCastShadows = true;
 	std::vector<Part> Parts;
 	PointLightComponent PointLight;
 	SpotLightComponent SpotLight;
@@ -190,6 +191,7 @@ static std::optional<ClipboardEntity> CopyEntity(EntityID entity)
 			copy.ModelHiddenInMainView = s_Scene.Get<ModelComponent>(entity).HiddenInMainView;
 			copy.ModelViewModel = s_Scene.Get<ModelComponent>(entity).ViewModel;
 			copy.ModelVisible = s_Scene.Get<ModelComponent>(entity).Visible;
+			copy.ModelCastShadows = s_Scene.Get<ModelComponent>(entity).CastShadows;
 			const Ref<Model> model = GetModel(s_Scene, entity);
 			for (EntityID child : s_Scene.GetChildren(entity))
 			{
@@ -209,6 +211,7 @@ static std::optional<ClipboardEntity> CopyEntity(EntityID entity)
 			copy.ModelHiddenInMainView = s_Scene.Get<ModelComponent>(model).HiddenInMainView;
 			copy.ModelViewModel = s_Scene.Get<ModelComponent>(model).ViewModel;
 			copy.ModelVisible = s_Scene.Get<ModelComponent>(model).Visible;
+			copy.ModelCastShadows = s_Scene.Get<ModelComponent>(model).CastShadows;
 			copy.Local = s_Scene.Get<TransformComponent>(model);
 			copy.World = s_Scene.GetWorldTransform(model);
 			copy.Source = model; // pasted after the model
@@ -342,6 +345,7 @@ static EntityID PasteModel(const ClipboardEntity& copy, EntityID parent, PasteLi
 	modelComponent.HiddenInMainView = copy.ModelHiddenInMainView;
 	modelComponent.ViewModel = copy.ModelViewModel;
 	modelComponent.Visible = copy.ModelVisible;
+	modelComponent.CastShadows = copy.ModelCastShadows;
 	modelComponent.Model = model;
 	for (const ClipboardEntity::Part& part : copy.Parts)
 	{

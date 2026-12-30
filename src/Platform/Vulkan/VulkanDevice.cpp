@@ -11,7 +11,11 @@
 #include "Core/Assertions.h"
 
 #include "Core/Log.h"
+#include "RHI/GpuFeatures.h"
 #include "RHI/Vulkan/VulkanSupport.h"
+
+#include <algorithm>
+#include <cstring>
 
 // VK_KHR_portability_subset (MoltenVK) is a provisional extension: its types are only in vulkan_beta.h
 #include <vulkan/vulkan_beta.h>
@@ -72,6 +76,33 @@ static const char* const s_RayTracingExtensions[] = {
 	VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME, // required by the acceleration structure extension
 };
 
+bool VulkanPhysicalDevice::HasRayTracing(VkPhysicalDevice device)
+{
+	VkPhysicalDeviceProperties properties;
+	vkGetPhysicalDeviceProperties(device, &properties);
+	if (properties.apiVersion < VK_API_VERSION_1_2)
+	{
+		return false;
+	}
+	uint32_t count = 0;
+	vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr);
+	std::vector<VkExtensionProperties> extensions(count);
+	vkEnumerateDeviceExtensionProperties(device, nullptr, &count, extensions.data());
+	for (const char* needed : s_RayTracingExtensions)
+	{
+		if (std::none_of(extensions.begin(), extensions.end(), [&](const VkExtensionProperties& extension) { return strcmp(extension.extensionName, needed) == 0; }))
+		{
+			return false;
+		}
+	}
+	RayTracingFeatures features;
+	VkPhysicalDeviceFeatures2 features2 = {};
+	features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+	features2.pNext = features.Chain();
+	vkGetPhysicalDeviceFeatures2(device, &features2);
+	return features.HasAll();
+}
+
 VulkanPhysicalDevice::VulkanPhysicalDevice()
 {
 	auto vkInstance = VulkanContext::GetInstance();
@@ -121,26 +152,11 @@ VulkanPhysicalDevice::VulkanPhysicalDevice()
 		}
 	}
 
-	// Ray tracing: the extensions and every feature the engine's ray-traced effects use, on a Vulkan 1.2 GPU
 	{
-		bool extensionsSupported = true;
-		for (const char* extension : s_RayTracingExtensions)
-		{
-			extensionsSupported = extensionsSupported && IsExtensionSupported(extension);
-		}
-		bool featuresSupported = false;
-		if (extensionsSupported && m_Properties.apiVersion >= VK_API_VERSION_1_2)
-		{
-			RayTracingFeatures rayTracingFeatures;
-			VkPhysicalDeviceFeatures2 features2 = {};
-			features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-			features2.pNext = rayTracingFeatures.Chain();
-			vkGetPhysicalDeviceFeatures2(m_PhysicalDevice, &features2);
-			featuresSupported = rayTracingFeatures.HasAll();
-		}
-		m_RayTracingSupported = featuresSupported && !s_RayTracingDisabled;
+		const bool isSupported = HasRayTracing(m_PhysicalDevice), isSwitchedOff = RHI::IsSwitchedOff(RHI::Feature::RayQuery);
+		m_RayTracingSupported = isSupported && !isSwitchedOff;
 		MORAVA_CORE_INFO("Vulkan ray tracing (acceleration structures, ray queries): {0}", m_RayTracingSupported ? "enabled" :
-			(featuresSupported ? "turned off (--no-ray-tracing)" : "not supported"));
+			(isSupported ? "switched off (--without ray-tracing)" : "not supported"));
 	}
 
 	// The RHI's (see IsTimelineSemaphoreSupported)

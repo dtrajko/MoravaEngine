@@ -157,6 +157,10 @@ def remove_component(block, component):
     return None
 
 
+# A component's fields that a scene leaves out while they have their usual value: set, they are added
+OPTIONAL_FIELDS = {"Model": {"CastShadows", "Visible", "HiddenInMainView"}}
+
+
 def set_field(block, path, value):
     """A component's field (Component.Field, a line of its own) set in an entity's text; None where it has none. An
     asset's File set (Model.File): its FileID goes, the engine finds the asset by its file (the editor's save writes the
@@ -171,15 +175,20 @@ def set_field(block, path, value):
         start = lines.index(f"    {component}:")
     except ValueError:
         return None
+    end = start + 1
     for k in range(start + 1, len(lines)):
         line = lines[k]
         if not line.startswith("      "):
             break
+        end = k + 1
         if line.startswith(f"      {field}: "):
             lines[k] = f"      {field}: {value_text(value)}"
             if field == "File" and k + 1 < len(lines) and lines[k + 1].startswith("      FileID: "):
                 del lines[k + 1]
             return "\n".join(lines)
+    if field in OPTIONAL_FIELDS.get(component, ()):
+        lines.insert(end, f"      {field}: {value_text(value)}")
+        return "\n".join(lines)
     return None
 
 

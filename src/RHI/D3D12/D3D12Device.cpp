@@ -1,6 +1,7 @@
 #include "RHI/D3D12/D3D12CommandList.h"
 
 #include "RHI/D3D12/D3D12BuiltinShaders.h"
+#include "RHI/GpuFeatures.h"
 
 #include "Core/CpuStats.h"
 #include "Core/Log.h"
@@ -237,7 +238,7 @@ namespace RHI::D3D12
 		m_Info.NativeAPI = gpus[choice.Index].API;
 		m_Info.Discrete = gpus[choice.Index].Kind == GpuKind::Discrete;
 
-		m_RayTracing = desc.EnableRayTracing && gpus[choice.Index].RayTracing;
+		m_RayTracing = !IsSwitchedOff(Feature::RayQuery) && gpus[choice.Index].RayTracing;
 
 		m_Limits.MaxTextureDimension2D = D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION;
 		m_Limits.MaxTextureArrayLayers = D3D12_REQ_TEXTURE2D_ARRAY_AXIS_DIMENSION;
@@ -404,7 +405,7 @@ namespace RHI::D3D12
 		m_Messages->ClearStoredMessages();
 	}
 
-	bool D3D12Device::QueryFeatureSupport(Feature feature) const
+	bool D3D12Device::HasFeature(Feature feature) const
 	{
 		switch (feature)
 		{
@@ -417,7 +418,10 @@ namespace RHI::D3D12
 		case Feature::TextureCubeArray:
 		case Feature::PipelineStatistics:
 		case Feature::BindlessResources:
+		case Feature::StorageTextureReadWrite: // (feature level 12_0)
 			return true;
+		case Feature::Float32Filter:
+			return (GetFormatSupport(Format::RGBA32_FLOAT) & (FormatSupport::ShaderSample | FormatSupport::Blendable)) == (FormatSupport::ShaderSample | FormatSupport::Blendable);
 		case Feature::RayQuery:
 		case Feature::RayTracingAccelStruct:
 			return m_RayTracing;

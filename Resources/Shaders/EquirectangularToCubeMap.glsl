@@ -6,7 +6,7 @@
 const float PI = 3.141592;
 
 #include "Include/StorageCube.glslh"
-layout(binding = 0, rgba32f) restrict writeonly uniform STORAGE_CUBE o_CubeMap; // must match the cube map's format (RGBA32F)
+layout(binding = 0, rgba16f) restrict writeonly uniform STORAGE_CUBE o_CubeMap; // must match the cube map's format (RGBA16F)
 #include "Include/Samplers.glslh" // the samplers its textures are read with
 layout(binding = 1) uniform texture2D u_EquirectangularTex;
 
@@ -25,7 +25,7 @@ vec3 GetCubeMapTexCoord()
     return normalize(ret);
 }
 
-layout(local_size_x = 32, local_size_y = 32, local_size_z = 1) in;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in; // (64 threads: phones and WebGPU don't allow the 1024 of 32 x 32)
 void main()
 {
 	vec3 cubeTC = GetCubeMapTexCoord();
@@ -37,5 +37,5 @@ void main()
     vec2 uv = vec2(phi / (2.0 * PI) + 0.5, theta / PI);
 
 	vec4 color = texture(sampler2D(u_EquirectangularTex, s_LinearRepeat), uv);
-	imageStore(o_CubeMap, ivec3(gl_GlobalInvocationID), color);
+	imageStore(o_CubeMap, ivec3(gl_GlobalInvocationID), min(color, 65504.0)); // (16-bit floats go no further: a sun left in the map)
 }

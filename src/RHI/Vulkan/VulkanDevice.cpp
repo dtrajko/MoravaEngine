@@ -2,6 +2,7 @@
 #include "RHI/Vulkan/VulkanTarget.h"
 #include "RHI/Vulkan/VulkanCommandList.h"
 #include "RHI/Vulkan/VulkanResources.h"
+#include "RHI/Vulkan/VulkanSupport.h"
 #include "RHI/Vulkan/VulkanTexture.h"
 
 #include "Platform/Vulkan/VulkanAllocator.h"
@@ -94,7 +95,7 @@ namespace RHI::Vulkan
 		m_Device = m_ContextDevice->GetVulkanDevice();
 		m_PhysicalDevice = m_ContextDevice->GetPhysicalDevice()->GetVulkanPhysicalDevice();
 		m_Queue = m_ContextDevice->GetGraphicsQueue();
-		m_RayTracing = desc.EnableRayTracing && m_ContextDevice->IsRayTracingSupported();
+		m_RayTracing = m_ContextDevice->IsRayTracingSupported();
 
 		const VkPhysicalDeviceProperties& properties = m_ContextDevice->GetPhysicalDevice()->GetProperties();
 		m_DeviceInfo.Name = properties.deviceName;
@@ -126,24 +127,7 @@ namespace RHI::Vulkan
 		m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || properties.vendorID == 0x106B;
 
 		const VkPhysicalDeviceLimits& limits = properties.limits;
-		m_Limits.MaxTextureDimension2D = limits.maxImageDimension2D;
-		m_Limits.MaxTextureArrayLayers = limits.maxImageArrayLayers;
-		m_Limits.MaxBindingLayouts = std::min(limits.maxBoundDescriptorSets, 8u);
-		m_Limits.MaxSampledTexturesPerStage = limits.maxPerStageDescriptorSampledImages;
-		m_Limits.MaxSamplersPerStage = limits.maxPerStageDescriptorSamplers;
-		m_Limits.MaxStorageBuffersPerStage = limits.maxPerStageDescriptorStorageBuffers;
-		m_Limits.MaxStorageTexturesPerStage = limits.maxPerStageDescriptorStorageImages;
-		m_Limits.MaxConstantBuffersPerStage = limits.maxPerStageDescriptorUniformBuffers;
-		m_Limits.MaxConstantBufferBindingSize = limits.maxUniformBufferRange;
-		m_Limits.MaxStorageBufferBindingSize = limits.maxStorageBufferRange;
-		m_Limits.ConstantBufferOffsetAlignment = (uint32_t)limits.minUniformBufferOffsetAlignment;
-		m_Limits.StorageBufferOffsetAlignment = (uint32_t)limits.minStorageBufferOffsetAlignment;
-		m_Limits.MaxRenderTargets = limits.maxColorAttachments;
-		m_Limits.MaxComputeThreadGroupSizeX = limits.maxComputeWorkGroupSize[0];
-		m_Limits.MaxComputeThreadGroupSizeY = limits.maxComputeWorkGroupSize[1];
-		m_Limits.MaxComputeThreadGroupSizeZ = limits.maxComputeWorkGroupSize[2];
-		m_Limits.MaxComputeThreadsPerGroup = limits.maxComputeWorkGroupInvocations;
-		m_Limits.MaxComputeSharedMemorySize = limits.maxComputeSharedMemorySize;
+		m_Limits = VulkanSupport::GetLimits(m_PhysicalDevice);
 		m_TimestampPeriod = limits.timestampPeriod;
 		{
 			// The graphics queue's valid timestamp bits (the higher ones are garbage)
@@ -261,7 +245,7 @@ namespace RHI::Vulkan
 		return (uint32_t)m_ContextDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
 	}
 
-	bool VulkanDevice::QueryFeatureSupport(Feature feature) const
+	bool VulkanDevice::HasFeature(Feature feature) const
 	{
 		switch (feature)
 		{
@@ -279,35 +263,13 @@ namespace RHI::Vulkan
 		case Feature::MultiDrawIndirect: return m_MultiDrawIndirect;
 		case Feature::TextureCubeArray: return m_CubeArrays;
 		case Feature::PipelineStatistics: return m_PipelineStatistics;
+		case Feature::StorageTextureReadWrite: return true; // (each format a shader writes, it can read too)
+		case Feature::Float32Filter: return VulkanSupport::HasFloat32Filter(m_PhysicalDevice);
 		default: return false;
 		}
 	}
 
-	FormatSupport VulkanDevice::QueryFormatSupport(Format format) const
-	{
-		const VkFormat vkFormat = ConvertFormat(format);
-		if (vkFormat == VK_FORMAT_UNDEFINED)
-		{
-			return FormatSupport::None;
-		}
-		VkFormatProperties properties = {};
-		vkGetPhysicalDeviceFormatProperties(m_PhysicalDevice, vkFormat, &properties);
-		const VkFormatFeatureFlags optimal = properties.optimalTilingFeatures;
-		const VkFormatFeatureFlags buffer = properties.bufferFeatures;
-		FormatSupport support = FormatSupport::None;
-		if (buffer & (VK_FORMAT_FEATURE_UNIFORM_TEXEL_BUFFER_BIT | VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT)) support |= FormatSupport::Buffer;
-		if (format == Format::R16_UINT || format == Format::R32_UINT) support |= FormatSupport::IndexBuffer;
-		if (buffer & VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT) support |= FormatSupport::VertexBuffer;
-		if (optimal) support |= FormatSupport::Texture;
-		if (optimal & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT) support |= FormatSupport::DepthStencil;
-		if (optimal & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT) support |= FormatSupport::RenderTarget;
-		if (optimal & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT) support |= FormatSupport::Blendable;
-		if (optimal & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) support |= FormatSupport::ShaderLoad;
-		if (optimal & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) support |= FormatSupport::ShaderSample;
-		if (optimal & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) support |= FormatSupport::ShaderStorageLoad | FormatSupport::ShaderStorageStore;
-		if (optimal & VK_FORMAT_FEATURE_STORAGE_IMAGE_ATOMIC_BIT) support |= FormatSupport::ShaderAtomic;
-		return support;
-	}
+	FormatSupport VulkanDevice::GetFormatSupport(Format format) const { return VulkanSupport::GetFormatSupport(m_PhysicalDevice, format); }
 
 	NativeObject VulkanDevice::GetNativeObject(ObjectType type)
 	{
@@ -703,7 +665,12 @@ namespace RHI::Vulkan
 
 	SamplerHandle VulkanDevice::CreateSampler(const SamplerDesc& desc)
 	{
-		VulkanSampler* sampler = new VulkanSampler(desc);
+		SamplerDesc possible = desc;
+		if (!m_ContextDevice->GetEnabledFeatures().samplerAnisotropy)
+		{
+			possible.MaxAnisotropy = 1.0f; // (phones: not all have it)
+		}
+		VulkanSampler* sampler = new VulkanSampler(possible);
 		SamplerHandle handle(sampler);
 		return sampler->Create(m_Device) ? handle : nullptr;
 	}
@@ -891,7 +858,7 @@ namespace RHI::Vulkan
 
 	BindingLayoutHandle VulkanDevice::CreateBindlessLayout(const BindlessLayoutDesc& desc)
 	{
-		if (!QueryFeatureSupport(Feature::BindlessResources))
+		if (!m_RayTracing)
 		{
 			Log::GetLogger()->error("RHI Vulkan: a bindless layout without Feature::BindlessResources");
 			return nullptr;

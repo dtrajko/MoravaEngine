@@ -70,8 +70,8 @@ struct ApplicationCommandLine
 	int ModelLod = -1;             // --model-lod <n>: the editor draws the models with levels of detail at this level (-1: by distance)
 	bool ShowModelLod = false;     // --show-model-lod: the editor starts with Show Model LOD
 	bool NoOcclusionCulling = false; // --no-occlusion-culling: what is hidden behind walls is drawn too
-	bool NoRayTracing = false;     // --no-ray-tracing: Vulkan without the ray tracing extensions, as on a GPU that has none
-	bool NoTextureCompression = false; // --no-texture-compression: material maps as on a GPU without BC formats (a pack's are decoded)
+	std::string Without;           // --without <feature>[,<feature>]: as on a GPU without these optional features (RHI/GpuFeatures.h; --no-ray-tracing and
+	                               // --no-texture-compression are two of them)
 	std::string SelectName;        // --select <name>: the entity of this name is selected once the startup scene is open
 	std::string PreviewAnimation;  // --preview-animation <file.manim>[,<state>|*][,<parameter>=<value>...][,@<time>][,once]: the editor's
 	                               // animation preview once the startup scene is open: one state (a layer's: <layer>:<state>), or the state machine (*);
