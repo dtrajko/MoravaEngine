@@ -1022,13 +1022,46 @@ namespace TextureCook
 		}
 	}
 
-	bool ReadPixels(const std::string& path, MapKind kind, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height)
+	void CookedTexture::DropLargestLevels(uint32_t count)
+	{
+		count = std::min(count, Levels.empty() ? 0u : (uint32_t)Levels.size() - 1);
+		if (count == 0)
+		{
+			return;
+		}
+		const uint64_t start = Levels[count].Offset; // (the largest level first)
+		Bytes.erase(Bytes.begin(), Bytes.begin() + (ptrdiff_t)start);
+		Levels.erase(Levels.begin(), Levels.begin() + count);
+		for (CookedLevel& level : Levels)
+		{
+			level.Offset -= start;
+		}
+		Width = Levels[0].Width;
+		Height = Levels[0].Height;
+	}
+
+	uint32_t GetLevelsToDrop(uint32_t width, uint32_t height)
+	{
+		const uint32_t size = std::max(width, height);
+		uint32_t count = size >= 4096 ? 2 : size >= 1024 ? 1 : 0;
+		while (count > 0 && ((width >> count) % 4 != 0 || (height >> count) % 4 != 0 || std::min(width, height) >> count == 0))
+		{
+			count--;
+		}
+		return count;
+	}
+
+	bool ReadPixels(const std::string& path, MapKind kind, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height, bool reduced)
 	{
 		CookedTexture texture;
 		double milliseconds = 0.0;
 		if (!Read(path, kind, texture, milliseconds))
 		{
 			return false;
+		}
+		if (reduced)
+		{
+			texture.DropLargestLevels(GetLevelsToDrop(texture.Width, texture.Height));
 		}
 		DecodeFirstLevel(texture, rgba);
 		width = texture.Width;
@@ -1108,6 +1141,16 @@ namespace TextureCook
 				return fail("levels start on a block's boundary");
 			}
 
+			// Without its two largest levels: 17 x 11, and the same blocks as before from there on
+			CookedTexture smaller = read;
+			smaller.DropLargestLevels(2);
+			if (smaller.Width != width / 4 || smaller.Height != height / 4 || smaller.Levels.size() != 5 || smaller.Levels[0].Offset != 0 ||
+				smaller.Bytes.size() != smaller.Levels.back().Offset + smaller.Levels.back().Size ||
+				!std::equal(smaller.Bytes.begin(), smaller.Bytes.end(), read.Bytes.end() - (ptrdiff_t)smaller.Bytes.size()))
+			{
+				return fail("the largest levels are left out");
+			}
+
 			// Cut anywhere, it isn't read; nor with one bit of its data changed
 			for (size_t size = 0; size < file.size(); size += 97)
 			{
@@ -1128,6 +1171,11 @@ namespace TextureCook
 			{
 				return fail("a damaged file is refused");
 			}
+		}
+
+		if (GetLevelsToDrop(4096, 4096) != 2 || GetLevelsToDrop(2048, 1024) != 1 || GetLevelsToDrop(512, 512) != 0 || GetLevelsToDrop(1026, 1024) != 0)
+		{
+			return fail("how many levels the Low quality level leaves out");
 		}
 
 		// Averaging happens in linear light for color: black and white make about 188, not 128. For data they make 128

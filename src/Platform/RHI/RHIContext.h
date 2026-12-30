@@ -31,6 +31,11 @@ public:
 	// Before the window: has this computer a GPU that can run the engine with that API? If not, and the other one may be
 	// used (mayChange) and has a GPU, that one is selected. False: neither has; reason says why, in words for a player
 	static bool FindGpu(bool mayChange, std::string& reason);
+	// After FindGpu: with two or more GPUs, those whose speed isn't known yet are measured, so the fastest is chosen (G2.3). Each by
+	// this program started again (--measure-this-gpu): a driver that crashes or hangs in the test doesn't take the game with it
+	static void MeasureGpus();
+	// That program: the speed of the GPU asked for, in a line for the one that started it. The process's exit code
+	static int MeasureThisGpu();
 	// --list-gpus: every API's GPUs, in the log
 	static void ListGpus();
 

@@ -48,6 +48,8 @@ public:
 
 	uint32_t GetCount() const { return (uint32_t)m_Index.size(); } // textures in the table
 	void Clear();
+	// Every element written again: its texture has a new image (Renderer::SetReducedTextures; the GPU is idle)
+	void WriteAgain();
 
 private:
 	struct Slot

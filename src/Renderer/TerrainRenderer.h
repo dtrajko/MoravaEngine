@@ -34,6 +34,7 @@ namespace TerrainRenderer
 	// recorded (a changed map waits for the GPU before the set is written)
 	void Update(Scene& scene);
 	void Shutdown();
+	void ForgetBindings(); // the layers' textures have new images: their sets are made again at the next Update
 
 	// The guides of a terrain (TerrainComponent::Guides): what they are now, cheaply (each frame: their models and where they
 	// are from the terrain, not their triangles; 0: none), and their triangles in the terrain's space

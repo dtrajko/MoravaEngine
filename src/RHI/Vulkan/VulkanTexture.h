@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RHI/GpuMemory.h"
 #include "RHI/Vulkan/VulkanBackend.h"
 
 #include "VulkanMemoryAllocator/vk_mem_alloc.h"
@@ -69,6 +70,7 @@ namespace RHI::Vulkan
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkImage m_Image = VK_NULL_HANDLE;
 		VmaAllocation m_Allocation = nullptr;
+		GpuMemoryEntry m_Memory;
 		bool m_OwnsImage = true;
 		std::mutex m_ViewsMutex;
 		std::vector<View> m_Views;

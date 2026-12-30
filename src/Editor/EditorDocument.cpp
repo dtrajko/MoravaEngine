@@ -662,6 +662,8 @@ void ProcessSceneOperations()
 		}
 		// --render-scale: the Environment panel's Render Scale
 		s_ViewOptions.RenderScale = Application::Get()->GetCommandLine().RenderScale;
+		// --texture-detail reduced: the textures of the Low quality level
+		Renderer::SetReducedTextures(Application::Get()->GetCommandLine().TextureDetail == "reduced");
 		// --model-lod, --show-model-lod: the Renderer Stats panel's Model LOD and Show Model LOD
 		s_ViewOptions.ModelLod = Application::Get()->GetCommandLine().ModelLod;
 		s_ViewOptions.ShowModelLod = Application::Get()->GetCommandLine().ShowModelLod;
@@ -696,6 +698,13 @@ void ProcessSceneOperations()
 		{
 			RequestSimulate();
 		}
+	}
+	// --texture-detail swap: the loaded maps read again in the other size, over and over
+	if (Application::Get()->GetCommandLine().TextureDetail == "swap")
+	{
+		static const auto s_Start = std::chrono::steady_clock::now();
+		const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - s_Start).count();
+		Renderer::SetReducedTextures(seconds / 2 % 2 == 1);
 	}
 	if (s_PendingSceneOperation == SceneOperation::None || !s_SceneOperationConfirmed)
 	{

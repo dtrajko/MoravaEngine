@@ -35,6 +35,9 @@ public:
 	static Ref<Texture2D> LoadTexture2D(std::string filePath, bool sRGB);
 	// A material map: its cooked file when there is one, otherwise the image, with a cook requested for the next time
 	static Ref<Texture2D> LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind);
+	// Cooked material maps without their largest levels (TextureCook::GetLevelsToDrop), or whole again: those loaded from here on, and
+	// at once those that are loaded (the GPU must be idle). How many were changed: what binds them has to be made again
+	static uint32_t SetReducedMaterialMaps(bool reduced);
 	// Removes the cached textures nobody else uses any more (only the cache holds them), which frees their GPU memory.
 	// The GPU must not be using them: call it when the device is idle. Returns the number of textures released.
 	static uint32_t PurgeUnusedTextures2D();

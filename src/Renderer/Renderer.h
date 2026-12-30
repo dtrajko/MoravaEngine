@@ -102,6 +102,9 @@ public:
 	// the scene as it was made, as the editor shows it
 	static void SetQualityTier(QualityTier tier);
 	static QualityTier GetQualityTier();
+	// Material maps without their largest levels, and a smaller cube map for the environment's reflections (Quality::HasReducedTextures:
+	// Low). It reads the loaded maps again, so its owner calls it before a scene is opened, not in the middle of one
+	static void SetReducedTextures(bool reduced);
 	// The render scale (RenderSettings::RenderScale), from the next frame on: the scene is drawn at this share of the view's width
 	// and height (0.5 to 1) and scaled up; the UI stays at the view's size. 0 (the start): the quality tier's. ViewOptions' wins
 	static void SetRenderScale(float scale);
@@ -118,8 +121,9 @@ public:
 	// chunks, the foliage's impostors) are times zoom, the game camera's CameraComponent::DetailZoom (1: as they are; the
 	// editor's view). Set with SetViewModelView
 	static void SetDetailZoom(float zoom);
-	// What Auto picks for this GPU (QualityTier.h)
-	static QualityGPU GetQualityGPU();
+	// What Auto picks by (Quality::ChooseTier): this GPU, its speed (measured now if it never was: a third of a second) and the
+	// size of the window's picture
+	static struct QualityGPU GetQualityGPU();
 
 	// --- What the editor asks the renderer (src/Editor)
 

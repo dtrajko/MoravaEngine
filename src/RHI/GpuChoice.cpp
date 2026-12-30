@@ -83,9 +83,58 @@ namespace RHI
 		return 0;
 	}
 
+	bool IsWorthMeasuring(const GpuDescription& gpu)
+	{
+		return gpu.Missing.empty() && !gpu.Layered && gpu.Kind != GpuKind::Software;
+	}
+
+	float GetGpuScore(const GpuDescription& gpu)
+	{
+		return gpu.Speed * 0.85f + gpu.RayTracingSpeed * 0.15f;
+	}
+
+	// What the games here need at their lowest quality level, with room for Windows and other programs. Below it a GPU copies
+	// from the computer's memory all the time, however fast it is
+	static constexpr uint64_t NeededMemory = 7ull * 1024 * 1024 * 1024 / 4; // 1.75 GB: a card sold with 2 GB says a little less
+
+	// As Compare, with the measured speeds: the GPUs that have one before the others
+	static int CompareMeasured(const GpuDescription& a, const GpuDescription& b, std::string& reason)
+	{
+		if (!IsWorthMeasuring(a) || !IsWorthMeasuring(b))
+		{
+			return Compare(a, b, reason);
+		}
+		if (a.SpeedTestFailed != b.SpeedTestFailed)
+		{
+			reason = "the speed test fails on the other one";
+			return a.SpeedTestFailed ? 1 : -1;
+		}
+		const auto hasMemory = [](const GpuDescription& gpu) { return gpu.Memory == 0 || gpu.Memory >= NeededMemory; };
+		if (hasMemory(a) != hasMemory(b))
+		{
+			reason = "enough memory";
+			return hasMemory(a) ? -1 : 1;
+		}
+		const float scoreA = GetGpuScore(a), scoreB = GetGpuScore(b);
+		if (scoreA != scoreB)
+		{
+			char text[64];
+			std::snprintf(text, sizeof(text), "the fastest as measured, %.1f against %.1f", std::max(scoreA, scoreB), std::min(scoreA, scoreB));
+			reason = text;
+			return scoreA > scoreB ? -1 : 1;
+		}
+		return Compare(a, b, reason);
+	}
+
 	// The best of these (indices of gpus, not empty); an equal one later in the list doesn't replace it
 	static int FindBest(const std::vector<GpuDescription>& gpus, const std::vector<int>& candidates, std::string& reason)
 	{
+		// One without a speed (no GPU timers): its speed can't be compared, so the kinds are, of all of them
+		const bool areMeasured = std::all_of(candidates.begin(), candidates.end(), [&](int i)
+		{
+			return !IsWorthMeasuring(gpus[i]) || gpus[i].Speed > 0.0f || gpus[i].SpeedTestFailed;
+		});
+		const auto Compare = areMeasured ? CompareMeasured : RHI::Compare;
 		std::string ignored;
 		int best = candidates[0];
 		for (int candidate : candidates)
@@ -184,6 +233,13 @@ namespace RHI
 			text += memory;
 		}
 		text += ", " + gpu.API + (gpu.RayTracing ? ", ray tracing" : "") + (gpu.Layered ? ", on another API's driver" : "");
+		if (gpu.Speed > 0.0f)
+		{
+			char speed[64];
+			std::snprintf(speed, sizeof(speed), gpu.RayTracingSpeed > 0.0f ? ", speed %.1f and %.1f" : ", speed %.1f", gpu.Speed, gpu.RayTracingSpeed);
+			text += speed;
+		}
+		text += gpu.SpeedTestFailed ? ", the speed test fails on it" : "";
 		for (const std::string& missing : gpu.Missing)
 		{
 			text += "; can't run the engine: " + missing;
@@ -235,6 +291,20 @@ namespace RHI
 		const GpuDescription old = { "NVIDIA GeForce GT 710", GpuKind::Discrete, "Vulkan 1.1", 2 * GB, false, false, { "Vulkan 1.1" } };
 		const GpuDescription software = { "llvmpipe", GpuKind::Software, "Vulkan 1.3", 16 * GB, true, false, {} };
 
+		const auto withSpeed = [](GpuDescription gpu, float speed, float rayTracingSpeed)
+		{
+			gpu.Speed = speed;
+			gpu.RayTracingSpeed = rayTracingSpeed;
+			return gpu;
+		};
+		const auto withoutTest = [](GpuDescription gpu)
+		{
+			gpu.SpeedTestFailed = true;
+			return gpu;
+		};
+		GpuDescription smallGtx = gtx;
+		smallGtx.Memory = 1 * GB;
+
 		struct Test
 		{
 			const char* Computer;
@@ -264,6 +334,15 @@ namespace RHI
 			{ "asked for one that isn't there", { iris, rtx }, "Arc", 1, true },
 			{ "asked for a number that isn't there", { iris, rtx }, "3", 1, true },
 			{ "asked for one that can't", { iris, old }, "710", 0, true },
+			{ "measured: a laptop's card is faster", { withSpeed(iris, 6, 0), withSpeed(rtx, 45, 40) }, "", 1, false },
+			{ "measured: an old card is slower than the processor's GPU", { withSpeed(gtx, 5, 0), withSpeed(radeon, 14, 8) }, "", 1, false },
+			{ "measured: without ray tracing, but much faster", { withSpeed(gtx, 60, 0), withSpeed(rtx, 30, 30) }, "", 0, false },
+			{ "measured: a little slower, but with ray tracing", { withSpeed(gtx, 32, 0), withSpeed(rtx, 30, 30) }, "", 1, false },
+			{ "measured: faster, but too little memory", { withSpeed(smallGtx, 20, 0), withSpeed(iris, 8, 0) }, "", 1, false },
+			{ "measured: the test crashes on the card", { withoutTest(rtx), withSpeed(iris, 6, 0) }, "", 1, false },
+			{ "one of them not measured: by their kinds", { withSpeed(radeon, 14, 8), gtx }, "", 1, false },
+			{ "measured beside the processor drawing", { software, withSpeed(iris, 6, 0), withSpeed(rtx, 45, 40) }, "", 2, false },
+			{ "measured: the slower one asked for", { withSpeed(iris, 6, 0), withSpeed(rtx, 45, 40) }, "1", 0, false },
 		};
 		bool passed = true;
 		for (const Test& test : tests)

@@ -183,6 +183,10 @@ void GLFWWindow::InitGLFW(const WindowSpecification& props)
 		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE); // shown below, at the bottom of the others
 #endif
 	}
+	if (m_Specification.Hidden)
+	{
+		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+	}
 
 	if (m_Specification.Fullscreen && !background)
 	{

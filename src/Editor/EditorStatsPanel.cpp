@@ -39,6 +39,8 @@
 
 #include "EditorState.h"
 #include "RHI/GpuFeatures.h"
+#include "RHI/GpuMemory.h"
+#include "RHI/GpuSpeed.h"
 
 
 using namespace SceneData;
@@ -465,6 +467,42 @@ static void DrawCpuStages(double frameMs)
 	}
 	values(std::max(frameMs - topSum, 0.0));
 	ImGui::EndTable();
+}
+
+// What is in the GPU's memory, the largest first (RHI/GpuMemory.h; the log's list: --gpu-memory)
+static void MemoryTable()
+{
+	constexpr double MB = 1024.0 * 1024.0;
+	const RHI::GpuMemoryTotals totals = RHI::GetGpuMemoryTotals();
+	char label[128];
+	snprintf(label, sizeof(label), "Memory: %.0f MB (textures %.0f, buffers %.0f)###GpuMemory", totals.GetAll() / MB, totals.Textures / MB, totals.Buffers / MB);
+	const bool open = ImGui::TreeNode(label);
+	ImGui::SetItemTooltip("The textures and buffers of the scene, the renderer and the editor. Not in it: the window's pictures and what the\n"
+		"driver keeps for itself.");
+	if (!open)
+	{
+		return;
+	}
+	if (ImGui::BeginTable("GpuMemoryUse", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
+	{
+		constexpr size_t Rows = 30;
+		const std::vector<RHI::GpuMemoryUse> uses = RHI::GetGpuMemoryUse();
+		for (size_t i = 0; i < uses.size() && i < Rows; i++)
+		{
+			const RHI::GpuMemoryUse& use = uses[i];
+			const size_t slash = use.Name.find_last_of('/'); // (a file's: its path is long)
+			ImGui::TableNextRow();
+			ImGui::TableNextColumn();
+			ImGui::Text("%7.1f MB", use.Bytes / MB);
+			ImGui::TableNextColumn();
+			ImGui::TextUnformatted(use.Name.empty() ? "(no name)" : use.Name.c_str() + (slash == std::string::npos ? 0 : slash + 1));
+			ImGui::SetItemTooltip("%s", use.Name.c_str());
+			ImGui::TableNextColumn();
+			ImGui::TextDisabled("%s%s", use.Count > 1 ? (std::to_string(use.Count) + " x ").c_str() : "", use.Kind.c_str());
+		}
+		ImGui::EndTable();
+	}
+	ImGui::TreePop();
 }
 
 // What the renderer uses of a GPU, whether this one has it, and what happens without it (RHI/GpuFeatures.h)
@@ -898,7 +936,17 @@ void OnImGuiRenderRendererStats()
 		ImGui::SameLine();
 		ImGui::Text(", driver %s", gpu.Driver.c_str());
 	}
+	if (const int used = RHI::GetGpuChoice().Index; used >= 0 && used < (int)RHI::GetGpus().size())
+	{
+		if (const std::optional<RHI::GpuSpeed> speed = RHI::FindGpuSpeed(RHI::GetGpus()[used]); speed && speed->Speed > 0.0f)
+		{
+			ImGui::Text("Speed %.0f, ray tracing %.0f", speed->Speed, speed->RayTracingSpeed);
+			ImGui::SetItemTooltip("As measured by a short test (an NVIDIA GeForce RTX 3070 Ti has 100). The Automatic quality level goes by it, and the\n"
+				"choice among several GPUs. Measured again for a new driver.");
+		}
+	}
 	FeatureTable();
+	MemoryTable();
 
 	ImGui::End();
 }

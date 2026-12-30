@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RHI/GpuMemory.h"
 #include "RHI/RHIDevice.h"
 
 #include <webgpu/webgpu_cpp.h>
@@ -57,6 +58,7 @@ namespace RHI::WebGPU
 	private:
 		BufferDesc m_Desc;
 		wgpu::Buffer m_Buffer;
+		GpuMemoryEntry m_Memory;
 		uint64_t m_Size = 0;                // a multiple of 4, as WebGPU's copies need
 	};
 
@@ -82,6 +84,7 @@ namespace RHI::WebGPU
 		using ViewKey = std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, bool>;
 		TextureDesc m_Desc;
 		wgpu::Texture m_Texture;
+		GpuMemoryEntry m_Memory;
 		wgpu::TextureUsage m_Usage = wgpu::TextureUsage::None;
 		std::map<ViewKey, wgpu::TextureView> m_Views;
 	};

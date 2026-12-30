@@ -124,12 +124,13 @@ public:
 	// Sets 2 and 3 of the shaders that trace rays (after Record: this frame's scene). Null without ray tracing
 	const Bindings::RayTracingSets* GetSets() const { return m_Sets.Scene ? &m_Sets : nullptr; }
 
-	// The view image follows the viewport's size. It is a new image then: the set that shows it is made again
-	// (GetViewTexture).
+	// The view image follows the viewport's size. It is made by RecordView, and goes with ReleaseView while no ray-traced debug view
+	// is shown: the set that shows it is made again (GetViewTexture)
 	void ResizeView(uint32_t width, uint32_t height);
+	void ReleaseView();
 	// After Record: a ray per pixel from the camera into the view image
 	void RecordView(RHI::CommandList* commandList, View view, const glm::mat4& viewProjection);
-	RHI::Texture* GetViewTexture() const { return m_ViewImage.Get(); }
+	RHI::Texture* GetViewTexture() const { return m_ViewImage.Get(); } // null: no view recorded
 
 	const Stats& GetStats() const { return m_Stats; }
 
@@ -197,6 +198,7 @@ private:
 	PassHelpers::ComputeLayout m_ViewLayout;
 	RHI::ComputePipelineHandle m_ViewPipeline;
 	RHI::BindingSetHandle m_ViewSet; // the view pass's set 0: the view image
-	RHI::TextureHandle m_ViewImage;
+	RHI::TextureHandle m_ViewImage;  // made by RecordView, only while a ray-traced debug view is shown
+	uint32_t m_ViewWidth = 0, m_ViewHeight = 0;
 	Stats m_Stats;
 };

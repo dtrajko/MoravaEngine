@@ -31,6 +31,7 @@
 #include "Reflections.h"
 #include "SSAO.h"
 #include "FoliageRenderer.h"
+#include "GpuSpeedTest.h"
 #include "MeshInstancing.h"
 #include "Particles.h"
 #include "Decals.h"
@@ -61,6 +62,7 @@
 #include "UI/UILayout.h"
 
 #include "Core/ResourceManager.h"
+#include "Platform/RHI/RHITexture.h"
 
 #include "Upload.h"
 #include "Renderer/Resources/RenderServices.h"
@@ -327,7 +329,7 @@ struct ComputeResources
 	RHI::ComputePipelineHandle MipFilterPipeline;  // a dispatch per mip of envFiltered, its roughness in the draw constants
 	RHI::ComputePipelineHandle IrradiancePipeline;
 	std::vector<RHI::BindingSetHandle> Sets;       // the last load's (freed after the frames in flight when replaced)
-	bool CubesTracked = false;                     // the cubes' state is known to the RHI (permanent ShaderResource)
+	std::vector<RHI::TextureHandle> TrackedCubes;  // whose state is known to the RHI (permanent ShaderResource)
 };
 static ComputeResources s_EnvMapCompute;
 
@@ -348,6 +350,11 @@ static ExtractedSun s_ExtractedSun;   // of the current environment map
 static float s_EnvMapIntensity = 1.0f;
 static float s_EnvMapLoadedIntensity = 1.0f;
 static bool s_EnvMapIntensityOnlyLoad = false;
+// Low has smaller textures (SetReducedTextures): the cube map of the environment that reflections read has half the size. The sky is
+// drawn from the other cube, which keeps its own
+static bool s_ReducedTextures = false;
+static uint32_t s_EnvMapReflectionSize = 0; // of the last load
+static uint32_t GetReflectionCubeSize() { return s_ReducedTextures ? 512 : 1024; }
 // The environment's Sun Glow (EnvironmentComponent): the extracted sun on the skybox only (GetSkyboxConstants)
 static float s_EnvMapSunGlow = 1.0f;
 static float s_EnvMapSunDiscSize = 0.3f;       // degrees
@@ -660,6 +667,10 @@ static void ExtractEnvironment()
 // sun (Extract Sun). Called at the start of Draw, before any command buffer of the frame is recorded.
 static void UpdateEnvironmentMap()
 {
+	if (!s_EnvMapFilename.empty() && s_EnvMapReflectionSize != GetReflectionCubeSize())
+	{
+		s_EnvMapFilename.clear(); // the reflections' cube in the other size (SetReducedTextures)
+	}
 	const EnvironmentComponent* environment = s_Scene->TryGet<EnvironmentComponent>(s_EnvironmentEntity);
 	if (!environment || environment->FilePath.empty() || environment->FilePath == s_FailedEnvMapFilename)
 	{
@@ -1828,6 +1839,7 @@ void Renderer::Init()
 	EyeAdaptation::SelfTest();
 	OcclusionCulling::SelfTest();
 	RHI::SelfTestGpuChoice();
+	Quality::SelfTest();
 	RHI::SelfTestFeatures();
 	RHI::SelfTest(); // what the passes ported so far don't use of the RHI (docs/rendering/RHI_Plan.html)
 
@@ -5302,6 +5314,16 @@ void Renderer::Draw(::Camera* camera)
 		s_ViewOptions.DebugView = DebugViewOff;
 	}
 
+	// The debug views' images, only while they are shown (at 4K more than 150 MB)
+	if (s_ViewOptions.DebugView != DebugViewPathTraced)
+	{
+		s_PathTracer.Release();
+	}
+	if (s_ViewOptions.DebugView < DebugViewRayTracedNormals || s_ViewOptions.DebugView > DebugViewRayTracedInstances)
+	{
+		s_RayTracing.ReleaseView();
+	}
+
 	Antialiasing::TemporalImages temporalImages;
 	temporalImages.Motion = s_GBuffer.GetMotionTexture();
 	temporalImages.Depth = s_GBuffer.GetDepthTexture();
@@ -5345,18 +5367,26 @@ void Renderer::Draw(::Camera* camera)
 
 std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(const std::string& filepath)
 {
-	const uint32_t cubemapSize = 1024;
+	const uint32_t cubemapSize = 1024; // the sky itself
+	const uint32_t filteredSize = s_EnvMapReflectionSize = GetReflectionCubeSize();
 	const uint32_t irradianceMapSize = 32;
 
 	// The output cubemaps are created once and rewritten by every load, so descriptor sets that reference them
-	// (skybox, the per-frame set) stay valid.
+	// (skybox) stay valid. The reflections' cube is another one when the quality level changes its size (the per-frame set and
+	// the probes take it anew each frame).
+	if (s_Data.envFiltered && s_Data.envFiltered->GetWidth() != filteredSize)
+	{
+		std::vector<RHI::TextureHandle>& tracked = s_EnvMapCompute.TrackedCubes;
+		tracked.erase(std::remove(tracked.begin(), tracked.end(), RHI::TextureHandle(s_Data.envFiltered->GetRHITexture())), tracked.end());
+		s_Data.envFiltered = Ref<TextureCube>();
+	}
 	if (!s_Data.envUnfiltered)
 	{
 		s_Data.envUnfiltered = TextureCube::Create(ImageFormat::RGBA16F, cubemapSize, cubemapSize);
 	}
 	if (!s_Data.envFiltered)
 	{
-		s_Data.envFiltered = TextureCube::Create(ImageFormat::RGBA16F, cubemapSize, cubemapSize);
+		s_Data.envFiltered = TextureCube::Create(ImageFormat::RGBA16F, filteredSize, filteredSize);
 	}
 	if (!s_Data.irradianceMap)
 	{
@@ -5446,12 +5476,14 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 	// the cube it reads in ShaderResource)
 	Upload::Execute([&](RHI::CommandList* commandList)
 	{
-		if (!s_EnvMapCompute.CubesTracked)
+		for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
 		{
-			// New cubes: left in Storage by RHITextureCube, which made them on a command list of its own
-			for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
+			// A new cube: left in Storage by RHITextureCube, which made it on a command list of its own
+			std::vector<RHI::TextureHandle>& tracked = s_EnvMapCompute.TrackedCubes;
+			if (std::find(tracked.begin(), tracked.end(), RHI::TextureHandle(cube)) == tracked.end())
 			{
 				commandList->BeginTrackingTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::Storage);
+				tracked.push_back(RHI::TextureHandle(cube));
 			}
 		}
 		// A dispatch over the six faces of a mip of size x size, 8 x 8 threads a group
@@ -5479,7 +5511,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 
 		// Mip filtering (prefiltered radiance for PBR reflections: one roughness per mip level)
 		const float deltaRoughness = 1.0f / glm::max((float)s_Data.envFiltered->GetMipLevelCount() - 1.0f, 1.0f);
-		for (uint32_t i = 0, size = cubemapSize; i < mipFilterLevels; i++, size /= 2)
+		for (uint32_t i = 0, size = filteredSize; i < mipFilterLevels; i++, size /= 2)
 		{
 			const float roughness = glm::max(i * deltaRoughness, 0.05f);
 			dispatch(s_EnvMapCompute.MipFilterPipeline.Get(), sets[1 + i].Get(), size, &roughness, sizeof(roughness));
@@ -5501,7 +5533,12 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 			commandList->SetPermanentTextureState(cube, RHI::ResourceStates::ShaderResource);
 		}
 	});
-	s_EnvMapCompute.CubesTracked = true;
+	// The map itself was only needed for the cubes (43 MB for one of 2048 x 1024). Its pixels stay, for the sun and the exposure
+	sets.clear();
+	if (Ref<RHITexture2D> map = s_Data.envEquirect.As<RHITexture2D>())
+	{
+		map->ReleaseTexture();
+	}
 
 	s_EnvironmentVersion++; // what was made from the old maps (the probe volume's fill) is out of date
 	return { s_Data.envFiltered, s_Data.irradianceMap };
@@ -5691,6 +5728,29 @@ QualityTier Renderer::GetQualityTier()
 	return s_QualityTier;
 }
 
+void Renderer::SetReducedTextures(bool reduced)
+{
+	if (reduced == s_ReducedTextures)
+	{
+		return;
+	}
+	s_ReducedTextures = reduced; // (the environment's: at the start of the next frame, UpdateEnvironmentMap)
+	WaitIdle(); // the maps may still be read by the frames in flight
+	const auto start = std::chrono::steady_clock::now();
+	const uint32_t changed = ResourceManager::SetReducedMaterialMaps(reduced);
+	if (changed > 0)
+	{
+		MaterialLibrary::ForgetBindingSets();
+		TerrainRenderer::ForgetBindings();
+		if (TextureTable* table = s_RayTracing.GetTextureTable())
+		{
+			table->WriteAgain();
+		}
+	}
+	Log::GetLogger()->info("Textures: {0}; {1} material maps read again in {2:.0f} ms", reduced ? "the large ones without their largest levels" : "whole", changed,
+		std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+}
+
 void Renderer::SetRenderScale(float scale)
 {
 	s_RenderScale = scale > 0.0f ? std::clamp(scale, Upscaler::MinScale, 1.0f) : 0.0f;
@@ -5728,6 +5788,15 @@ QualityGPU Renderer::GetQualityGPU()
 	QualityGPU gpu;
 	gpu.RayTracing = RayTracing::IsSupported();
 	gpu.Discrete = RHI::GetDevice()->GetDeviceInfo().Discrete;
+	const RHI::GpuSpeed speed = GpuSpeedTest::GetOrMeasure();
+	gpu.Speed = speed.Speed;
+	gpu.RayTracingSpeed = speed.RayTracingSpeed;
+	const int used = RHI::GetGpuChoice().Index;
+	gpu.Memory = used >= 0 && used < (int)RHI::GetGpus().size() ? RHI::GetGpus()[used].Memory : 0;
+	if (const RHI::Swapchain* swapchain = RHI::GetDevice()->GetSwapchain())
+	{
+		gpu.Pixels = (uint64_t)swapchain->GetDesc().BackBufferWidth * swapchain->GetDesc().BackBufferHeight;
+	}
 	return gpu;
 }
 

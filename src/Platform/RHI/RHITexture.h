@@ -24,6 +24,13 @@ public:
 	// Compressed blocks with all their mips (Assets/TextureCook); path is its source file
 	RHITexture2D(const std::string& path, const TextureCook::CookedTexture& cooked);
 
+	// The same map with other levels, or decoded (ResourceManager::SetReducedMaterialMaps): whoever holds this texture has the new one,
+	// and its binding sets are to be made again (Renderer::SetReducedTextures)
+	void Replace(const TextureCook::CookedTexture& cooked);
+	void Replace(ImageFormat format, uint32_t width, uint32_t height, const void* data);
+	// Only the pixels stay, for the CPU (GetWriteableBuffer): the GPU doesn't need it any more
+	void ReleaseTexture();
+
 	// Whether the device can sample this cooked texture: it has the block formats, and takes the size (WebGPU: whole blocks)
 	static bool IsSupported(const TextureCook::CookedTexture& cooked);
 

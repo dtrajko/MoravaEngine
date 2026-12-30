@@ -131,8 +131,19 @@ RHITexture2D::RHITexture2D(ImageFormat format, uint32_t width, uint32_t height, 
 }
 
 RHITexture2D::RHITexture2D(const std::string& path, const TextureCook::CookedTexture& cooked)
-	: m_Path(path), m_Width(cooked.Width), m_Height(cooked.Height), m_Pixels(nullptr, &std::free), m_IsCooked(true), m_CookedAverage(cooked.Average)
+	: m_Path(path), m_Pixels(nullptr, &std::free)
 {
+	Replace(cooked);
+}
+
+void RHITexture2D::Replace(const TextureCook::CookedTexture& cooked)
+{
+	m_Width = cooked.Width;
+	m_Height = cooked.Height;
+	m_Pixels.reset();
+	m_PixelsSize = 0;
+	m_IsCooked = true;
+	m_CookedAverage = cooked.Average;
 	switch (cooked.Format)
 	{
 		case TextureCook::BlockFormat::BC7:      m_Format = ImageFormat::BC7; break;
@@ -147,7 +158,7 @@ RHITexture2D::RHITexture2D(const std::string& path, const TextureCook::CookedTex
 	desc.Format = GetRHIFormat(m_Format);
 	desc.InitialState = RHI::ResourceStates::ShaderResource;
 	desc.KeepInitialState = true;
-	desc.DebugName = path;
+	desc.DebugName = m_Path;
 	m_Texture = RHI::GetDevice()->CreateTexture(desc);
 	if (m_Texture)
 	{
@@ -162,7 +173,29 @@ RHITexture2D::RHITexture2D(const std::string& path, const TextureCook::CookedTex
 			}
 		});
 	}
-	CreateImage(path);
+	CreateImage(m_Path);
+}
+
+void RHITexture2D::Replace(ImageFormat format, uint32_t width, uint32_t height, const void* data)
+{
+	m_Format = format;
+	m_Width = width;
+	m_Height = height;
+	m_IsCooked = false;
+	m_PixelsSize = width * height * RHI::GetFormatInfo(GetRHIFormat(format)).BytesPerBlock;
+	m_Pixels = std::unique_ptr<void, void (*)(void*)>(std::malloc(m_PixelsSize), &std::free);
+	if (m_Pixels)
+	{
+		std::memcpy(m_Pixels.get(), data, m_PixelsSize);
+	}
+	CreateTexture();
+	CreateImage(m_Path);
+}
+
+void RHITexture2D::ReleaseTexture()
+{
+	m_Texture = nullptr; // (freed after the frames in flight)
+	m_Image = Ref<Image2D>();
 }
 
 bool RHITexture2D::IsSupported(const TextureCook::CookedTexture& cooked)

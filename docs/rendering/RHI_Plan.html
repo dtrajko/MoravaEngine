@@ -186,7 +186,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
   (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
   D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, merged
-  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less, in work: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, built 2026-12-30 on branch <code>g2.2-feature-table</code> (<a href="#g22-built">as built</a>).
+  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less, in work: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, merged (<a href="#g22-built">as built</a>); G2.3, smaller textures and the speed test, built 2026-12-30 on branch <code>g2.3-smaller-textures</code> (<a href="#g23-built">as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -246,6 +246,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#phase-g2">G2 living with less</a></li>
     <li class="sub2"><a href="#g21-built">G2.1 render scale, as built</a></li>
     <li class="sub2"><a href="#g22-built">G2.2 what a GPU must have, as built</a></li>
+    <li class="sub2"><a href="#g23-built">G2.3 less memory, and the speed test, as built</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (in work)</a></li>
     <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
@@ -1693,7 +1694,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <div class="box note" id="phase-g2"><b>G2 living with less <a class="permalink" href="#phase-g2" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>In four PRs</b> (2026-12-29): <b>G2.1</b> the render scale (<a href="#g21-built">as built</a>); <b>G2.2</b> the table and the switches (<a href="#g22-built">as built</a>); <b>G2.3</b> smaller textures at Low, the speed test and the
-        better guess of the quality level; <b>G2.4</b> the Basic level.</li>
+        better guess of the quality level (<a href="#g23-built">as built</a>); <b>G2.4</b> the Basic level.</li>
       <li><b>One table</b> of everything the renderer uses, for each API: required, optional with its replacement, or never needed.</li>
       <li><b>Pretending</b> to be a weaker GPU: each optional feature can be switched off by an option, as <code>--no-ray-tracing</code> does
         today, and the comparison scenes run without it.</li>
@@ -1769,6 +1770,32 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Not checked yet</b>: a real GPU that lacks one of these.</li>
       <li><b>Also in this PR</b>: the beams of Outpost's lamps start <a href="../games/Shooter_Plan.html#lamp-cones">inside the lamp</a>, and models have a <i>Cast Shadows</i> setting.</li>
       <li><b>For the Basic level</b> (G2.4): 26 textures and cube map arrays are what weak GPUs and WebGPU's minimum (16 textures) don't have.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="g23-built"><b>As built: G2.3 less memory, and the speed test (branch g2.3-smaller-textures, 2026-12-30) <a class="permalink" href="#g23-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Measured first</b>: <code>--gpu-memory</code> lists what is in the GPU's memory (<code>src/RHI/GpuMemory.h</code>; the editor: Renderer Stats &gt; GPU &gt; Memory). In Outpost's BaseNight the four cube maps of the sky and its light took
+        128 MB, more than all 82 material maps together (111 MB).
+        <div class="table-wrap"><table>
+          <tr><th>BaseNight, 1600 x 900, Vulkan</th><th>Before</th><th>After</th></tr>
+          <tr><td>Low</td><td>594 MB</td><td>404 MB</td></tr>
+          <tr><td>High</td><td>854 MB</td><td>780 MB</td></tr>
+        </table></div></li>
+      <li><b>At Low</b>: material maps from 1024 pixels on are loaded without their largest level, from 4096 on without the two largest (Outpost: 111 to 29 MB). UI images, fonts, particles and decals stay whole. The environment's cube for
+        reflections has 512 pixels instead of 1024; the sky itself keeps its own. It counts from the next scene on: the loaded maps are read again then, 82 of them in a quarter of a second.</li>
+      <li><b>At every level</b>: the images of the path tracer and of the ray-traced debug views exist only while they are shown, and the environment's map leaves the GPU once its cubes are made.</li>
+      <li><b>The speed test</b> (<code>src/Renderer/GpuSpeedTest.h</code>): textures and lighting in a compute shader, and rays where the GPU traces them, 0.15 s each. The best batch counts, because an idle GPU needs a moment to get up to speed.
+        An RTX 3070 Ti has 100 in both. Repeated runs differ by about 2 %, whether the GPU was idle before or not. The result stays in <code>GpuSpeeds.txt</code> (a finished game: beside its log), for the GPU, the API and the driver version.</li>
+      <li><b>Several GPUs</b>: each one not measured yet is tested by the same program started again without a visible window, 0.7 to 1.2 s for each. A driver that crashes there, or hangs for 15 s, doesn't stop the game: that GPU comes last until it has
+        another driver. The choice: enough memory (1.75 GB), then 85 parts speed and 15 parts ray tracing speed. If one of them can't be measured, the kinds decide as in <a href="#g1-built">G1</a>. The player's own choice wins.</li>
+      <li><b>The automatic quality level</b> (<code>Quality::ChooseTier</code>): the highest level whose frames should take at most 10 ms, from the measured speed and the number of pixels, with 3.5 GB of memory for High and 1.75 GB for Medium. The costs
+        come from BaseNight, the heaviest scene, at two sizes. A GPU in the processor can get more than Low now. Until 2026-12-30 only the kind of the GPU decided.</li>
+      <li><b>Corrected on the way</b>: a setting that a script chose in the same frame as <code>Scene.Load</code> (quality, render scale, VSync, resolution) was saved but not applied until the next start. The player and the editor's Play now load the scene last.</li>
+      <li><b>Options</b>: <code>--gpu-memory</code>, <code>--texture-detail full|reduced|swap</code>, <code>--measure-gpus</code>.</li>
+      <li><b>Checked</b> (RTX 3070 Ti, with each API's validation): the textures swapped back and forth in BaseNight on all three APIs, Low and High in turn from level to level in a game (no memory left behind), a built game, the whole and the reduced picture (0.1 % of the pixels differ visibly), a crashing and a hanging speed test, 29 made-up computers
+        and 15 made-up GPUs.</li>
+      <li><b>Not checked yet</b>: a computer with two real GPUs, and a real weak GPU. The weights, the 10 ms and the memory limits are first guesses until then.</li>
     </ul>
   </div>
 

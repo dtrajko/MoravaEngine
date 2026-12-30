@@ -36,7 +36,14 @@ namespace TextureCook
 		std::vector<uint8_t> Bytes;
 		// Of the source's pixels: what a material needs without the pixels (the ray tracing average), linear for a color map
 		glm::vec4 Average = glm::vec4(1.0f);
+
+		// Without its largest levels: each one left out leaves a quarter of the memory (the average stays the whole image's)
+		void DropLargestLevels(uint32_t count);
 	};
+
+	// How many of a map's largest levels the Low quality level leaves out (RHI_Plan.html, G2.3): two from 4096 pixels on, one from
+	// 1024 on, none of a smaller map. Never so many that the first level isn't made of whole blocks (DirectX 12 and WebGPU need those)
+	uint32_t GetLevelsToDrop(uint32_t width, uint32_t height);
 
 	// The cooked file of a map, if there is one made from the source as it is now. False: load the source (and Request a cook)
 	bool Read(const std::string& path, MapKind kind, CookedTexture& texture, double& milliseconds);
@@ -48,7 +55,8 @@ namespace TextureCook
 	bool CookNow(const std::string& path, MapKind kind, bool& cooked, std::string& error);
 	std::string GetCookedFile(const std::string& path, MapKind kind);
 	// A pack's cooked map as pixels: for a GPU without these formats, as a pack holds no source images
-	bool ReadPixels(const std::string& path, MapKind kind, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height);
+	// (reduced: without the levels GetLevelsToDrop says)
+	bool ReadPixels(const std::string& path, MapKind kind, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height, bool reduced = false);
 	// Stops at the next row of blocks: an unfinished file is never written. Before the program ends
 	void Shutdown();
 

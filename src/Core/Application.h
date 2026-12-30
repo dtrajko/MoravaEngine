@@ -37,6 +37,8 @@ struct ApplicationCommandLine
 	std::string PackPath;          // --pack <file>: the player runs the game in this pack (without options it looks for Game.mpak)
 	std::string Gpu;               // --gpu <number or name>: the GPU that draws (empty: the player's choice, else the best one)
 	bool ListGpus = false;         // --list-gpus: the computer's GPUs in the log, then the program ends
+	bool MeasureGpus = false;      // --measure-gpus: every GPU's speed measured now, whatever was measured before (RHI/GpuSpeed.h)
+	bool MeasureThisGpu = false;   // --measure-this-gpu: what the engine starts itself with to measure one GPU (--gpu): no picture, only its speed
 	bool NoVulkan = false;         // --no-vulkan: as on a computer without Vulkan
 	bool NoD3D12 = false;          // --no-d3d12: as on a computer without a GPU for DirectX 12
 	std::string GraphicsAPI;       // --rhi vulkan|webgpu|d3d12: the RHI's backend the window is drawn with (default: Vulkan; a finished game: its Build setting)
@@ -57,6 +59,8 @@ struct ApplicationCommandLine
 	bool Verbose = false;          // --verbose: a shipped game logs everything, not from the info level up
 	std::string CrashTest;         // --crash-test <kind>: the player crashes, the check of crash reports: start (before its window), abort, terminate, overflow, frame (in its first frame)
 	std::string Quality;           // --quality <tier>: the player draws with this tier (Low, Medium, High, Ultra, Auto), whatever was chosen (the player's choice is kept)
+	std::string TextureDetail;     // --texture-detail full|reduced|swap: material maps whole, or as the Low quality level has them, whatever the level (empty: the level's; the editor: full). swap: the editor changes between the two every two seconds, a test
+	bool GpuMemory = false;        // --gpu-memory: at the end, what is in the GPU's memory, the largest first, in the log
 	float RenderScale = 0.0f;      // --render-scale <percent>: the scene drawn at this share of the view's width and height (0.5 to 1; 0: not given, the quality tier's or the player's)
 	std::string BuildGameProject;  // --build-game <file>: the editor builds this project's game and exits, without a window
 	std::string BuildGameOutput;   // --build-output <folder>: where --build-game writes (default: <Project>/Build/<platform>)

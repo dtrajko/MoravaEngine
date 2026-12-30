@@ -48,7 +48,7 @@ bool RayTracing::IsSupported()
 
 void RayTracing::Create()
 {
-	ResizeView(1, 1); // (a black texel until the viewport's size is known)
+	ResizeView(1, 1);
 	if (!IsSupported())
 	{
 		return;
@@ -58,6 +58,7 @@ void RayTracing::Create()
 	// These shaders only compile for a device with ray tracing: loaded here, not with the others (RenderServices::Init)
 	RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/RayTracingSkinning.glsl");
 	RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/RayTracingView.glsl");
+	RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GpuSpeedTestRays.glsl"); // (as GpuSpeedTest.glsl: for the cache)
 	RHI::BindingLayoutDesc skinning;
 	skinning.Visibility = RHI::ShaderType::Compute;
 	skinning.Bindings = {
@@ -454,18 +455,27 @@ void RayTracing::Record(RHI::CommandList* commandList)
 
 void RayTracing::ResizeView(uint32_t width, uint32_t height)
 {
-	m_ViewImage = PassHelpers::CreateComputeTexture(ViewFormat, std::max(width, 1u), std::max(height, 1u), "Ray-traced view", 1, 0.0f);
-	if (m_Created)
-	{
-		m_ViewSet = m_ViewLayout.CreateSet({}, { m_ViewImage });
-	}
+	m_ViewWidth = std::max(width, 1u);
+	m_ViewHeight = std::max(height, 1u);
+	ReleaseView();
+}
+
+void RayTracing::ReleaseView()
+{
+	m_ViewSet = nullptr;
+	m_ViewImage = nullptr; // (freed after the frames in flight)
 }
 
 void RayTracing::RecordView(RHI::CommandList* commandList, View view, const glm::mat4& viewProjection)
 {
-	if (!m_Created || !m_Sets.Scene || !m_ViewSet)
+	if (!m_Created || !m_Sets.Scene || m_ViewWidth == 0)
 	{
 		return;
+	}
+	if (!m_ViewImage)
+	{
+		m_ViewImage = PassHelpers::CreateComputeTexture(ViewFormat, m_ViewWidth, m_ViewHeight, "Ray-traced view", 1, 0.0f);
+		m_ViewSet = m_ViewLayout.CreateSet({}, { m_ViewImage });
 	}
 	ViewPush push;
 	push.InverseViewProjection = glm::inverse(viewProjection);

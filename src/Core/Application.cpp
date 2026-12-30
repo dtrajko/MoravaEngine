@@ -5,6 +5,7 @@
 #include "ImGui/ImGuiLayer.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "Platform/Vulkan/VulkanFrameSync.h"
+#include "RHI/GpuMemory.h"
 #include "RHI/RHIDevice.h"
 #endif
 #include "Renderer/Resources/RendererAPI.h"
@@ -94,6 +95,11 @@ Application* Application::Get()
 //   --gpu <number or name>  the GPU that draws, by its number in --list-gpus or a part of its name (default: the player's
 //                           choice in the settings, else the best one that can run the engine)
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
+//   --measure-gpus          measures the speed of every GPU now, each in a hidden run of this program (RHI/GpuSpeed.h; else only
+//                           with two or more GPUs, once for each driver)
+//   --gpu-memory            what is in the GPU's memory when the program ends, the largest first, in the log (RHI/GpuMemory.h)
+//   --texture-detail full|reduced|swap   material maps whole, or without their largest levels as at Low, whatever the quality
+//                           level; swap: the editor changes between the two every two seconds, to test reading them again
 //   --no-vulkan             as on a computer without Vulkan: the engine goes on with WebGPU where it can (to test that)
 //   --no-d3d12              as on a computer without a GPU for DirectX 12: a game built for it goes on with Vulkan
 //   --rhi vulkan|webgpu|d3d12   the graphics API of the editor or the player: Vulkan (default), DirectX 12 (a build with
@@ -273,6 +279,14 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		{
 			commandLine.ListGpus = true;
 		}
+		else if (option == "--measure-gpus")
+		{
+			commandLine.MeasureGpus = true;
+		}
+		else if (option == "--measure-this-gpu")
+		{
+			commandLine.MeasureThisGpu = true;
+		}
 		else if (option == "--no-vulkan")
 		{
 			commandLine.NoVulkan = true;
@@ -345,6 +359,22 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--verbose")
 		{
 			commandLine.Verbose = true;
+		}
+		else if (option == "--texture-detail" && hasValue)
+		{
+			const std::string value = argv[++i];
+			if (value == "full" || value == "reduced" || value == "swap")
+			{
+				commandLine.TextureDetail = value;
+			}
+			else
+			{
+				Log::GetLogger()->warn("Command line: --texture-detail takes full, reduced or swap, got '{0}' (ignored)", value);
+			}
+		}
+		else if (option == "--gpu-memory")
+		{
+			commandLine.GpuMemory = true;
 		}
 		else if (option == "--quality" && hasValue)
 		{
@@ -569,7 +599,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" || option == "--preview-animation" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
 			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api" ||
-			option == "--gpu")
+			option == "--gpu" || option == "--texture-detail")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}
@@ -930,6 +960,10 @@ void Application::OnShutdown()
 	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
 		RHI::GetDevice()->WaitForIdle(); // the last frames may still use what is released below
+		if (m_CommandLine.GpuMemory)
+		{
+			RHI::LogGpuMemory(40); // (the scene is still there)
+		}
 	}
 #endif
 

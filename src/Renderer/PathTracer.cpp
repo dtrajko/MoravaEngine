@@ -22,7 +22,7 @@ static uint64_t HashBytes(uint64_t hash, const void* data, size_t size)
 
 void PathTracer::Create()
 {
-	// Without ray tracing there is nothing to trace with: the image stays a black texel (Resize)
+	// Without ray tracing there is nothing to trace with, and no image
 	if (!Bindings::GetRayTracingLayout())
 	{
 		return;
@@ -41,22 +41,31 @@ void PathTracer::Destroy()
 
 void PathTracer::Resize(uint32_t width, uint32_t height)
 {
+	m_Width = std::max(width, 1u);
+	m_Height = std::max(height, 1u);
+	Release();
+}
+
+void PathTracer::Release()
+{
 	m_Samples = 0;
-	// (Without ray tracing: a texel for the composite's set, in a format every GPU can sample)
-	m_Image = PassHelpers::CreateComputeTexture(m_Pipeline ? Format : RHI::Format::RGBA16_FLOAT, m_Pipeline ? std::max(width, 1u) : 1, m_Pipeline ? std::max(height, 1u) : 1, "Path tracer", 1, 0.0f);
-	if (m_Pipeline)
-	{
-		m_ImageSet = m_Layout.CreateSet({}, { m_Image });
-	}
+	m_ImageSet = nullptr;
+	m_Image = nullptr; // (freed after the frames in flight)
 }
 
 void PathTracer::Record(RHI::CommandList* commandList, const PathTracerSettings& settings, const glm::mat4& viewProjection,
 	const glm::mat4& projection, uint64_t sceneVersion, float skyboxLod, RHI::BindingSet* frameSet,
 	const Bindings::RayTracingSets* rayTracing, bool sunShadows)
 {
-	if (!m_Pipeline || !m_ImageSet || !frameSet || !rayTracing)
+	if (!m_Pipeline || m_Width == 0 || !frameSet || !rayTracing)
 	{
 		return;
+	}
+	if (!m_Image)
+	{
+		m_Samples = 0;
+		m_Image = PassHelpers::CreateComputeTexture(Format, m_Width, m_Height, "Path tracer", 1, 0.0f);
+		m_ImageSet = m_Layout.CreateSet({}, { m_Image });
 	}
 	const int maxBounces = glm::clamp(settings.MaxBounces, 0, PathTracerSettings::MaxMaxBounces);
 	const float maxBrightness = std::max(settings.MaxBrightness, 0.0f);

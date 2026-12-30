@@ -64,6 +64,7 @@ private:
 	// GPU's), and what the game asked for in the frame (the window, the quality), put in place after it
 	void StartQuality();
 	void StartQualityTier();
+	void ApplyTextureDetail(); // the quality level's textures, before a scene is opened
 	void SetRenderScale(float scale); // the player's (0: the quality tier's)
 	void SetQuality(QualityTier tier, const char* why);
 	void ApplyPlayerRequests(GLFWwindow* window);

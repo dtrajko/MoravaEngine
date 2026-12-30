@@ -180,7 +180,7 @@ static std::string SerializeScene()
 // The quality tier the Viewport is drawn with while the game runs (Quality.Level, the player's choice; Auto: the GPU's)
 static void SetPlayQuality(QualityTier tier)
 {
-	const QualityTier drawn = tier == QualityTier::Auto ? ChooseQualityTier(Renderer::GetQualityGPU()) : tier;
+	const QualityTier drawn = tier == QualityTier::Auto ? Quality::ChooseTier(Renderer::GetQualityGPU()) : tier;
 	Renderer::SetQualityTier(drawn);
 	Log::GetLogger()->info("Play: quality {0}{1}: {2}", GetQualityTierName(drawn), tier == QualityTier::Auto ? " (chosen for this GPU)" : "",
 		Quality::Describe(drawn));
@@ -427,11 +427,6 @@ static void LoadSceneInPlay(const std::string& requested)
 // as the Stop button does)
 static void ProcessSceneLoad()
 {
-	std::string path;
-	if (s_GameSystems.TakeSceneLoad(path))
-	{
-		LoadSceneInPlay(path);
-	}
 	ApplyDisplayRequests();
 	QualityTier tier = QualityTier::Auto;
 	if (s_GameSystems.TakeQualityRequest(tier))
@@ -448,6 +443,13 @@ static void ProcessSceneLoad()
 	{
 		s_PlayRequest = PlayRequest::Stop;
 		ShowNotification("Application.Quit: Play stopped (in the player, the game closes)", false);
+	}
+	// The scene last: the game systems start anew with it, and what a script asked for in the same frame would be lost
+	std::string path;
+	if (s_GameSystems.TakeSceneLoad(path))
+	{
+		UpdatePlayDisplayState();
+		LoadSceneInPlay(path);
 	}
 }
 

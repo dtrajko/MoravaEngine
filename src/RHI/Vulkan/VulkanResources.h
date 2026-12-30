@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RHI/GpuMemory.h"
 #include "RHI/Vulkan/VulkanBackend.h"
 
 #include <atomic>
@@ -42,6 +43,7 @@ namespace RHI::Vulkan
 		VmaAllocation m_Allocation = nullptr;
 		VmaAllocationInfo m_AllocationInfo = {};
 		VkDeviceAddress m_Address = 0;
+		GpuMemoryEntry m_Memory;
 		std::atomic<ResourceStates> m_PermanentState{ ResourceStates::Unknown };
 	};
 

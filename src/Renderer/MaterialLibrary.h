@@ -244,6 +244,8 @@ public:
 	// Its variants become independent materials (Detach).
 	static void Remove(Ref<Material> material);
 	static void Clear();
+	// Every material's binding set made again at its next use: its textures have new images (Renderer::SetReducedTextures)
+	static void ForgetBindingSets();
 
 	// Renames the material; the name is trimmed and kept unique ("name (2)"...). An empty or unchanged name does nothing.
 	static void Rename(Ref<Material> material, const std::string& name);

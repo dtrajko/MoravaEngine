@@ -1,4 +1,5 @@
 #include "RHI/D3D12/D3D12CommandList.h"
+#include "RHI/GpuSpeed.h"
 
 #include "RHI/D3D12/D3D12BuiltinShaders.h"
 #include "RHI/GpuFeatures.h"
@@ -77,6 +78,11 @@ namespace RHI::D3D12
 		gpu.API = "DirectX 12";
 		gpu.Memory = desc.DedicatedVideoMemory;
 		gpu.Kind = desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE ? GpuKind::Software : GpuKind::Discrete;
+		LARGE_INTEGER driver = {};
+		if (SUCCEEDED(adapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &driver)))
+		{
+			gpu.Driver = std::to_string(driver.QuadPart);
+		}
 		if (FAILED(D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&device))))
 		{
 			gpu.Missing.push_back("DirectX 12");
@@ -206,7 +212,8 @@ namespace RHI::D3D12
 			}
 		}
 		const std::unique_ptr<FoundGpus> found = GetKeptGpus() ? std::move(GetKeptGpus()) : std::make_unique<FoundGpus>(LookForGpus());
-		const std::vector<GpuDescription>& gpus = found->Descriptions;
+		std::vector<GpuDescription> gpus = found->Descriptions;
+		AddGpuSpeeds(gpus);
 		const std::vector<ComPtr<IDXGIAdapter1>>& adapters = found->Adapters;
 		const GpuChoice choice = ChooseGpu(gpus, GetAskedGpu());
 		SetGpus(gpus, choice);

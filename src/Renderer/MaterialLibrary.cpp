@@ -385,6 +385,14 @@ void MaterialLibrary::Clear()
 	s_DefaultMaterial = Ref<Material>();
 }
 
+void MaterialLibrary::ForgetBindingSets()
+{
+	for (Ref<Material>& material : s_Materials)
+	{
+		material->m_BindingSet = nullptr; // (the old one: freed after the frames in flight)
+	}
+}
+
 void MaterialLibrary::Rename(Ref<Material> material, const std::string& name)
 {
 	size_t first = name.find_first_not_of(" \t");
