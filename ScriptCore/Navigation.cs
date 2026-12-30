@@ -173,6 +173,20 @@ namespace Morava
             }
         }
 
+        /// <summary>
+        /// The engine carries it along the Nav Links on its way (Inspector: Takes Links). Off: its ways never go over a
+        /// link, it walks as near as it gets without one (IsPathPartial). For a script that takes them itself, as a guard
+        /// calls a lift and rides it: Navigation.FindPath still goes over the links and shows which one is on the way.
+        /// </summary>
+        public bool TakesLinks
+        {
+            get => State.TakesLinks != 0;
+            set
+            {
+                if (Interop.Game->NavAgent_SetTakesLinks(Entity.Id, value ? 1 : 0) == 0) throw Missing("nav agent");
+            }
+        }
+
         /// <summary>Where it walks to (on the navmesh), or where it last walked to.</summary>
         public Vector3 Destination => State.Destination;
 

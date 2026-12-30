@@ -2720,6 +2720,20 @@ static bool IsStaticSolidCollider(const Scene& scene, EntityID entity, const Col
 	return !rigidBody || rigidBody->Type == RigidBodyComponent::BodyType::Static;
 }
 
+// What the navmesh is baked around: the static ones, and a body the game moves (Kinematic) that is Not Walkable, where the
+// scene has it: a lift's railings stand at its foot, and a way along the wall behind it went into them. (The others that
+// move, a door's leaf, the lift's platform, aren't there: they open, they leave)
+static bool IsNavMeshCollider(const Scene& scene, EntityID entity, const ColliderComponent& collider)
+{
+	if (IsStaticSolidCollider(scene, entity, collider))
+	{
+		return true;
+	}
+	const RigidBodyComponent* rigidBody = scene.TryGet<RigidBodyComponent>(entity);
+	return collider.NotWalkable && !collider.IsTrigger && rigidBody && rigidBody->Type == RigidBodyComponent::BodyType::Kinematic &&
+		!scene.Has<CharacterControllerComponent>(entity) && !scene.Has<VehicleComponent>(entity);
+}
+
 // A capsule standing along the transform's Y (halfHeight 0: a sphere), in rings of facets, facing out
 static void AddCapsuleTriangles(const glm::mat4& transform, float halfHeight, float radius, std::vector<glm::vec3>& vertices,
 	std::vector<uint32_t>& indices)
@@ -2836,7 +2850,7 @@ void ScenePhysics::GetStaticGeometry(Scene& scene, std::vector<glm::vec3>& verti
 
 	scene.Each<ColliderComponent>([&](EntityID entity, const ColliderComponent& collider)
 	{
-		if (!IsStaticSolidCollider(scene, entity, collider))
+		if (!IsNavMeshCollider(scene, entity, collider))
 		{
 			return;
 		}
@@ -2931,7 +2945,7 @@ uint64_t ScenePhysics::GetStaticGeometryHash(const Scene& scene)
 	});
 	scene.Each<ColliderComponent>([&](EntityID entity, const ColliderComponent& collider)
 	{
-		if (!IsStaticSolidCollider(scene, entity, collider))
+		if (!IsNavMeshCollider(scene, entity, collider))
 		{
 			return;
 		}

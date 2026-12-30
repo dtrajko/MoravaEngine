@@ -1027,6 +1027,19 @@ static int32_t NavAgentGetState(uint64_t entity, ScriptNavAgentState* out)
 	out->LinkType = state.LinkType;
 	out->LinkEntity = state.LinkEntity;
 	out->Controlled = state.Controlled ? 1 : 0;
+	out->TakesLinks = state.Settings.TakesLinks ? 1 : 0;
+	return 1;
+}
+
+static int32_t NavAgentSetTakesLinks(uint64_t entity, int32_t takesLinks)
+{
+	Scene* scene = GetScene();
+	NavAgentComponent* agent = scene && scene->Exists(entity) ? scene->TryGet<NavAgentComponent>(entity) : nullptr;
+	if (!agent)
+	{
+		return 0;
+	}
+	agent->TakesLinks = takesLinks != 0; // (the agent has it before its next step: SceneNavigation::Update)
 	return 1;
 }
 
@@ -3030,6 +3043,7 @@ namespace ScriptBindings
 		api.Ragdoll_Pull = RagdollPull;
 		api.Ragdoll_StartFalling = RagdollStartFalling;
 		api.Ragdoll_PassThrough = RagdollPassThrough;
+		api.NavAgent_SetTakesLinks = NavAgentSetTakesLinks;
 	}
 
 	void SetContext(ScriptContext* context)

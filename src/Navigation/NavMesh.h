@@ -49,6 +49,7 @@ namespace NavAreaIds
 	constexpr unsigned char JumpLink = 62;
 	constexpr unsigned char WalkLink = 63;
 	constexpr unsigned short WalkableFlag = 0x01;
+	constexpr unsigned short LinkFlag = 0x02;  // the links' polygons too, set when a tile is added: a filter can leave them out
 
 	// The links' costs, times their length: climbing a ladder is slower than walking
 	constexpr float LadderCost = 3.0f;

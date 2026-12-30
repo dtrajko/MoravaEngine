@@ -547,6 +547,10 @@ namespace Outpost
 
         bool Arrived => !agent.HasPath && !agent.IsPathPending;
 
+        // Near enough, and it stands: another guard is at the place already (two sent to the same one waited there for good)
+        bool BlockedNearby => stateTime > 1.0f && agent.HasPath && !agent.IsPathPending && agent.RemainingDistance < 1.5f &&
+                              Flat(character.Velocity).Length() < 0.1f;
+
         // The brain's states: each step
         void Think(float dt)
         {
@@ -565,9 +569,10 @@ namespace Outpost
                 case GuardState.Investigate:
                     if ((LastKnown - chasedFor).Length() > 2.0f)
                         GoBy(LastKnown, WalkSpeed); // (a newer clue)
-                    if (!investigateArrived && Arrived)
+                    if (!investigateArrived && (Arrived || BlockedNearby))
                     {
                         investigateArrived = true;
+                        agent.Stop();
                         StartLooking(5.0f);
                     }
                     if (investigateArrived)

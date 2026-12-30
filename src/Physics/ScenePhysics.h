@@ -291,7 +291,8 @@ public:
 	// ---- The navmesh's source (docs/games/Shooter_Plan.html, E1.2)
 
 	// What Start makes static bodies of, as triangles in the world (counterclockwise seen from outside), for the navmesh's
-	// bake: the terrains, and the colliders without a Rigid Body or with a Static one; not triggers, characters or vehicles'
+	// bake: the terrains, and the colliders without a Rigid Body or with a Static one (a Kinematic one too when it is Not
+	// Walkable: a lift's railings, where the scene has them); not triggers, characters or vehicles'
 	// wheels. Box, Sphere and Capsule as their shapes (the round ones in facets); TriangleMesh and ConvexMesh as the model's
 	// triangles (a convex mesh's hollows stay walkable here). A terrain's heights are made when the renderer hasn't yet
 	// notWalkable: per triangle, 1 when its collider is Not Walkable (E1.5). solidBoxes: the upright Box colliders' corners

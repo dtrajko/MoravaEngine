@@ -4051,6 +4051,32 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
     <p><img src="../../Screenshots/2026-12-30_00-51-58.png" alt="The southeast tower's searchlight from the side: the beam leaves the drum as wide as its rim" style="max-width:100%"></p>
   </div>
+  <div class="box ok" id="guards-no-floating"><b>No guard floats past a lift (2026-12-30, branch <code>outpost-guards-take-lifts</code>)</b>
+    <ul>
+      <li><b>The user</b>: a guard got off the watchtower without the lift, down through the air. A lift's Nav Link carries whoever
+        walks onto it, and the guards only looked for a lift on their way when they set off.</li>
+      <li><b>Why the look wasn't enough</b>: the crowd walks a guard off at once on the first piece of a way from a quick search. That
+        piece sometimes crossed a lift the best way doesn't take. One guard went up a lift to a place on the floor it was on.</li>
+      <li><b>Now</b> a guard's ways can't go over a link at all: the Nav Agent's new setting <i>Takes Links</i> is off for guards. A guard
+        changes floors by the stairs, or by calling the lift and riding it.</li>
+    </ul>
+    <p>Guards that floated before now walk, and that showed five places where they got stuck:</p>
+    <ul>
+      <li><b>Getting on a lift</b>: a guard waits beside the entry, and walked from there straight into the railing's end, until it gave
+        up after 20 s. It lines up with the entry first.</li>
+      <li><b>The railings</b> weren't in the navmesh, and a way along the wall behind a lift went into them. The side railings are now;
+        the bases' and the greybox's navmeshes are baked again.</li>
+      <li><b>Behind an open door</b>: a guard between the open leaf and the wall was shut in. Stuck there, it swings the leaf to the other
+        side.</li>
+      <li><b>On the headquarters' basement stairs</b> a wrong height in the navmesh made the engine search the way again each step, now up,
+        now down. The agent keeps its way when only the height is wrong.</li>
+      <li><b>Two guards sent to look at the same place</b>: the second one stood waiting for the first to leave. Near enough counts as there.
+        And a guard taken up by a lift it only stood on in a fight steps off at the stop.</li>
+    </ul>
+    <p><b>Checked</b>: guards stirred up around both watchtowers, eight runs of two and a half minutes, by day and by night. With the old
+      guard scripts six were carried, one got stuck, and there were 53 real lift rides; now none, none and 67. The Sample project's
+      Patrols, who climb a ladder and jump by their links, still do.</p>
+  </div>
 </section>
 
 <section id="later">

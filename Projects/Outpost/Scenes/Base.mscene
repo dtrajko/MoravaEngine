@@ -24206,7 +24206,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -24231,7 +24231,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -25387,7 +25387,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -25412,7 +25412,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -25693,7 +25693,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -25718,7 +25718,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -25925,7 +25925,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -25950,7 +25950,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -26157,7 +26157,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -26182,7 +26182,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -26390,7 +26390,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -26415,7 +26415,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -26660,7 +26660,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -26685,7 +26685,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -27624,7 +27624,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -27649,7 +27649,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -27856,7 +27856,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -27881,7 +27881,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -28088,7 +28088,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -28113,7 +28113,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -29001,7 +29001,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -29026,7 +29026,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -29233,7 +29233,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -29258,7 +29258,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -29595,7 +29595,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1
@@ -29620,7 +29620,7 @@ Entities:
       Friction: 0.5
       Restitution: 0
       IsTrigger: false
-      NotWalkable: true
+      NotWalkable: false
     RigidBody:
       Type: Kinematic
       Mass: 1

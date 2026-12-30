@@ -1799,7 +1799,9 @@ Build:
       Points: [[x, y, z, wait], ...]}</code>. C#: <code>Route.Count</code>, <code>Loop</code>,
       <code>GetPoint(i)</code> (in the world), <code>GetWait(i)</code>.</li>
     <li><b>Not Walkable</b> on a collider (the Inspector's Physics, beside Trigger): its top isn't navmesh (a table, a car's
-      roof, a crate, a room's walls and ceiling), but it still blocks the navmesh around and under it. Upright Box colliders
+      roof, a crate, a room's walls and ceiling), but it still blocks the navmesh around and under it. A Kinematic body with it
+      blocks where it stands in the scene (a lift's side railings, at its foot); without it, what moves is left out of the
+      bake (a door's leaf, a lift's platform). Upright Box colliders
       are solid to the bake: their hollow inside is never floor (a platform as tall as a person was an island of its own
       inside it).</li>
     <li><b>Queries</b> (C# <code>Navigation</code>): <code>FindPath(from, to)</code> (a <code>NavPath</code>: its corners,
@@ -1817,7 +1819,13 @@ Build:
       <code>IsControlled</code> (the shooter's Phase 5.1: onto a lift's platform and off at its top, where the navmesh
       doesn't go): set, the agent stops and no longer steers its character, the script moves it
       (<code>CharacterController.Move</code>, its gravity too) while the others still walk around it; unset, or
-      <code>SetDestination</code>, it steers again from where the character is (not while on a link).</li>
+      <code>SetDestination</code>, it steers again from where the character is (not while on a link).
+      <b>Takes Links</b> (<code>NavAgent.TakesLinks</code>, on by default, saved only when off): off, its ways never go over a
+      link, and it walks as near as it gets without one (<code>IsPathPartial</code>). It is for a character whose script takes
+      the links itself, as the shooter's guards call a lift and ride it: <code>Navigation.FindPath</code> still goes over the
+      links, so the script sees which lift is on the way. A check of the path when it sets off isn't enough: the crowd walks
+      off at once on the first piece of a way from a quick search, and that piece can cross a link the best way doesn't
+      take.</li>
     <li><b>A character's own bodies</b> (the shooter's Phase 5.1): the bodies under a Character's entity (a guard's
       hitboxes, Kinematic bodies on its bones) are not in its way, nor in any other character's (Phase 5.3: a dead
       guard's, lying on the stairs, were stood on and fallen from): characters walk through every character's body parts,

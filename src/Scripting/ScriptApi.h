@@ -46,7 +46,8 @@ struct ScriptNavAgentState
 	float Speed = 0.0f, Acceleration = 0.0f, StoppingDistance = 0.0f;
 	int32_t OnLink = 0, LinkType = -1;    // E1.5: carried along a Nav Link (NavLinkComponent::LinkType; -1 none)
 	uint64_t LinkEntity = 0;
-	int32_t Controlled = 0, Reserved = 0; // Shooter 5.1: the script moves its character (NavAgent_SetControlled)
+	int32_t Controlled = 0;               // Shooter 5.1: the script moves its character (NavAgent_SetControlled)
+	int32_t TakesLinks = 1;               // NavAgentComponent::TakesLinks (NavAgent_SetTakesLinks)
 };
 
 // A vehicle's driver input (Vehicle.SetInput) and what it does now (ScenePhysics::VehicleInput, VehicleState)
@@ -631,6 +632,8 @@ struct ScriptNativeApi
 	int32_t (*Ragdoll_StartFalling)(uint64_t entity, const glm::vec3* impulse, const glm::vec3* point, float gravity, float slump, float muscle);
 	// No ragdoll collides with this entity's body from now on (SceneRagdolls::PassThrough); 0: it has none
 	int32_t (*Ragdoll_PassThrough)(uint64_t entity);
+	// The engine carries the agent along the Nav Links on its way, or its ways go over none; 0: it has no Nav Agent
+	int32_t (*NavAgent_SetTakesLinks)(uint64_t entity, int32_t takesLinks);
 };
 
 // What C++ calls in C#; Interop.Initialize fills it in. A script instance is a GCHandle of the C# object. The Invoke

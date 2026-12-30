@@ -143,8 +143,7 @@ void SceneNavigation::Start(Scene& scene, ScenePhysics& physics)
 	}
 
 	// The crowd walks by the mesh's filter: the areas' costs, the closed doors and the links that are off
-	*m_Crowd->getEditableFilter(0) = *mesh->GetFilter();
-	m_FilterVersion = mesh->GetStateVersion();
+	ApplyFilters();
 	m_Shortcuts = !HasCostlyAreas();
 
 	// The avoidance's quality (NavAgentComponent::AvoidanceQuality, Low to High): how many velocities it tries around the
@@ -210,6 +209,7 @@ static dtCrowdAgentParams MakeParameters(float radius, float height, const NavAg
 	}
 	params.maxSpeed = std::max(settings->Speed, 0.0f);
 	params.maxAcceleration = std::max(settings->Acceleration, 0.01f);
+	params.queryFilterType = settings->TakesLinks ? 0 : 1; // (ApplyFilters)
 	params.updateFlags = DT_CROWD_ANTICIPATE_TURNS | DT_CROWD_OPTIMIZE_TOPO | (shortcuts ? DT_CROWD_OPTIMIZE_VIS : 0);
 	if (settings->Avoidance != NavAgentComponent::AvoidanceQuality::None)
 	{
@@ -217,6 +217,17 @@ static dtCrowdAgentParams MakeParameters(float radius, float height, const NavAg
 		params.obstacleAvoidanceType = (unsigned char)((int)settings->Avoidance - 1);
 	}
 	return params;
+}
+
+void SceneNavigation::ApplyFilters()
+{
+	*m_Crowd->getEditableFilter(0) = *m_Mesh->GetFilter();
+	// The crowd may send an agent off on the first piece of a way that a quick search found, and that piece can go over a
+	// link the best way doesn't take. So the agents that take no links never get one: their searches don't see them
+	dtQueryFilter& withoutLinks = *m_Crowd->getEditableFilter(1);
+	withoutLinks = *m_Mesh->GetFilter();
+	withoutLinks.setExcludeFlags(withoutLinks.getExcludeFlags() | NavAreaIds::LinkFlag);
+	m_FilterVersion = m_Mesh->GetStateVersion();
 }
 
 void SceneNavigation::ApplyParameters(const Agent& agent)
@@ -303,17 +314,42 @@ const SceneNavigation::Agent* SceneNavigation::Find(EntityID entity) const
 	return const_cast<SceneNavigation*>(this)->Find(entity);
 }
 
+// The same polygon, or two that share an edge (a link is no edge)
+static bool AreNeighbors(const dtNavMesh* mesh, dtPolyRef a, dtPolyRef b)
+{
+	if (a == b)
+	{
+		return true;
+	}
+	const dtMeshTile* tile = nullptr;
+	const dtPoly* polygon = nullptr;
+	if (dtStatusFailed(mesh->getTileAndPolyByRef(a, &tile, &polygon)) || polygon->getType() != DT_POLYTYPE_GROUND)
+	{
+		return false;
+	}
+	for (unsigned int i = polygon->firstLink; i != DT_NULL_LINK; i = tile->links[i].next)
+	{
+		if (tile->links[i].ref == b)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 bool SceneNavigation::PlaceAgent(Agent& agent, const glm::vec3& feet)
 {
 	dtCrowdAgent* crowdAgent = m_Crowd->getEditableAgent(agent.Index);
 	const dtQueryFilter* filter = m_Crowd->getFilter(crowdAgent->params.queryFilterType);
+	bool onItsWay = false; // walking, and no further aside than a step
 	if (crowdAgent->state == DT_CROWDAGENT_STATE_WALKING)
 	{
 		// Along its corridor to where physics put it (a step aside from its path: still on it)
 		crowdAgent->corridor.movePosition(&feet.x, m_Query, filter);
 		dtVcopy(crowdAgent->npos, crowdAgent->corridor.getPos());
 		const float across = glm::length(glm::vec2(feet.x - crowdAgent->npos[0], feet.z - crowdAgent->npos[2]));
-		if (across < TeleportDistance && std::abs(feet.y - crowdAgent->npos[1]) < agent.Height)
+		onItsWay = across < TeleportDistance;
+		if (onItsWay && std::abs(feet.y - crowdAgent->npos[1]) < agent.Height)
 		{
 			return true;
 		}
@@ -331,6 +367,12 @@ bool SceneNavigation::PlaceAgent(Agent& agent, const glm::vec3& feet)
 		dtVset(crowdAgent->dvel, 0.0f, 0.0f, 0.0f);
 		dtVset(crowdAgent->nvel, 0.0f, 0.0f, 0.0f);
 		return false;
+	}
+	if (onItsWay && AreNeighbors(m_Query->getAttachedNavMesh(), crowdAgent->corridor.getFirstPoly(), polygon))
+	{
+		// Not another floor, only the navmesh's height that is wrong here (a stair's polygon at a tile's edge was baked 2 m
+		// too high at its end): it keeps its path. Found again each step it never got off the spot, now up, now down
+		return true;
 	}
 	crowdAgent->corridor.reset(polygon, &nearest.x);
 	crowdAgent->boundary.reset();
@@ -379,8 +421,7 @@ void SceneNavigation::Update(float fixedStep)
 	SyncStates(*m_Scene);
 	if (m_FilterVersion != m_Mesh->GetStateVersion())
 	{
-		*m_Crowd->getEditableFilter(0) = *m_Mesh->GetFilter();
-		m_FilterVersion = m_Mesh->GetStateVersion();
+		ApplyFilters();
 		if (m_Shortcuts == HasCostlyAreas())
 		{
 			m_Shortcuts = !m_Shortcuts;
@@ -410,7 +451,7 @@ void SceneNavigation::Update(float fixedStep)
 		}
 		const NavAgentComponent& settings = m_Scene->Get<NavAgentComponent>(agent.Entity);
 		if (settings.Speed != agent.Applied.Speed || settings.Acceleration != agent.Applied.Acceleration ||
-			settings.Avoidance != agent.Applied.Avoidance)
+			settings.Avoidance != agent.Applied.Avoidance || settings.TakesLinks != agent.Applied.TakesLinks)
 		{
 			agent.Applied = settings;
 			ApplyParameters(agent);

@@ -723,6 +723,13 @@ static void NavAgentControls(EntityID entity, NavAgentComponent& agent)
 		ImGui::SetTooltip("How hard it looks for a way around the other characters, from where they are and how they move\n"
 			"(higher: smoother, costs more). None: it keeps to its path, and physics stops it at them");
 	}
+	ImGui::Checkbox("Takes Links##NavAgent", &agent.TakesLinks);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The engine carries it along the Nav Links on its way: up a ladder, over a gap.\n"
+			"Off: it never goes over one, only as near as it gets without. For a character whose script\n"
+			"takes them itself (calls a lift and rides it); Navigation.FindPath still shows the links");
+	}
 
 	// The running game: where it walks (the editor's copy has none)
 	if (IsPlaying())
@@ -1212,7 +1219,8 @@ static void PhysicsControls(EntityID model)
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("The navmesh: characters don't walk on its top (a table, a car's roof, a crate). It still blocks the\n"
-				"navmesh around and under it. Bake the Nav Mesh again after changing it");
+				"navmesh around and under it, a Kinematic body too, where it stands in the scene (a lift's railings).\n"
+				"Bake the Nav Mesh again after changing it");
 		}
 	}
 
