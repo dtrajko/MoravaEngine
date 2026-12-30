@@ -152,6 +152,8 @@ private:
 	void RemoveAgent(Agent& agent);
 	// The crowd's settings of an agent, from its component (a passive one: moved by its own velocity, avoiding nothing)
 	void ApplyParameters(const Agent& agent);
+	// The crowd's filters as the mesh's is now: 0 for the agents that take links, 1 the same without the links
+	void ApplyFilters();
 	// The agent where its character's feet are: along its corridor, or put on the navmesh again where it is (pushed off
 	// its path, teleported). False: nowhere near the navmesh
 	bool PlaceAgent(Agent& agent, const glm::vec3& feet);

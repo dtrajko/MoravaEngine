@@ -552,6 +552,9 @@ struct NavAgentComponent
 	// path (physics still stops it at them)
 	enum class AvoidanceQuality { None, Low, Medium, High };
 	AvoidanceQuality Avoidance = AvoidanceQuality::Medium;
+	// The engine carries it along the Nav Links on its way. Off: its ways never go over a link (it walks as near as it gets
+	// without one), for a character whose script takes them itself: the lift to call and ride (Outpost's guards)
+	bool TakesLinks = true;
 
 	static const char* GetAvoidanceName(AvoidanceQuality quality);
 };

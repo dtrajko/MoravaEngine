@@ -487,6 +487,10 @@ namespace SceneSerializer
 			out << YAML::Key << "Acceleration" << YAML::Value << agent->Acceleration;
 			out << YAML::Key << "StoppingDistance" << YAML::Value << agent->StoppingDistance;
 			out << YAML::Key << "Avoidance" << YAML::Value << NavAgentComponent::GetAvoidanceName(agent->Avoidance);
+			if (!agent->TakesLinks) // saved only when off
+			{
+				out << YAML::Key << "TakesLinks" << YAML::Value << false;
+			}
 			out << YAML::EndMap;
 		}
 		if (const VehicleComponent* vehicle = scene.TryGet<VehicleComponent>(entity))
@@ -1397,6 +1401,7 @@ namespace SceneSerializer
 			Read(agentNode, "Speed", agent.Speed);
 			Read(agentNode, "Acceleration", agent.Acceleration);
 			Read(agentNode, "StoppingDistance", agent.StoppingDistance);
+			Read(agentNode, "TakesLinks", agent.TakesLinks);
 			const std::string avoidance = agentNode["Avoidance"].as<std::string>("Medium");
 			for (int i = 0; i <= (int)NavAgentComponent::AvoidanceQuality::High; i++)
 			{

@@ -39,7 +39,7 @@ namespace Outpost
     /// (back and forth unless the route loops), stands at each for the point's wait looking left and right, opens the doors
     /// its path goes through (Door.OpenAlong) and takes a lift where its path does: to the lift's door, calling it when it
     /// is away, onto the platform and off at the other end as the player does (the agent hands its character over:
-    /// NavAgent.IsControlled; the Nav Link's straight carry up the wall is never used). Out of health it falls (Death), its
+    /// NavAgent.IsControlled; the Nav Link's straight carry up the wall is off: NavAgent.TakesLinks). Out of health it falls (Death), its
     /// capsule leaves the world (the body lies where it fell; the hitboxes stay), and its gun drops (DroppedRifle,
     /// DroppedPistol: an ammo pickup with the gun). Phase 5.2: its senses and the fight (GuardBrain.cs).
     /// </summary>
@@ -159,6 +159,7 @@ namespace Outpost
                 return;
             }
             agent = GetComponent<NavAgent>() ?? throw new InvalidOperationException($"{Name} needs a Nav Agent for Guard");
+            agent.TakesLinks = false; // (it calls the lift and rides it: TakeLift)
             character = GetComponent<CharacterController>() ?? throw new InvalidOperationException($"{Name} needs a Character for Guard");
             animator = Body?.GetComponent<Animator>();
             if (animator == null)
@@ -240,6 +241,7 @@ namespace Outpost
         void Step(float dt)
         {
             sinceFireHeld += dt;
+            StepOffLift();
             // Phase 5.2: what it sees and hears, what it makes of it; noticing something it leaves its patrol (on or off duty)
             long mark = System.Diagnostics.Stopwatch.GetTimestamp();
             Sense(dt);
@@ -316,6 +318,8 @@ namespace Outpost
                 doorCheck = 0.25f;
                 int before = CountOpenDoors();
                 Door.OpenAlong(WorldPosition, agent.Path);
+                if (agent.IsStuck)
+                    Door.FreeFromBehind(WorldPosition); // (shut in between an open leaf and the wall)
                 DoorsOpened += Math.Max(0, CountOpenDoors() - before);
             }
         }
@@ -383,6 +387,26 @@ namespace Outpost
             agent.SetDestination(Goal);
             Log.Info($"{Name}: to {onWay.Name} ({(from < to ? "up" : "down")}, stop {from} to {to}{(resume == GuardState.Patrol ? "" : $", {resume}")})");
             return true;
+        }
+
+        /// <summary>
+        /// Taken up (or down) by a lift it only stood on, in a fight on its platform when another one sent it: the navmesh
+        /// doesn't go onto a raised platform, so it couldn't walk on. It steps off where the lift stopped, then goes on.
+        /// </summary>
+        void StepOffLift()
+        {
+            if (State == GuardState.Lift || agent.IsOnNavMesh || !agent.HasPath || LiftUnder(FeetPosition) is not Lift under || under.Moving)
+                return;
+            lift = under;
+            liftFrom = liftTo = under.Level;
+            afterLift = Goal;
+            liftSpeed = agent.Speed;
+            liftResume = State == GuardState.Waiting ? GuardState.Patrol : State;
+            liftStep = LiftStep.Leaving;
+            liftTimer = 0.0f;
+            agent.IsControlled = true;
+            State = GuardState.Lift;
+            Log.Info($"{Name}: steps off {under.Name}, stop {liftTo}");
         }
 
         /// <summary>Off the lift (or given up on it): on to where it was going, as it was (its patrol, its search...).</summary>
@@ -584,7 +608,9 @@ namespace Outpost
                         return;
                     }
                     // (on the platform a while and not quite at its middle: near enough)
-                    if (WalkTo(lift.OnPlatform(Lift.Middle), 0.12f, dt) || liftTimer > 3.0f && lift.IsStoodOn(feet))
+                    if (LineUp(lift, feet) is Vector3 entry)
+                        WalkTo(entry, 0.05f, dt);
+                    else if (WalkTo(lift.OnPlatform(Lift.Middle), 0.12f, dt) || liftTimer > 3.0f && lift.IsStoodOn(feet))
                     {
                         if (!lift.Moving)
                             lift.Send(liftTo);
@@ -617,6 +643,23 @@ namespace Outpost
                     }
                     break;
             }
+        }
+
+        /// <summary>
+        /// Where it walks before it gets on: it waited beside the entry (QueueSpot), and straight from there to the
+        /// platform's middle the railing's end is in the way (it pressed against it until it gave the lift up). First
+        /// straight in front of the entry, from beside the railing out along it before that. Null: straight on.
+        /// </summary>
+        Vector3? LineUp(Lift l, Vector3 feet)
+        {
+            if (l.IsStoodOn(feet) || !Matrix4x4.Invert(l.WorldTransform, out Matrix4x4 toLocal))
+                return null;
+            Vector3 at = Vector3.Transform(feet, toLocal), entry = Vector3.Transform(WaitingSpot(l, liftFrom), toLocal);
+            if (MathF.Abs(at.X) < 0.2f)
+                return null;
+            float outward = MathF.Sign(entry.Z - Lift.Middle.Z);
+            bool beside = (entry.Z - at.Z) * outward > 0.4f;
+            return l.OnPlatform(new Vector3(beside ? at.X : 0.0f, 0.0f, entry.Z));
         }
 
         /// <summary>The character walked by the script (the agent handed it over): toward target, true once within reach.</summary>

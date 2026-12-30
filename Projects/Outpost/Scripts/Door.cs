@@ -208,6 +208,38 @@ namespace Outpost
             Log.Info($"{Name}: {(open ? "open" : "closed")}");
         }
 
+        /// <summary>
+        /// Someone who can't get on (a guard stuck on its way) stands behind an open leaf, between it and the wall it swung
+        /// toward: it swings through the doorway to the other side, away from them. True: a leaf did.
+        /// </summary>
+        public static bool FreeFromBehind(Vector3 position)
+        {
+            foreach (Door door in All)
+            {
+                if (!door.IsOpen || door.angle != door.target || !door.IsBehind(position))
+                    continue;
+                door.target = -door.target;
+                if (door.partner is Door other && other.IsOpen)
+                    other.target = -other.target;
+                Audio.PlayOneShot(door.OpenSound, door.Middle + new Vector3(0, 1, 0), door.Volume);
+                Log.Info($"{door.Name}: swung to the other side (someone stood behind it)");
+                return true;
+            }
+            return false;
+        }
+
+        // Round the hinge from the closed leaf, the way it swung, the place is past the leaf, and near enough to touch it
+        bool IsBehind(Vector3 position)
+        {
+            Vector3 to = position - Hinge;
+            if (MathF.Abs(to.Y) > 1.5f || new Vector2(to.X, to.Z).Length() > Width + 0.4f)
+                return false;
+            float yaw = closedYaw * MathF.PI / 180.0f;
+            Vector3 normal = new Vector3(-MathF.Sin(yaw), 0.0f, -MathF.Cos(yaw)); // (as SwingTo's)
+            float at = MathF.Atan2(Vector3.Dot(to, normal), Vector3.Dot(to, Along)) * 180.0f / MathF.PI;
+            return at * MathF.Sign(angle) > MathF.Abs(angle);
+        }
+
         void SwingTo(bool open, Vector3 from, bool sound)
         {
             if (open == IsOpen)

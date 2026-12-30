@@ -2073,9 +2073,11 @@ def lift_entities(project_dir, lifts, model_files, settings):
                   (((w - r), LIFT_RAIL / 2, (z0 + z1) / 2), (r, LIFT_RAIL / 2, d / 2), "Left"),
                   ((-(w + half_gap) / 2, LIFT_RAIL / 2, z1 - r), ((w - half_gap) / 2, LIFT_RAIL / 2, r), "Outside Right"),
                   (((w + half_gap) / 2, LIFT_RAIL / 2, z1 - r), ((w - half_gap) / 2, LIFT_RAIL / 2, r), "Outside Left")]
+        # (Not Walkable: the navmesh is baked around the sides, a way along the wall doesn't go into them. The outside's two
+        # not: with the characters' radius off either side of the entry, nothing of it would be left)
         for rail_id, (offset, half, label) in zip(rails, pieces):
             entities.append(entity(rail_id, f"{name} Railing {label}", platform_id, (0.0, 0.0, 0.0), 0.0,
-                                   box(offset, half, walkable=False) + body))
+                                   box(offset, half, walkable=label.startswith("Outside")) + body))
         for lit_id, way in ((lit_up_id, "Up"), (lit_down_id, "Down")):
             entities.append(entity(lit_id, f"{name} Lit {way}", platform_id, (0.0, 0.0, 0.0), 0.0,
                                    f"    Model:\n      File: {rel('LiftLit' + way)}\n"))

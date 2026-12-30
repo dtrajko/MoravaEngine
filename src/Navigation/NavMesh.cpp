@@ -173,7 +173,9 @@ void NavMesh::IndexTilePolygons(const void* tilePointer)
 			m_LinkPolygons.resize(connection.userId + 1);
 			m_LinkEnabled.resize(connection.userId + 1, true);
 		}
-		m_LinkPolygons[connection.userId].push_back(base | (dtPolyRef)connection.poly);
+		const dtPolyRef polygon = base | (dtPolyRef)connection.poly;
+		m_LinkPolygons[connection.userId].push_back(polygon);
+		m_Mesh->setPolyFlags(polygon, m_LinkEnabled[connection.userId] ? NavAreaIds::WalkableFlag | NavAreaIds::LinkFlag : 0);
 	}
 }
 
@@ -217,7 +219,7 @@ void NavMesh::SetLinkEnabled(uint32_t link, bool enabled)
 	m_LinkEnabled[link] = enabled;
 	for (dtPolyRef polygon : m_LinkPolygons[link])
 	{
-		m_Mesh->setPolyFlags(polygon, enabled ? NavAreaIds::WalkableFlag : 0);
+		m_Mesh->setPolyFlags(polygon, enabled ? NavAreaIds::WalkableFlag | NavAreaIds::LinkFlag : 0);
 	}
 	m_StateVersion++;
 }

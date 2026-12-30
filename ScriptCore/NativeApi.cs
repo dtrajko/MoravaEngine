@@ -241,6 +241,7 @@ namespace Morava
         public delegate* unmanaged<ulong, char*, int, Vector3*, float, int> Ragdoll_Pull;
         public delegate* unmanaged<ulong, Vector3*, Vector3*, float, float, float, int> Ragdoll_StartFalling;
         public delegate* unmanaged<ulong, int> Ragdoll_PassThrough;
+        public delegate* unmanaged<ulong, int, int> NavAgent_SetTakesLinks;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -272,7 +273,7 @@ namespace Morava
         public float Speed, Acceleration, StoppingDistance;
         public int OnLink, LinkType;
         public ulong LinkEntity;
-        public int Controlled, Reserved;
+        public int Controlled, TakesLinks;
     }
 
     [StructLayout(LayoutKind.Sequential)]
