@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RHI/GpuFeatures.h"
 #include "RHI/RHITypes.h"
 
 #include <string>
@@ -25,7 +26,7 @@ namespace ShaderCompile
 	 * - a vertex shader's position gets the backend's direction of y (RHI/WebGPU/WebGPUPipeline.h).
 	 * Can run on several threads. False: error says why.
 	 */
-	bool CompileWGSL(const std::string& source, RHI::ShaderType stage, const std::string& path, std::string& wgsl, std::string& error);
+	bool CompileWGSL(const std::string& source, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::string& wgsl, std::string& error);
 
 	// For the check of all shaders (Editor/WebGPUTests): what differs in the draw constants' memory between Vulkan's push
 	// constants and WebGPU's constant buffer (whose arrays have 16 bytes an element); empty: nothing. And whether the shader
@@ -46,7 +47,7 @@ namespace ShaderCompile
 	 * - b3: the dispatch's thread groups (gl_NumWorkGroups, which HLSL doesn't have).
 	 * Can run on several threads. False: error says why.
 	 */
-	bool CompileDXIL(const std::string& source, RHI::ShaderType stage, const std::string& path, std::string& dxil, std::string& error);
+	bool CompileDXIL(const std::string& source, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::string& dxil, std::string& error);
 #endif
 
 #if defined(GRAPHICS_API_WEBGPU) || defined(GRAPHICS_API_D3D12)

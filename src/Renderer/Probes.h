@@ -237,7 +237,7 @@ public:
 	void RequestReset() { m_ResetRequested = true; }
 	struct UpdateStatus
 	{
-		bool Supported = true;     // false: the GPU has no cube map arrays, the probes keep the environment's light
+		bool Supported = true;     // false: the GPU's shaders can't read and write the atlases in one pass, the probes keep the environment's light
 		bool Captured = false;     // the probes hold the scene's light (false: the environment's only)
 		bool Baking = false;
 		float BakeProgress = 0.0f; // 0 to 1
@@ -310,7 +310,7 @@ private:
 	RHI::BindingSetHandle m_SphereSet; // set 1 of the balls' pipeline
 
 	// ---- The updates
-	bool m_CaptureSupported = false; // cube map arrays (RHI::Feature::TextureCubeArray)
+	bool m_CaptureSupported = false; // the atlases' formats, read and written (CreateCaptureResources)
 	// A cube per slot (6 layers each): between the captures in ShaderResource. One depth texture for all faces.
 	Image m_CaptureRadiance, m_CaptureDistance, m_CaptureDepth;
 	RHI::BindingLayoutHandle m_CaptureLayout;           // set 1 of the capture pipelines

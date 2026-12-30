@@ -204,7 +204,7 @@ static void ProbeVolumeControls(ProbeVolumeSettings& probes)
 	}
 	if (!status.Supported)
 	{
-		ImGui::TextDisabled("Not available: the GPU doesn't support cube map arrays");
+		ImGui::TextDisabled("Not available: the GPU can't read and write these textures in one pass");
 	}
 	else if (status.Baking)
 	{

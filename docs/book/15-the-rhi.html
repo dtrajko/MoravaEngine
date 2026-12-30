@@ -184,14 +184,15 @@ const RHI::RasterFillMode solid = RHI::RasterFillMode::Solid, wire = m_EdgeLines
 const RHI::PrimitiveType wirePrimitive = m_EdgeLines ? RHI::PrimitiveType::LineList : triangles;</pre>
 <p>If a third API without this feature arrives, these lines already work for it. The same is true for ray tracing: the path without it
 existed for older GPUs before WebGPU came, and WebGPU simply takes it.</p>
-<p>Who keeps track of all these questions? Think of a flight. Without a ticket nobody gets on board. Without a window seat you still arrive, you only see less. A GPU is checked in the same way: a few things are the ticket, the rest
-is comfort. The engine has one table of both, and each row says what a feature is for and what happens without it:</p>
-<pre data-source="src/RHI/GpuFeatures.cpp">{ { Feature::TextureCubeArray }, "cube-arrays", "cube map arrays", FeatureNeed::Required,
-	"the shadows of point lights, the cubes the light probes capture", "" },
+<p>Who keeps track of all these questions? Think of a flight. Without a window seat you still arrive, you only see less. A cheap ticket puts you in economy class: a simpler seat, but the same plane. Without any ticket nobody gets on board. A GPU is checked in the same way.
+The engine has one table of features, and each row says what a feature is for and what happens without it:</p>
+<pre data-source="src/RHI/GpuFeatures.cpp">{ { Feature::TextureCubeArray }, "cube-arrays", "cube map arrays", FeatureNeed::NormalLevel,
+	"the shadows of point lights", "the Basic level" },
 ...
 { { Feature::WireframeFill }, "wireframe", "triangles drawn as wires", FeatureNeed::Optional,
 	"the wireframe views", "the meshes' edges as lines, from an index buffer of their own" },</pre>
-<p>A GPU that lacks something required is refused before a window opens, with the reason. The optional rows have a second use. Our test computer has a strong GPU, so the replacements would never run, and code that never runs is
+<p>A GPU without an optional feature loses a detail. A GPU without what the normal level needs flies economy: the renderer has a Basic level, which draws the same scenes with fewer effects. A second table holds the limits, such as the number
+of textures in a shader, for both levels. Only a GPU that is too weak for the Basic level as well is refused, before a window opens and with the reason. The optional rows have a second use. Our test computer has a strong GPU, so the replacements would never run, and code that never runs is
 usually broken. <code>--without wireframe</code> makes the device answer no, and <code>--without all</code> does it for every optional feature. The first run of that kind on WebGPU showed an empty window: the environment's cube maps had a format that
 such a GPU can't filter, and nobody had noticed.</p>
 
@@ -280,7 +281,7 @@ submission. The passes didn't have to change, but the comparison is work Vulkan 
 <div class="box warn"><b>The limits of the weakest</b>
 <p>Our material shaders read 18 to 26 textures in one stage. WebGPU guarantees 16. On the desktop computer the engine is developed on, Dawn
 allows 48, so they work there. On a phone they might not. A limit has to be asked for, not assumed. What works on the
-developer's computer proves little.</p></div>
+developer's computer proves little. For such devices the renderer now has a Basic level, whose shaders read 16 at most: it does without ambient occlusion, reflections of the scene, caustics and some shadows.</p></div>
 <div class="box warn"><b>Everything through the smallest hole</b>
 <p>The opposite mistake is to drop whatever one API can't do. Then the Vulkan renderer would have lost ray tracing the day
 WebGPU came. The feature questions exist to prevent this.</p></div>

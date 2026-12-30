@@ -21,6 +21,9 @@ namespace ShaderSource
 	// The files a shader includes, directly or through others
 	std::set<std::filesystem::path> GetIncludes(const std::filesystem::path& shader);
 
+	// Whether the shader or a file it includes has this word in it
+	bool Mentions(const std::filesystem::path& shader, const std::string& word);
+
 	// Whether a file made from the shader is older than it or a file it includes (or isn't there). A shader that isn't there: false
 	bool IsOlderThanSource(const std::filesystem::path& cached, const std::filesystem::path& shader);
 }

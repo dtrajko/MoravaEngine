@@ -33,6 +33,7 @@ namespace RHI
 		bool RayTracing = false;
 		bool Layered = false;             // a driver on top of another API's: the same GPU, slower
 		std::vector<std::string> Missing; // what the engine needs and it doesn't have, in words for a player (empty: it can run the engine)
+		std::vector<std::string> OnlyBasic; // what it lacks for the renderer's normal level: it draws at the Basic one (GpuFeatures.h)
 		std::string Driver;               // its version, as the API tells it: only to know a new one (GpuSpeed.h)
 		float Speed = 0.0f;               // as measured (GpuSpeed; 0: not measured)
 		float RayTracingSpeed = 0.0f;
@@ -73,7 +74,8 @@ namespace RHI
 	// The list with its numbers, and which one is used and why
 	void LogGpus(const std::vector<GpuDescription>& gpus, const GpuChoice& choice);
 
-	// The GPUs of this run's device, as its backend found them, and the one it uses: logged, and kept for a game's settings menu
+	// The GPUs of this run's device, as its backend found them, and the one it uses: logged, and kept for a game's settings menu.
+	// Before the device is made: one that can't draw at the renderer's normal level sets the Basic one
 	void SetGpus(const std::vector<GpuDescription>& gpus, const GpuChoice& choice);
 	const std::vector<GpuDescription>& GetGpus();
 	const GpuChoice& GetGpuChoice();

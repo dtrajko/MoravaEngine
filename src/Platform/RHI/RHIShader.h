@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Renderer/Resources/Shader.h"
+#include "RHI/GpuFeatures.h"
 #include "RHI/RHIBinding.h"
 
 #include <map>
@@ -40,19 +41,24 @@ public:
 	static void ClearDeclaredLayouts();
 
 	// The compilers, which the editor gives (Assets/ShaderCompile); a player has none: it reads what a pack or the cache holds.
-	// One stage's GLSL to SPIR-V, to WGSL and to DXIL (null: a build without WebGPU or DirectX 12)
-	using SPIRVCompiler = bool (*)(const std::string& source, RHI::ShaderType stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error);
-	using TextCompiler = bool (*)(const std::string& source, RHI::ShaderType stage, const std::string& path, std::string& compiled, std::string& error);
+	// One stage's GLSL to SPIR-V, to WGSL and to DXIL (null: a build without WebGPU or DirectX 12), for a level of the renderer
+	// (Basic: RENDERER_BASIC is defined in the shader)
+	using SPIRVCompiler = bool (*)(const std::string& source, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::vector<uint32_t>& spirv, std::string& error);
+	using TextCompiler = bool (*)(const std::string& source, RHI::ShaderType stage, const std::string& path, RHI::RendererLevel level, std::string& compiled, std::string& error);
 	static void SetCompilers(SPIRVCompiler spirv, TextCompiler wgsl, TextCompiler dxil);
 	// A shader file's SPIR-V per stage, as a pack holds it: from the cache or compiled. Needs no device. False: error says why
-	static bool Cook(const std::string& path, std::vector<uint8_t>& bytes, std::string& error);
+	static bool Cook(const std::string& path, std::vector<uint8_t>& bytes, std::string& error, RHI::RendererLevel level = RHI::GetRendererLevel());
+	// Whether the shader is another one at the Basic level (it or an include asks for RENDERER_BASIC): it has a second cached file
+	// and a second entry in a pack, named so
+	static bool HasBasicVariant(const std::string& path);
+	static std::string GetBasicPackName(const std::string& path);
 	// Puts the stages' WGSL (GetWGSL) or DXIL (GetDXIL) behind what Cook made: the pack of a game on WebGPU or DirectX 12, which
 	// needs both (the bindings are read from the SPIR-V)
 	static void CookCompiled(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes);
 	// A shader file's WGSL per stage, for WebGPU: from the mounted pack, else from the cache or compiled. Can run on several threads. False: error says why
-	static bool GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error);
+	static bool GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error, RHI::RendererLevel level = RHI::GetRendererLevel());
 	// The same with DXIL (its bytes), for DirectX 12
-	static bool GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error);
+	static bool GetDXIL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error, RHI::RendererLevel level = RHI::GetRendererLevel());
 
 	// The old graphics APIs' (the RHI's passes bind their own binding sets)
 	void Bind() override {}
@@ -102,8 +108,9 @@ private:
 
 	// A stage each from the cache ("<shader>.<cachedAs>.frag.<extension>", which begins with the version's line), or compiled and put there
 	static bool GetCompiled(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, TextCompiler compiler, const std::string& cachedAs,
-		const std::string& extension, const std::string& version, const std::string& rhi, std::string& error);
-	static bool GetSPIRV(const std::string& path, StageWords& stages, bool forceCompile, std::string& error);
+		const std::string& extension, const std::string& version, const std::string& rhi, RHI::RendererLevel level, std::string& error);
+	static bool GetSPIRV(const std::string& path, StageWords& stages, bool forceCompile, RHI::RendererLevel level, std::string& error);
+	static bool ReadPacked(const std::string& path, std::vector<uint8_t>& bytes); // the entry for this run's level
 	static bool ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages, std::map<RHI::ShaderType, std::string>* compiled = nullptr);
 	static bool GetPacked(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, const char* what, std::string& error);
 	static std::string Describe(const BindingSetBindings& bindings);

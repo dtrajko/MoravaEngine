@@ -170,7 +170,7 @@ m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRET
 <section>
 <h2 id="wrong">What can go wrong</h2>
 <div class="box warn"><b>More textures than are guaranteed</b>
-<p>One of our shader stages reads up to 26 textures. The desktop computer where the engine is made allows 48 through WebGPU. The standard guarantees 16. The same shader would work here and be refused elsewhere. An engine should compare its needs with the guaranteed limits, not with those of the best device in the house.</p></div>
+<p>One of our shader stages reads up to 26 textures. The desktop computer where the engine is made allows 48 through WebGPU. The standard guarantees 16. The same shader would work here and be refused elsewhere. An engine should compare its needs with the guaranteed limits, not with those of the best device in the house. Ours has a Basic level for this, which stays within them.</p></div>
 <div class="box warn"><b>The signature that was refused</b>
 <p>Macs with Apple's own processors only run programs with a signature. Our finished player had one and ran. Packed into an app, the same file was refused. Inside an app, macOS expects the signature to cover the app's other files as well. The build now signs the whole app after everything is in place.</p></div>
 <div class="box warn"><b>Two tools that don't fit</b>

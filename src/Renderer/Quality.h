@@ -22,7 +22,8 @@
  *           quarter of the speed, the models' coarser levels from 0.4 of their distances, the nearest lamps' shadows only,
  *           material maps of at most 1024 pixels
  *
- * A GPU without ray tracing draws High and Ultra without it, as it draws every scene.
+ * A GPU without ray tracing draws High and Ultra without it, as it draws every scene. One that only the renderer's Basic level
+ * runs on (RHI/GpuFeatures.h) draws every tier without ambient occlusion, reflections and point lights' shadows.
  */
 
 // What the GPU can do, for Auto

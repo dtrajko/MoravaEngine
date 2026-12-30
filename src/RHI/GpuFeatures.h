@@ -9,18 +9,35 @@
 
 
 /**
- * The one table of what the renderer uses of a GPU (docs/rendering/RHI_Plan.html, G2.2): the features, each required or
- * optional with what replaces it, the limits, and the texture formats. The backends drop a GPU without a required one before a
- * window exists (FindMissing, into GpuDescription::Missing), RHIShader checks that no shader needs more than the table says,
+ * The one table of what the renderer uses of a GPU (docs/rendering/RHI_Plan.html, G2.2): the features, each optional with what
+ * replaces it or needed for the normal level, the limits, and the texture formats. The backends drop a GPU without what the
+ * Basic level needs before a window exists (FindMissing, into GpuDescription::Missing), RHIShader checks that no shader needs more than the table says,
  * and every optional feature can be switched off (--without), to see and test what a GPU without it shows.
  */
 namespace RHI
 {
+	/**
+	 * The renderer has two levels (G2.4). Which one a run has is known before its device is made and stays until its end: the
+	 * shaders are compiled for it (RENDERER_BASIC). Not a quality tier: those change while the game runs, at both levels.
+	 */
+	enum class RendererLevel : uint8_t
+	{
+		Normal,
+		Basic, // 16 textures in a shader, no cube map arrays: no ambient occlusion, reflections of the environment only, no caustics,
+		       // no shadows of point lights, none of tinted glass, no ray tracing. Light probes, the sun's and the spot lights' shadows stay
+	};
+
+	RendererLevel GetRendererLevel();
+	// Before the device is made: --basic, or a GPU that has no more (GpuChoice.cpp, SetGpus). reason: in words, for the log
+	void UseBasicLevel(const std::string& reason);
+	const std::string& GetBasicReason(); // (empty at the normal level)
+	inline bool IsBasicLevel() { return GetRendererLevel() == RendererLevel::Basic; }
+
 	enum class FeatureNeed : uint8_t
 	{
-		Required, // no GPU without it runs the engine
-		Optional, // the renderer has something in its place
-		NotUsed,  // the RHI knows it, the renderer doesn't use it
+		NormalLevel, // a GPU without it draws at the Basic level
+		Optional,    // the renderer has something in its place
+		NotUsed,     // the RHI knows it, the renderer doesn't use it
 	};
 
 	struct FeatureInfo
@@ -38,7 +55,10 @@ namespace RHI
 		const char* Name;
 		uint32_t Limits::* Value;
 		uint32_t Least;                // the renderer needs this much
+		uint32_t LeastBasic;           // at its Basic level
 		const char* Use;
+
+		uint32_t GetLeast(RendererLevel level) const { return level == RendererLevel::Basic ? LeastBasic : Least; }
 	};
 
 	struct FormatNeed
@@ -60,10 +80,10 @@ namespace RHI
 		std::function<FormatSupport(Format)> GetFormatSupport;
 	};
 
-	// The required things it doesn't have, in words for a player ("it lacks cube map arrays"; empty: it can run the engine)
-	std::vector<std::string> FindMissing(const GpuAbilities& gpu);
+	// What that level needs and the GPU doesn't have, in words for a player ("it lacks cube map arrays"; empty: it can draw at it)
+	std::vector<std::string> FindMissing(const GpuAbilities& gpu, RendererLevel level);
 
-	// Does the table tell the truth? What a shader needs, in the limits of the table (the others are left alone), against it: an
+	// Does the table tell the truth? What a shader needs, in the limits of the table (the others are left alone), against this run's level: an
 	// error in the log and false when a shader needs more. RHIShader asks for each stage of each shader it loads
 	Limits GetNoLimits(); // the table's limits all 0, to count up from
 	bool CheckShaderNeeds(const std::string& name, const Limits& needs);
@@ -74,11 +94,13 @@ namespace RHI
 	// that hasn't got them, also for the graphics API: Vulkan's aren't enabled, so its validation layer finds a use of one. A
 	// name that isn't in the table is logged, with those that are, and left out
 	void SwitchOffFeatures(const std::string& options);
+	// By --without, or because the Basic level doesn't use it (cube map arrays, ray tracing)
 	bool IsSwitchedOff(Feature feature);
+	bool IsLeftOutAtBasicLevel(Feature feature);
 	// "ray-tracing, wireframe", "ray-tracing, timers, statistics and 2 more", "every optional feature" (empty: none)
 	std::string DescribeSwitchedOff();
 
-	// Which optional features this device has and which not, into the log; an error if it lacks a required one
+	// The level, and which optional features this device has and which not, into the log; an error if it lacks what the level needs
 	void LogFeatures(const Device& device);
 
 	// FindMissing with made-up GPUs, and the table itself (false: something is wrong, logged)

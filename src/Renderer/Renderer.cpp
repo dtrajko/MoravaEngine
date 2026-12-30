@@ -1647,7 +1647,10 @@ static void CreateShadowPipelines()
 	s_ShadowPipelineAnimCutout.Create("ShadowDepth_Cutout_Anim", Vertex::Skinned, { 0, 4, 5, 6 }, { frame, material, object, draw });
 	s_ShadowPipelineInstanced.Create("ShadowDepth_Instanced", Vertex::Static, { 0 }, { draw }, false, true);
 	s_ShadowPipelineInstancedCutout.Create("ShadowDepth_Cutout_Instanced", Vertex::Static, { 0, 4 }, { frame, material, draw }, false, true);
-	s_GlassTransmittancePipeline.Create("ShadowTransmittance", Vertex::Static, { 0, 1, 4 }, { frame, material, draw }, true);
+	if (!RHI::IsBasicLevel())
+	{
+		s_GlassTransmittancePipeline.Create("ShadowTransmittance", Vertex::Static, { 0, 1, 4 }, { frame, material, draw }, true);
+	}
 }
 
 static void DestroyShadowPipelines()
@@ -1672,9 +1675,17 @@ static void CreateShadowMap(uint32_t resolution, bool withGlass)
 }
 
 // The glass maps beside the shadow maps (the transmittance passes test the shadow maps' layers: made again with them). The
-// probes' set is written here; set 0 takes them in UpdateFrameSet.
+// probes' set is written here; set 0 takes them in UpdateFrameSet. (The Basic level has none: tinted glass casts no shadow.)
 static void CreateGlassShadowMaps()
 {
+	if (RHI::IsBasicLevel())
+	{
+		if (s_ProbeSunShadowMap.IsValid())
+		{
+			s_Probes.SetCaptureSunShadowMap(s_ProbeSunShadowMap.GetTexture(), nullptr, nullptr);
+		}
+		return;
+	}
 	const std::pair<GlassShadowMap*, const ShadowMap*> maps[] = {
 		{ &s_ShadowGlass, &s_ShadowMap }, { &s_SpotGlass, &s_SpotShadowMaps }, { &s_PointGlass, &s_PointShadowMaps }, { &s_ProbeSunGlass, &s_ProbeSunShadowMap } };
 	for (const auto& [glass, casters] : maps)
@@ -1696,7 +1707,7 @@ static uint32_t GetSpotShadowLayers()
 	return std::clamp(s_RenderSettings.ShadowedSpotLights, 1u, MaxShadowedSpotLights);
 }
 
-// The spot and point light shadow maps. Point lights need cube map arrays (the imageCubeArray device feature): without
+// The spot and point light shadow maps. Point lights need cube map arrays, which the Basic level does without: there
 // them only spot lights cast shadows. Nothing in flight may still use the old maps.
 static void CreateLocalShadowMaps()
 {
@@ -1708,8 +1719,7 @@ static void CreateLocalShadowMaps()
 	}
 	else
 	{
-		s_PointShadowMaps.Destroy();
-		Log::GetLogger()->warn("Point light shadows are not available: the GPU doesn't support cube map arrays (imageCubeArray)");
+		s_PointShadowMaps.Destroy(); // (the Basic level)
 	}
 	Log::GetLogger()->info("Local light shadow maps: {0} spot lights at {1} x {1}, {2} point lights at {3} x {3} per cube face",
 		spotLights, s_RenderSettings.LocalShadows.SpotResolution, s_PointShadowMaps.IsValid() ? MaxShadowedPointLights : 0,
@@ -4378,6 +4388,7 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 	frame.CpuMs = Profiler::GetSmoothedCpuFrameMs();
 	frame.Antialiasing = DescribeAntialiasing(results);
 	frame.RenderScale = DescribeRenderScale(results);
+	frame.Level = RHI::IsBasicLevel() ? RHI::GetBasicReason() == "--basic" ? "Basic (--basic)" : "Basic (the GPU has no more)" : "";
 	frame.SwitchedOff = RHI::DescribeSwitchedOff();
 	frame.GpuValid = results.Valid;
 	frame.GpuMs = results.SmoothedGpuMs;
@@ -5027,7 +5038,7 @@ void Renderer::Draw(::Camera* camera)
 		CreateGlassShadowMaps(); // (the per-frame set takes the new maps: UpdateFrameSet)
 	}
 	// The first tinted glass: the glass maps grow from a texel per layer to the shadow maps' size, once
-	if (s_TintedGlassWanted && !s_TintedGlassSeen)
+	if (s_TintedGlassWanted && !s_TintedGlassSeen && !RHI::IsBasicLevel())
 	{
 		RHI::GetDevice()->WaitForIdle();
 		s_TintedGlassSeen = true;

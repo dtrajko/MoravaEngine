@@ -144,7 +144,8 @@ namespace RHI::WebGPU
 		adapter.GetLimits(&limits);
 		abilities.Limits = ConvertLimits(limits);
 		abilities.GetFormatSupport = [&](Format format) { return FindFormatSupport(format, [&](wgpu::FeatureName feature) { return adapter.HasFeature(feature); }); };
-		gpu.Missing = FindMissing(abilities);
+		gpu.OnlyBasic = FindMissing(abilities, RendererLevel::Normal);
+		gpu.Missing = FindMissing(abilities, RendererLevel::Basic);
 		return gpu;
 	}
 
@@ -301,8 +302,16 @@ namespace RHI::WebGPU
 				features.push_back(feature);
 			}
 		}
-		wgpu::Limits limits = {};
-		m_Adapter.GetLimits(&limits);
+		wgpu::Limits limits = {}; // (WebGPU's guaranteed minimum)
+		if (!IsBasicLevel() || !gpus[choice.Index].OnlyBasic.empty())
+		{
+			m_Adapter.GetLimits(&limits);
+		}
+		else
+		{
+			// --basic on a GPU that can do more: WebGPU's own checks then find what the Basic level uses too much of
+			Log::GetLogger()->info("RHI WebGPU: the device has WebGPU's guaranteed limits only (the Basic level)");
+		}
 		wgpu::DeviceDescriptor deviceDesc = {};
 		deviceDesc.requiredFeatureCount = features.size();
 		deviceDesc.requiredFeatures = features.data();

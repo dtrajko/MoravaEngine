@@ -7,6 +7,7 @@
 
 #include "Core/Log.h"
 #include "Profiler.h"
+#include "RHI/GpuFeatures.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -80,7 +81,7 @@ static constexpr uint32_t CausticsGridCells = 384;
 
 static bool IsCausticsOn(const WaterSettings& settings, const glm::vec3& sunDirection)
 {
-	return settings.Caustics && settings.CausticsStrength > 0.0f && sunDirection.y > 0.01f;
+	return !RHI::IsBasicLevel() && settings.Caustics && settings.CausticsStrength > 0.0f && sunDirection.y > 0.01f;
 }
 
 // The caustics map's square: centered on the camera and kept over the water (on the water's center along a side shorter
@@ -236,7 +237,10 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 	m_DepthFormat = target.DepthFormat;
 
 	CreateReflection();
-	CreateCaustics();
+	if (!RHI::IsBasicLevel()) // (its shaders don't read the map)
+	{
+		CreateCaustics();
+	}
 	Resize(width, height);
 }
 

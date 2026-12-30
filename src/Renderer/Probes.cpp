@@ -10,6 +10,7 @@
 #include "Renderer/Resources/RenderServices.h"
 
 #include "Core/Log.h"
+#include "RHI/GpuFeatures.h"
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -82,17 +83,16 @@ struct ProbeSpheresPush
 static constexpr uint32_t CaptureSetIndex = 1;
 
 // A texture of the probes, in ShaderResource between command lists (KeepInitialState; a depth target in DepthWrite):
-// sampled, and written by compute passes (storage) or drawn into (renderTarget). layers > 1: an array; cube: a cube map
-// array (6 layers a cube)
+// sampled, and written by compute passes (storage) or drawn into (renderTarget). layers > 1: an array
 static RHI::TextureHandle CreateProbeTexture(RHI::Format format, uint32_t width, uint32_t height, bool storage, bool renderTarget, const char* name,
-	uint32_t layers = 1, bool cube = false)
+	uint32_t layers = 1)
 {
 	const bool depth = RHI::GetFormatInfo(format).HasDepth;
 	RHI::TextureDesc desc;
 	desc.Width = width;
 	desc.Height = height;
 	desc.ArraySize = layers;
-	desc.Dimension = cube ? RHI::TextureDimension::TextureCubeArray : (layers > 1 ? RHI::TextureDimension::Texture2DArray : RHI::TextureDimension::Texture2D);
+	desc.Dimension = layers > 1 ? RHI::TextureDimension::Texture2DArray : RHI::TextureDimension::Texture2D;
 	desc.Format = format;
 	desc.IsShaderResource = !depth;
 	desc.IsStorage = storage;
@@ -557,12 +557,7 @@ bool Probes::GetProbeMove(uint32_t index, glm::vec3& onGrid, glm::vec3& position
 
 void Probes::CreateCaptureResources()
 {
-	m_CaptureSupported = RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::TextureCubeArray);
-	if (!m_CaptureSupported)
-	{
-		Log::GetLogger()->warn("Probe volume: the probes can't capture the scene, the GPU doesn't support cube map arrays (imageCubeArray)");
-		return;
-	}
+	m_CaptureSupported = true;
 	// The atlases the update's shaders read and write in place (WebGPU: a GPU or a browser without its second tier of formats)
 	for (RHI::Format format : { IrradianceFormat, GetVisibilityFormat(), ProbeDataFormat })
 	{
@@ -575,12 +570,12 @@ void Probes::CreateCaptureResources()
 		}
 	}
 
-	// The cubes (drawn into, then sampled by the resample pass), their depth, and the ray buffer (written and read by
+	// The cubes, as layers of an array (drawn into, then sampled by the resample pass), their depth, and the ray buffer (written and read by
 	// the compute passes)
 	const uint32_t layers = 6 * CaptureSlots;
 	auto cubes = [layers](Image& image, RHI::Format format, const char* name)
 	{
-		image.Texture = CreateProbeTexture(format, CaptureResolution, CaptureResolution, false, true, name, layers, true);
+		image.Texture = CreateProbeTexture(format, CaptureResolution, CaptureResolution, false, true, name, layers);
 		image.Width = image.Height = CaptureResolution;
 	};
 	cubes(m_CaptureRadiance, CaptureRadianceFormat, "Probe capture radiance");
@@ -598,8 +593,12 @@ void Probes::CreateCaptureResources()
 	RHI::BindingLayoutDesc capture;
 	capture.Visibility = RHI::ShaderType::All;
 	capture.RegisterSpace = CaptureSetIndex;
-	capture.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::ConstantBuffer, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 1),
-		RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 2), RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 3) };
+	capture.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::ConstantBuffer, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 1) };
+	if (!RHI::IsBasicLevel()) // (no maps of tinted glass there)
+	{
+		capture.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 2));
+		capture.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 3));
+	}
 	m_CaptureLayout = RHI::GetDevice()->CreateBindingLayout(capture);
 	RHI::BufferDesc sun;
 	sun.ByteSize = sizeof(CaptureSunUB);
@@ -717,8 +716,12 @@ void Probes::SetCaptureSunShadowMap(RHI::Texture* shadowMap, RHI::Texture* glass
 		return;
 	}
 	RHI::BindingSetDesc desc;
-	desc.Bindings = { RHI::BindingSetItem::ConstantBuffer(0, m_CaptureSunBuffer.Get()), RHI::BindingSetItem::Texture(1, shadowMap),
-		RHI::BindingSetItem::Texture(2, glassDepth), RHI::BindingSetItem::Texture(3, transmittance) };
+	desc.Bindings = { RHI::BindingSetItem::ConstantBuffer(0, m_CaptureSunBuffer.Get()), RHI::BindingSetItem::Texture(1, shadowMap) };
+	if (!RHI::IsBasicLevel())
+	{
+		desc.Bindings.push_back(RHI::BindingSetItem::Texture(2, glassDepth));
+		desc.Bindings.push_back(RHI::BindingSetItem::Texture(3, transmittance));
+	}
 	m_CaptureSet = RHI::GetDevice()->CreateBindingSet(desc, m_CaptureLayout.Get());
 }
 

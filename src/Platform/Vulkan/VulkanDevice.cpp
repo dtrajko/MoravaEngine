@@ -156,7 +156,7 @@ VulkanPhysicalDevice::VulkanPhysicalDevice()
 		const bool isSupported = HasRayTracing(m_PhysicalDevice), isSwitchedOff = RHI::IsSwitchedOff(RHI::Feature::RayQuery);
 		m_RayTracingSupported = isSupported && !isSwitchedOff;
 		MORAVA_CORE_INFO("Vulkan ray tracing (acceleration structures, ray queries): {0}", m_RayTracingSupported ? "enabled" :
-			(isSupported ? "switched off (--without ray-tracing)" : "not supported"));
+			(isSupported ? "switched off (--without ray-tracing, or the renderer's Basic level)" : "not supported"));
 	}
 
 	// The RHI's (see IsTimelineSemaphoreSupported)

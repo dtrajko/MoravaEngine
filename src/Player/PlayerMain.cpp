@@ -79,6 +79,10 @@ int main(int argc, char** argv)
 	Application::Get()->SetClient(std::make_unique<PlayerApplication>());
 	Application::Get()->SetCommandLine(commandLine); // the options: see ApplicationCommandLine::Parse
 	RHI::SwitchOffFeatures(commandLine.Without); // before the window creates the device
+	if (commandLine.Basic)
+	{
+		RHI::UseBasicLevel("--basic");
+	}
 	if (commandLine.NoVulkan)
 	{
 		VulkanSupport::PretendMissing();

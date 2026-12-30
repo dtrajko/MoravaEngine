@@ -188,7 +188,7 @@ public:
 		uint64_t FullTriangles = 0;
 	};
 	static const LodStats& GetLodStats();
-	// Point and spot lights can cast shadows on this GPU (point lights need cube map arrays)
+	// Point and spot lights can cast shadows on this GPU (point lights: not at the renderer's Basic level)
 	static bool CanPointLightsCastShadows();
 	static bool CanSpotLightsCastShadows();
 	// A point or spot light's shadow map, drawn with the next frame into an image for ImGui::Image (a spot light's map is

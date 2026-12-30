@@ -191,7 +191,7 @@ static void LocalCastShadowsProperty(bool& castShadows, uint32_t shadowedCount, 
 	{
 		if (!available)
 		{
-			ImGui::SetTooltip("Not available: the GPU doesn't support cube map arrays (imageCubeArray)");
+			ImGui::SetTooltip("Not available at the renderer's Basic level (--basic, or a GPU that has no more)");
 		}
 		else
 		{

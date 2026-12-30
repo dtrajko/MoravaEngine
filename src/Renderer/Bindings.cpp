@@ -5,15 +5,33 @@
 #include "Renderer/Resources/Shader.h"
 
 #include "Core/Log.h"
+#include "RHI/GpuFeatures.h"
 
 
 namespace Bindings
 {
 	static RHI::BindingLayoutHandle s_FrameLayout, s_MaterialLayout, s_ObjectLayout, s_DrawLayout, s_TextureTableLayout, s_RayTracingLayout;
 
-	// The type of each frame binding (None: a slot of no binding, or a shared sampler's)
+	// The ten textures the renderer's Basic level does without (Include/FrameSet.glslh, RENDERER_BASIC)
+	static bool IsLeftOutAtBasicLevel(uint32_t binding)
+	{
+		switch (binding)
+		{
+		case PointShadowMaps: case Caustics: case AmbientOcclusion: case Reflections:
+		case ShadowGlassDepth: case ShadowTransmittance: case SpotGlassDepth: case SpotTransmittance: case PointGlassDepth: case PointTransmittance:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	// The type of each frame binding (None: a slot of no binding, a shared sampler's, or one this level of the renderer hasn't got)
 	static RHI::ResourceType GetFrameBindingType(uint32_t binding)
 	{
+		if (RHI::IsBasicLevel() && IsLeftOutAtBasicLevel(binding))
+		{
+			return RHI::ResourceType::None;
+		}
 		switch (binding)
 		{
 		case Camera: case SceneData: case Lights: case Shadows: case ProbeVolume:
@@ -137,10 +155,6 @@ namespace Bindings
 				continue;
 			}
 			RHI::Resource* resource = contents.Resources[binding];
-			if (!resource && (binding == PointShadowMaps || binding == PointGlassDepth || binding == PointTransmittance))
-			{
-				continue; // no point light shadows (a GPU without cube map arrays): left unwritten, as the shaders don't read them then
-			}
 			if (!resource)
 			{
 				if (!m_Reported)

@@ -327,7 +327,11 @@ vec3 IndirectSpecular(vec3 P, vec3 N, vec3 V, vec3 R, float roughness)
 // texel its edge is read)
 float ScreenAmbientOcclusion()
 {
+#ifdef RENDERER_BASIC
+	return 1.0; // (the Basic level has neither this nor the reflections below: Include/FrameSet.glslh)
+#else
 	return textureLod(u_AOImage, gl_FragCoord.xy / vec2(textureSize(u_AOImage, 0)), 0.0).r;
+#endif
 }
 
 // The reflection found for the pixel being drawn, ray-traced or in screen space (the image has the viewport's size; of a single empty texel its
@@ -335,7 +339,11 @@ float ScreenAmbientOcclusion()
 // environment reflection's place
 vec4 ScreenReflection()
 {
+#ifdef RENDERER_BASIC
+	return vec4(0.0);
+#else
 	return textureLod(u_ReflectionImage, gl_FragCoord.xy / vec2(textureSize(u_ReflectionImage, 0)), 0.0);
+#endif
 }
 
 // How much of the indirect specular light an occluded point still reflects (Lagarde, Frostbite). The occlusion is known

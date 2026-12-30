@@ -186,7 +186,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
   (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
   D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, merged
-  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less, in work: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, merged (<a href="#g22-built">as built</a>); G2.3, smaller textures and the speed test, built 2026-12-30 on branch <code>g2.3-smaller-textures</code> (<a href="#g23-built">as built</a>).
+  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, merged (<a href="#g22-built">as built</a>); G2.3, smaller textures and the speed test, merged (<a href="#g23-built">as built</a>); G2.4, the Basic level, built 2026-12-30 on branch <code>g2.4-basic-level</code> (<a href="#g24-built">as built</a>), G2's last part.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -247,6 +247,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#g21-built">G2.1 render scale, as built</a></li>
     <li class="sub2"><a href="#g22-built">G2.2 what a GPU must have, as built</a></li>
     <li class="sub2"><a href="#g23-built">G2.3 less memory, and the speed test, as built</a></li>
+    <li class="sub2"><a href="#g24-built">G2.4 the Basic level, as built</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (in work)</a></li>
     <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
@@ -1694,7 +1695,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <div class="box note" id="phase-g2"><b>G2 living with less <a class="permalink" href="#phase-g2" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>In four PRs</b> (2026-12-29): <b>G2.1</b> the render scale (<a href="#g21-built">as built</a>); <b>G2.2</b> the table and the switches (<a href="#g22-built">as built</a>); <b>G2.3</b> smaller textures at Low, the speed test and the
-        better guess of the quality level (<a href="#g23-built">as built</a>); <b>G2.4</b> the Basic level.</li>
+        better guess of the quality level (<a href="#g23-built">as built</a>); <b>G2.4</b> the Basic level (<a href="#g24-built">as built</a>).</li>
       <li><b>One table</b> of everything the renderer uses, for each API: required, optional with its replacement, or never needed.</li>
       <li><b>Pretending</b> to be a weaker GPU: each optional feature can be switched off by an option, as <code>--no-ray-tracing</code> does
         today, and the comparison scenes run without it.</li>
@@ -1711,7 +1712,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Smaller textures at Low</b> (agreed 2026-12-26): the largest mip level or two aren't loaded, and each level left out leaves a
         quarter of the memory. Not for UI images and fonts; it counts from the next scene on. Outpost's texture memory is measured first.</li>
       <li><b>After it</b>: Android (its <a href="../android/Android_Export_Plan.html">own plan</a>). GPUs that only have an older OpenGL or
-        DirectX 11 are decided once the Basic level exists, with the cost and the number of devices side by side. Consoles need
+        DirectX 11 can be decided now that the Basic level exists, with the cost and the number of devices side by side. Consoles need
         their makers' programs first.</li>
     </ul>
   </div>
@@ -1769,7 +1770,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         picture, GI_Cube and Chrome_and_Checkers differ by 0.2 to 0.5 of 255. CI runs GI_Cube with <code>--without all</code>.</li>
       <li><b>Not checked yet</b>: a real GPU that lacks one of these.</li>
       <li><b>Also in this PR</b>: the beams of Outpost's lamps start <a href="../games/Shooter_Plan.html#lamp-cones">inside the lamp</a>, and models have a <i>Cast Shadows</i> setting.</li>
-      <li><b>For the Basic level</b> (G2.4): 26 textures and cube map arrays are what weak GPUs and WebGPU's minimum (16 textures) don't have.</li>
+      <li><b>For the Basic level</b> (<a href="#g24-built">G2.4</a>): 26 textures and cube map arrays are what weak GPUs and WebGPU's minimum (16 textures) don't have. Since G2.4 only the normal level needs them.</li>
     </ul>
   </div>
 
@@ -1796,6 +1797,32 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Checked</b> (RTX 3070 Ti, with each API's validation): the textures swapped back and forth in BaseNight on all three APIs, Low and High in turn from level to level in a game (no memory left behind), a built game, the whole and the reduced picture (0.1 % of the pixels differ visibly), a crashing and a hanging speed test, 29 made-up computers
         and 15 made-up GPUs.</li>
       <li><b>Not checked yet</b>: a computer with two real GPUs, and a real weak GPU. The weights, the 10 ms and the memory limits are first guesses until then.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="g24-built"><b>As built: G2.4 the Basic level (branch g2.4-basic-level, 2026-12-30) <a class="permalink" href="#g24-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>What it is</b>: a second level of the renderer for GPUs that allow only 16 textures in a shader or have no cube map arrays. Until now they were refused. It needs no more than WebGPU guarantees on every device.</li>
+      <li><b>What it leaves out</b>: 10 of the 18 textures that all scene shaders share.
+        <div class="table-wrap"><table>
+          <tr><th>Left out</th><th>Textures</th><th>Instead</th></tr>
+          <tr><td>shadows of tinted glass (sun, spot and point lights)</td><td>6</td><td>tinted glass lets all the light through</td></tr>
+          <tr><td>shadows of point lights</td><td>1</td><td>point lights shine without shadows, also through walls</td></tr>
+          <tr><td>caustics under water</td><td>1</td><td>even light</td></tr>
+          <tr><td>ambient occlusion</td><td>1</td><td>none, as at the Low quality level</td></tr>
+          <tr><td>reflections of the scene</td><td>1</td><td>the environment's, as at Low</td></tr>
+        </table></div>
+        Ray tracing is off too.</li>
+      <li><b>What stays</b>: light probes, the sun's shadows and those of spot lights, so rooms keep their brightness, and lamps and the flashlight their shadows. The plan had only one shadow map and no probes; counting showed that this isn't necessary:
+        8 shared textures, 6 of the material and 2 for what is behind glass make exactly 16.</li>
+      <li><b>Not a quality level</b>: Low to Ultra can change while a game runs, at both levels of the renderer. The Basic level is chosen before the device is made and stays until the end, because the shaders are compiled for it
+        (<code>RENDERER_BASIC</code>, <code>Include/FrameSet.glslh</code>). 32 shaders have a second version, in the cache and in a game's pack (about 2.5 MB before compression); the others are the same at both.</li>
+      <li><b>Who gets it</b>: a GPU that lacks something of the normal level (<code>RHI::RendererLevel</code>, <code>src/RHI/GpuFeatures.h</code>). With several GPUs, one that can draw everything comes first. F3 and the log say so.</li>
+      <li><b>To try it</b>: <code>--basic</code>, in the editor, the player and finished games. On WebGPU the device then gets the guaranteed limits only, so WebGPU's own checks find a shader that needs more.</li>
+      <li><b>The light probes</b> read their captured cubes as plain layers, at both levels, so they don't need cube map arrays any more. The picture is the same (0.2 of 255, as between two runs).</li>
+      <li><b>Checked</b> (RTX 3070 Ti, with each API's validation, no messages): Outpost's BaseNight and the glass and water scenes on WebGPU with its guaranteed limits, Racing on DirectX 12, Base on Vulkan, <code>--basic --without all</code>, all shaders on WebGPU
+        (105) and DirectX 12 (114), finished games of the Sample. Against the normal level without ray tracing: Base 1.3, BaseNight 0.4, Racing 0.7 of 255. CI draws GI_Cube with <code>--basic</code>.</li>
+      <li><b>Not checked yet</b>: a real GPU that needs it, and how fast it is there.</li>
     </ul>
   </div>
 

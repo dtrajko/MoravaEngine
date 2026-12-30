@@ -618,7 +618,7 @@ vec3 ProbeRayDirection(int ray) { return mat3(u_RandomRotation) * SphericalFibon
 
   <h3>D.2 Filling the ray buffer by rasterization</h3>
   <ol>
-    <li><b>Capture</b>: for each probe of the batch, render a cube map at the probe position, 32×32 per face, into cube arrays (one cube per batch slot). Two color attachments, <code>RGBA16F</code> radiance and <code>R32F</code> signed distance, plus depth. This is the same 6-passes-per-cube pattern as the point shadows in <code>RecordLocalShadowPasses</code>, with a 90° perspective per face.</li>
+    <li><b>Capture</b>: for each probe of the batch, render a cube map at the probe position, 32×32 per face, into cube arrays (one cube per batch slot; since 2026-12-30 plain texture arrays, 6 layers a cube). Two color attachments, <code>RGBA16F</code> radiance and <code>R32F</code> signed distance, plus depth. This is the same 6-passes-per-cube pattern as the point shadows in <code>RecordLocalShadowPasses</code>, with a 90° perspective per face.</li>
     <li><b>The capture shader</b> draws every opaque mesh (static and skinned) and the skybox. Its fragment stage builds a <code>SurfacePoint</code> from the material buffer, calls <code>ShadeSurfaceDiffuse(s, true)</code>, and writes the radiance and <code>gl_FrontFacing ? dist : -0.2 * dist</code>. Culling must be off, or backfaces are never seen. The skybox writes the environment radiance and the large distance.</li>
     <li><b>Resample</b> (compute, one thread per ray): read the cube in the ray direction and write the ray buffer. This is the only step that knows about cubes.</li>
   </ol>

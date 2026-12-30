@@ -1,5 +1,9 @@
 // Set 0, per frame (fragment stage): scene data, environment maps, BRDF LUT, lights and shadow maps. See Include/FrameCamera.glslh:
 // a shader that binds the per-frame descriptor set declares both, so its set 0 layout is identical to the PBR shaders'.
+//
+// The Basic level of the renderer (RHI/GpuFeatures.h, RendererLevel; RENDERER_BASIC is defined then): GPUs that allow 16 textures in
+// a shader. The set leaves out ten: the shadow maps of point lights, all maps of tinted glass, the caustics, the ambient occlusion
+// and the reflections. A shader that includes this file is compiled for both levels.
 #ifndef FRAME_SET_GLSLH
 #define FRAME_SET_GLSLH
 
@@ -83,6 +87,7 @@ layout (std140, set = 0, binding = 7) uniform Shadows
 };
 layout (set = 0, binding = 8) uniform texture2DArray u_SpotShadowMaps;  // a layer per shadowed spot light
 #define u_SpotShadowMaps sampler2DArrayShadow(u_SpotShadowMaps, s_ShadowCompare)
+#ifndef RENDERER_BASIC
 layout (set = 0, binding = 9) uniform textureCubeArray u_PointShadowMaps; // a cube per shadowed point light
 #define u_PointShadowMaps samplerCubeArrayShadow(u_PointShadowMaps, s_ShadowCompare)
 // Tinted glass (GlassShadowMap), beside each shadow map above: the depth of the glass nearest to the light
@@ -102,6 +107,7 @@ layout (set = 0, binding = 27) uniform textureCubeArray u_PointTransmittance;
 // The light the waves focus under the water (WaterCaustics.glsl): 1 = the light of a flat surface
 layout (set = 0, binding = 10) uniform texture2D u_CausticsMap;
 #define u_CausticsMap sampler2D(u_CausticsMap, s_LinearClamp)
+#endif
 
 // The probe volume (Probes, read with Include/Probes.glslh): a grid of points that each hold the light
 // arriving there from every direction. The atlases have a tile per probe (see Include/ProbeOctahedral.glslh).
@@ -122,6 +128,7 @@ layout (std140, set = 0, binding = 13) uniform ProbeVolume
 layout (set = 0, binding = 14) uniform texture2D u_ProbeData;       // a texel per probe: xyz = its offset from the grid, w = 1 in use
 #define u_ProbeData sampler2D(u_ProbeData, s_NearestClamp)
 
+#ifndef RENDERER_BASIC
 // The ambient occlusion (SSAO): a value per pixel of the viewport, 1 = the light from all around reaches the
 // surface, 0 = the geometry close to it lets none through. For the indirect light only. A set 0 of a pass that has no
 // ambient occlusion (the water's reflection) holds a white texel here.
@@ -133,6 +140,7 @@ layout (set = 0, binding = 15) uniform texture2D u_AOImage;
 // reflections (the water's reflection), and every set 0 without ray tracing, holds an empty texel here.
 layout (set = 0, binding = 16) uniform texture2D u_ReflectionImage;
 #define u_ReflectionImage sampler2D(u_ReflectionImage, s_NearestClamp)
+#endif
 
 // The light grid (LightGrid, written each frame by LightGrid.glsl): per cell of the main view's frustum the
 // lights that reach into it, see Include/Lights.glslh
