@@ -50,9 +50,9 @@ namespace RHI::D3D12
 
 		RHI::GraphicsAPI GetGraphicsAPI() const override { return RHI::GraphicsAPI::D3D12; }
 		const DeviceInfo& GetDeviceInfo() const override { return m_Info; }
-		bool QueryFeatureSupport(Feature feature) const override;
+		bool HasFeature(Feature feature) const override;
 		const RHI::Limits& GetLimits() const override { return m_Limits; }
-		FormatSupport QueryFormatSupport(Format format) const override { return m_FormatSupport[(size_t)format < m_FormatSupport.size() ? (size_t)format : 0]; }
+		FormatSupport GetFormatSupport(Format format) const override { return m_FormatSupport[(size_t)format < m_FormatSupport.size() ? (size_t)format : 0]; }
 		NativeObject GetNativeObject(ObjectType) override { return NativeObject(); }
 		Swapchain* GetSwapchain() override { return m_Swapchain.get(); }
 
@@ -183,7 +183,7 @@ namespace RHI::D3D12
 		uint64_t m_SlotSubmissions[MaxFramesInFlight] = {};
 		bool m_IsLost = false;
 		bool m_HasReadOnlyPassFlags = false;
-		bool m_RayTracing = false;                  // the GPU has it, and it isn't switched off (DeviceDesc::EnableRayTracing)
+		bool m_RayTracing = false;                  // the GPU has it, and it isn't switched off (--without ray-tracing)
 
 		std::recursive_mutex m_SubmitMutex;
 		uint64_t m_LastSubmission = 0;

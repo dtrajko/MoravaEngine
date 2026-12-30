@@ -73,7 +73,7 @@ public:
 	// it's drawn now). hiddenInMainView: not in the main view's passes (ModelComponent::HiddenInMainView). viewModel: a view
 	// model (ModelComponent::ViewModel): while SetViewModelView is active only in the main view, with the view models' camera
 	static void SubmitModelTemp(const Ref<::Model>& model, const glm::mat4& transform, std::vector<Ref<Material>> materials,
-		const std::vector<glm::mat4>& previousMeshTransforms = {}, bool hiddenInMainView = false, bool viewModel = false); // to be removed from Renderer
+		const std::vector<glm::mat4>& previousMeshTransforms = {}, bool hiddenInMainView = false, bool viewModel = false, bool castShadows = true); // to be removed from Renderer
 	static void OnResize(uint32_t width, uint32_t height);                                                 // to be removed from Renderer
 	static uint32_t GetViewportWidth();                                                                    // to be removed from Renderer
 	static uint32_t GetViewportHeight();                                                                   // to be removed from Renderer

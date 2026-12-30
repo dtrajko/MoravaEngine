@@ -169,7 +169,6 @@ void RHIContext::CreateDevice()
 	desc.EnableValidation = commandLine.Validation;
 	// (As Vulkan's validation layer: VulkanContext)
 	desc.SkipValidation = !commandLine.Validation && (commandLine.NoValidation || (Project::GetOpen() && Project::GetOpen()->Shipped));
-	desc.EnableRayTracing = !commandLine.NoRayTracing;
 	desc.PipelineCacheFolder = RESOURCES_DIR "/Cache/Pipelines";
 	if (Project::GetOpen() && Project::GetOpen()->Shipped)
 	{

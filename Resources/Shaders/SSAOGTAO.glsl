@@ -17,7 +17,6 @@
 
 #include "Include/SSAO.glslh"
 
-#include "Include/Samplers.glslh" // the samplers its textures are read with
 layout (binding = 0) uniform texture2D u_Depth;            // linear depth, with its smaller levels
 layout (binding = 1) uniform texture2D u_NormalRoughness;  // the G-buffer (full size): xyz = world normal, 0 = no surface
 layout (binding = 2, r8) restrict writeonly uniform image2D o_AO;
@@ -26,6 +25,14 @@ const float PI = 3.14159265359;
 const float HalfPI = 1.57079632679;
 const float MaxRadiusPixels = 256.0; // full-size pixels: a point very close to the camera doesn't walk over the whole screen
 const float MipOffset = 3.3;         // a step this many levels of two from its pixel reads the next smaller depth level
+
+// The depth at a place of the screen, from the texel it is in (loaded, not sampled: not every GPU samples 32-bit floats)
+float DepthAt(vec2 uv, float mip)
+{
+	int level = int(mip + 0.5);
+	ivec2 size = textureSize(u_Depth, level);
+	return texelFetch(u_Depth, clamp(ivec2(floor(uv * vec2(size))), ivec2(0), size - 1), level).r;
+}
 
 // Jimenez's interleaved gradient noise: a different value for every pixel, well spread in every small neighborhood
 float InterleavedGradientNoise(vec2 pixel)
@@ -112,7 +119,7 @@ void main()
 			for (int side = 0; side < 2; side++)
 			{
 				vec2 sampleUV = uv + (side == 0 ? t : -t) * uvStep;
-				vec3 S = ViewPosition(sampleUV, textureLod(sampler2D(u_Depth, s_NearestClamp), sampleUV, mip).r);
+				vec3 S = ViewPosition(sampleUV, DepthAt(sampleUV, mip));
 				vec3 toSample = S - P;
 				float distance = length(toSample);
 				float sampleCos = dot(toSample / max(distance, 0.00001), V);

@@ -104,7 +104,7 @@ In that plane, walk away from the pixel in both directions and remember the stee
 <b>horizons</b>. Between them the view is open. How much light fits through that opening has an exact formula, so only the
 horizons must be searched:</p>
 <pre data-source="Resources/Shaders/SSAOGTAO.glsl">vec2 sampleUV = uv + (side == 0 ? t : -t) * uvStep;
-vec3 S = ViewPosition(sampleUV, textureLod(sampler2D(u_Depth, s_NearestClamp), sampleUV, mip).r);
+vec3 S = ViewPosition(sampleUV, DepthAt(sampleUV, mip));
 vec3 toSample = S - P;
 float distance = length(toSample);
 float sampleCos = dot(toSample / max(distance, 0.00001), V);

@@ -9,7 +9,7 @@
 const float PI = 3.141592;
 
 #include "Include/StorageCube.glslh"
-layout(binding = 0, rgba32f) restrict writeonly uniform STORAGE_CUBE o_CubeMap;
+layout(binding = 0, rgba16f) restrict writeonly uniform STORAGE_CUBE o_CubeMap;
 
 #include "Include/DrawConstants.glslh"
 DRAW_CONSTANTS Uniforms
@@ -128,7 +128,7 @@ vec3 calculateSkyLuminanceRGB( in vec3 s, in vec3 e, in float t )
 	return YxyToRGB( Yp );
 }
 
-layout(local_size_x = 32, local_size_y = 32, local_size_z = 1) in;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in; // (64 threads: phones and WebGPU don't allow the 1024 of 32 x 32)
 void main()
 {
 	vec3 cubeTC = GetCubeMapTexCoord();
@@ -141,5 +141,5 @@ void main()
     vec3 skyLuminance 	= calculateSkyLuminanceRGB( sunDir, viewDir, turbidity );
     
     vec4 color = vec4(skyLuminance * 0.05, 1.0);
-	imageStore(o_CubeMap, ivec3(gl_GlobalInvocationID), color);
+	imageStore(o_CubeMap, ivec3(gl_GlobalInvocationID), min(color, 65504.0)); // (16-bit floats go no further)
 }

@@ -87,7 +87,10 @@ Application* Application::Get()
 //                           sound icons, the colliders): the scene as the game shows it, for photos
 //   --no-occlusion-culling  what is hidden behind walls is drawn too (the Renderer Stats panel's Occlusion Culling off): to
 //                           compare the frame rates and the pictures, or if something visible is missing
-//   --no-ray-tracing        Vulkan and DirectX 12 without ray tracing, as on a GPU that has none (to check the fallbacks)
+//   --without <feature>[,<feature>]   as on a GPU without these optional features, to see and check what replaces them: ray-tracing,
+//                           texture-compression, read-write-textures, float32-filter, depth-clamp, wireframe, wide-lines, timers,
+//                           statistics, or all (src/RHI/GpuFeatures.cpp has the table)
+//   --no-ray-tracing        the same as --without ray-tracing
 //   --gpu <number or name>  the GPU that draws, by its number in --list-gpus or a part of its name (default: the player's
 //                           choice in the settings, else the best one that can run the engine)
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
@@ -256,7 +259,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		}
 		else if (option == "--no-texture-compression")
 		{
-			commandLine.NoTextureCompression = true;
+			commandLine.Without += (commandLine.Without.empty() ? "" : ",") + std::string("texture-compression");
 		}
 		else if (option == "--pack" && hasValue)
 		{
@@ -461,7 +464,11 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		}
 		else if (option == "--no-ray-tracing")
 		{
-			commandLine.NoRayTracing = true;
+			commandLine.Without += (commandLine.Without.empty() ? "" : ",") + std::string("ray-tracing");
+		}
+		else if (option == "--without" && hasValue)
+		{
+			commandLine.Without += (commandLine.Without.empty() ? "" : ",") + std::string(argv[++i]);
 		}
 		else if (option == "--frames-in-flight" && hasValue)
 		{

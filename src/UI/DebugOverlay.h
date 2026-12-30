@@ -61,6 +61,7 @@ struct DebugOverlayFrame
 	std::string Resolution;          // the view's pixels: "1920 x 1080", the window's after it when they differ (empty: not shown)
 	std::string Quality;             // the quality tier the view is drawn with: "Ultra", "High (the scene as made)" (empty: not shown)
 	std::string RenderScale;         // the share of the view's size the scene is drawn at: "100 %", "75 %, 1920 x 1080 scaled up by TAA" (empty: not shown)
+	std::string SwitchedOff;         // the GPU's features switched off with --without: "ray-tracing" (empty: none, not shown)
 	std::string VSync;               // the window's present mode in words: "on", "off (mailbox)"... (empty: not shown)
 	std::string FrameRateLimit;      // "off", "144", "60 (on battery)", "off (VSync holds it)" (empty: not shown)
 	std::string Particles;           // "about 1200 alive, 4 emitters (2 emitting)" (empty: none in the scene)

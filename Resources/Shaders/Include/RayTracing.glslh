@@ -34,9 +34,10 @@ const uint RayMaskGlassTinted = 0x10u;   // glass whose shadow has its color (al
 // Opaque meshes, still or skinned, of models hidden in the main view (the first-person player's own body), in this group only.
 // The main view's own effects leave them out where the ray stands for the picture itself: its occlusion, a ray from the camera
 const uint RayMaskHiddenInMainView = 0x20u;
-const uint RayMaskOpaqueInMainView = RayMaskOpaqueStatic | RayMaskOpaqueSkinned; // what the main view's opaque passes draw
+const uint RayMaskOpaqueNoShadow = 0x40u; // opaque meshes of models that cast no shadow (a lamp's housing round its light)
+const uint RayMaskOpaqueInMainView = RayMaskOpaqueStatic | RayMaskOpaqueSkinned | RayMaskOpaqueNoShadow; // what the main view's opaque passes draw
 const uint RayMaskOpaque = RayMaskOpaqueInMainView | RayMaskHiddenInMainView;    // what the opaque passes of all views draw
-const uint RayMaskShadowCasters = RayMaskOpaque | RayMaskGlassShadow;  // what the shadow maps' depth holds
+const uint RayMaskShadowCasters = (RayMaskOpaque & ~RayMaskOpaqueNoShadow) | RayMaskGlassShadow;  // what the shadow maps' depth holds
 const uint RayMaskAll = 0xFFu;
 const uint RayMaskAllInMainView = RayMaskAll & ~RayMaskHiddenInMainView;
 

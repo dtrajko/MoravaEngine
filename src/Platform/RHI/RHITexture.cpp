@@ -9,6 +9,8 @@
 
 #include "stb_image.h"
 
+#include <glm/gtc/packing.hpp>
+
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -24,7 +26,7 @@ namespace
 		{
 			case ImageFormat::RGBA:     return RHI::Format::RGBA8_UNORM;
 			case ImageFormat::SRGB:     return RHI::Format::SRGBA8_UNORM; // 4 channels, like RGBA
-			case ImageFormat::RGBA16F:  return RHI::Format::RGBA32_FLOAT; // (its pixels come as 32-bit floats)
+			case ImageFormat::RGBA16F:  return RHI::Format::RGBA16_FLOAT;
 			case ImageFormat::RGBA32F:  return RHI::Format::RGBA32_FLOAT;
 			case ImageFormat::BC7:      return RHI::Format::BC7_UNORM;
 			case ImageFormat::BC7_SRGB: return RHI::Format::BC7_UNORM_SRGB;
@@ -196,6 +198,17 @@ bool RHITexture2D::LoadFile(const std::string& path, bool srgb)
 	return m_Pixels != nullptr;
 }
 
+// 32-bit floats as 16-bit ones, the largest of those at most (no infinity)
+static std::vector<uint16_t> ConvertToHalf(const float* pixels, size_t count)
+{
+	std::vector<uint16_t> halves(count);
+	for (size_t i = 0; i < count; i++)
+	{
+		halves[i] = glm::packHalf1x16(std::clamp(pixels[i], -65504.0f, 65504.0f));
+	}
+	return halves;
+}
+
 // The pixels into the first level, the smaller levels made from it
 void RHITexture2D::CreateTexture()
 {
@@ -204,9 +217,14 @@ void RHITexture2D::CreateTexture()
 	desc.Width = m_Width;
 	desc.Height = m_Height;
 	desc.Format = GetRHIFormat(m_Format);
-	// (32-bit floats aren't filtered on every device: no smaller levels there)
-	const bool filtered = (device->QueryFormatSupport(desc.Format) & RHI::FormatSupport::ShaderSample) != RHI::FormatSupport::None;
-	desc.MipLevels = filtered ? Utils::CalculateMipCount(m_Width, m_Height) : 1;
+	// 32-bit floats aren't filtered on every device (RHI::Feature::Float32Filter): 16-bit ones there. The kept pixels stay
+	const bool asHalf = desc.Format == RHI::Format::RGBA32_FLOAT &&
+		(device->QueryFormatSupport(desc.Format) & RHI::FormatSupport::ShaderSample) == RHI::FormatSupport::None;
+	if (asHalf)
+	{
+		desc.Format = RHI::Format::RGBA16_FLOAT;
+	}
+	desc.MipLevels = Utils::CalculateMipCount(m_Width, m_Height);
 	desc.InitialState = RHI::ResourceStates::ShaderResource;
 	desc.KeepInitialState = true;
 	desc.DebugName = m_Path.empty() ? std::string("Texture") : m_Path;
@@ -215,9 +233,15 @@ void RHITexture2D::CreateTexture()
 	{
 		return;
 	}
+	std::vector<uint16_t> halves;
+	if (asHalf)
+	{
+		halves = ConvertToHalf(reinterpret_cast<const float*>(m_Pixels.get()), (size_t)m_Width * m_Height * 4);
+	}
+	const void* pixels = asHalf ? (const void*)halves.data() : (const void*)m_Pixels.get();
 	Execute([&](RHI::CommandList* commandList)
 	{
-		commandList->WriteTexture(m_Texture.Get(), 0, 0, m_Pixels.get(), (size_t)m_Width * RHI::GetFormatInfo(desc.Format).BytesPerBlock, 0);
+		commandList->WriteTexture(m_Texture.Get(), 0, 0, pixels, (size_t)m_Width * RHI::GetFormatInfo(desc.Format).BytesPerBlock, 0);
 		if (desc.MipLevels > 1)
 		{
 			commandList->GenerateMips(m_Texture.Get());

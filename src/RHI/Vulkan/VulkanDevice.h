@@ -25,8 +25,8 @@ namespace RHI::Vulkan
 		GraphicsAPI GetGraphicsAPI() const override { return GraphicsAPI::VULKAN; }
 		const DeviceInfo& GetDeviceInfo() const override { return m_DeviceInfo; }
 		const Limits& GetLimits() const override { return m_Limits; }
-		bool QueryFeatureSupport(Feature feature) const override;
-		FormatSupport QueryFormatSupport(Format format) const override;
+		bool HasFeature(Feature feature) const override;
+		FormatSupport GetFormatSupport(Format format) const override;
 		NativeObject GetNativeObject(ObjectType type) override;
 
 		Swapchain* GetSwapchain() override { return m_Swapchain.Get(); }

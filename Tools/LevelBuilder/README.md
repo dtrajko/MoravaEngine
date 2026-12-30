@@ -302,13 +302,16 @@ them, and its `Lights`:
 - **A floodlight**: a pole (`At`: its foot, [x, z]; `Height`: its head's middle) with an arm towards its `Aim` (a point on
   the ground, [x, z], or [x, y, z]), in the model `Level_<Level>_Yard_Floodlights` (a collider: bake the navmesh again).
   Its head is an entity `Floodlight <Name> Head` (the model `Level_<Level>_FloodlightHead`, turned to its aim: its beam
-  along its -y) and its light `Floodlight <Name>`, a spot light, the head's child at its lens.
+  along its -y) and its light `Floodlight <Name>`, a spot light, the head's child. It is inside the head,
+  behind the lens, so its cone is as wide as the lens where it leaves it (seen in the air by night). The head would shade
+  it: by night it casts no shadow (`Model.CastShadows`, set by the variant).
 - **A searchlight** (`Searchlight`: true): a round one. On `Base` (a tower's roof) stand a post and the motor's box, in the
   model with the poles. A pivot entity `Searchlight <Name> Pivot` holds the yoke (`Level_<Level>_SearchlightYoke`: what turns
   but doesn't tilt) and the settings' `SearchlightScript` (`Sweep`, `Period`: it turns to and fro round its aim). Its
-  children: the head (`Level_<Level>_SearchlightHead`, a drum with seven lamps, tilted down to the aim) and the light, just
-  before the drum's rim. The head is 1.95 m over the roof (`SEARCHLIGHT_HEIGHT`): from 1.7 m on, the whole cone of 38 degrees
-  passes over a parapet of 1 m, all the way round its sweep.
+  children: the head (`Level_<Level>_SearchlightHead`, a drum with seven lamps, tilted down to the aim) and the light,
+  inside the drum as a floodlight's in its head. The head is 2.4 m over the roof
+  (`SEARCHLIGHT_HEIGHT`): from 2.25 m on, the whole cone of 38 degrees passes over a parapet of 1 m, all the way round its
+  sweep.
 - **Lights shot out** (Shooter Phase 11.1): with the settings' `BreakableLightScript`, each pole's head gets a box
   collider round its model, the tag `Metal` and that script with its `Light`, `Lit` (the head) and `Unlit` (the head's
   `<Head> Off`); a searchlight's box collider and `Metal` go on its pivot (a collider follows its own entity's moves, and
@@ -353,7 +356,7 @@ python Tools/LevelBuilder/make_variant.py Projects/Outpost/Levels/BaseNight.vari
   "Remove": [1640, "Exit Road"],
   "Set": [
     { "Match": "Floodlight *", "Values": { "SpotLight.Enabled": true } },
-    { "Match": "Floodlight * Head", "Values": { "Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf" } },
+    { "Match": "Floodlight * Head", "Values": { "Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf", "Model.CastShadows": false } },
     { "Match": "Mission", "Values": { "Script.ParSeconds": { "Float": 480 } } },
     { "Match": "Server Terminal", "Values": { "Script": null } }
   ]

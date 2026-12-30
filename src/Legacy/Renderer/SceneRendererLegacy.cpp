@@ -255,7 +255,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> SceneRendererLegacy::CreateEnviron
 	RenderServices::Submit([envUnfiltered, cubemapSize, envEquirect]()
 	{
 		glBindImageTexture(0, envUnfiltered->GetID(), 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
-		glDispatchCompute(cubemapSize / 32, cubemapSize / 32, 6);
+		glDispatchCompute(cubemapSize / 8, cubemapSize / 8, 6); // (8 x 8 threads a group)
 		glGenerateTextureMipmap(envUnfiltered->GetID());
 	});
 
@@ -280,7 +280,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> SceneRendererLegacy::CreateEnviron
 		const float deltaRoughness = 1.0f / glm::max((float)(envFiltered->GetMipLevelCount() - 1.0f), 1.0f);
 		for (int level = 1, size = cubemapSize / 2; level < (int)envFiltered->GetMipLevelCount(); level++, size /= 2) // <= ?
 		{
-			const GLuint numGroups = glm::max(1, size / 32);
+			const GLuint numGroups = glm::max(1, size / 8);
 			glBindImageTexture(0, envFiltered->GetID(), level, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
 			glProgramUniform1f(envFilteringShader->GetRendererID(), 0, level * deltaRoughness);
 			glDispatchCompute(numGroups, numGroups, 6);
@@ -297,7 +297,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> SceneRendererLegacy::CreateEnviron
 	RenderServices::Submit([irradianceMap]()
 	{
 		glBindImageTexture(0, irradianceMap->GetID(), 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
-		glDispatchCompute(irradianceMap->GetWidth() / 32, irradianceMap->GetHeight() / 32, 6);
+		glDispatchCompute(irradianceMap->GetWidth() / 8, irradianceMap->GetHeight() / 8, 6);
 		glGenerateTextureMipmap(irradianceMap->GetID());
 	});
 

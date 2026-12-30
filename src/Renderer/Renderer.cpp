@@ -71,6 +71,7 @@
 
 #include "stb_image.h"
 #include "RHI/GpuChoice.h"
+#include "RHI/GpuFeatures.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/component_wise.hpp>
@@ -205,6 +206,7 @@ struct SubmittedModel
 	bool HiddenInMainView = false; // ModelComponent's: out of the main view's passes (CullMainView), in all others
 	// At a level of detail above 0: level 0's materials, from which a coarser level's are found (CoarserLod)
 	std::vector<Ref<Material>> BaseMaterials;
+	bool CastShadows = true; // ModelComponent's: out of the shadow maps, and no obstacle for the rays towards a light
 };
 static std::vector<SubmittedModel> s_SubmittedModels;
 // The view models (ModelComponent::ViewModel, Shooter E2) while the game camera shows the main view (SetViewModelView): apart
@@ -1582,7 +1584,7 @@ static uint32_t PickTextureViewLod(const Ref<::Model>& model, const glm::mat4& w
 
 /**** BEGIN to be removed from VulkanRenderer ****/
 void Renderer::SubmitModelTemp(const Ref<::Model>& model, const glm::mat4& transform, std::vector<Ref<Material>> materials,
-	const std::vector<glm::mat4>& previousMeshTransforms, bool hiddenInMainView, bool viewModel)
+	const std::vector<glm::mat4>& previousMeshTransforms, bool hiddenInMainView, bool viewModel, bool castShadows)
 {
 	// A view model in the game's view: drawn only by the main view's passes, with its own camera. Outside the game's view it
 	// is any model. Hidden, it isn't drawn at all, nor its shadow (it has none of its own: Edit shows none at the spawn)
@@ -1597,6 +1599,7 @@ void Renderer::SubmitModelTemp(const Ref<::Model>& model, const glm::mat4& trans
 	else
 	{
 		s_SubmittedModels.push_back({ model, transform, std::move(materials), (uint32_t)s_PreviousDrawTransforms.size(), hiddenInMainView });
+		s_SubmittedModels.back().CastShadows = castShadows;
 	}
 	Ref<::Model> modelRef = model;
 	const auto& meshes = modelRef->GetDrawMeshes();
@@ -1825,6 +1828,7 @@ void Renderer::Init()
 	EyeAdaptation::SelfTest();
 	OcclusionCulling::SelfTest();
 	RHI::SelfTestGpuChoice();
+	RHI::SelfTestFeatures();
 	RHI::SelfTest(); // what the passes ported so far don't use of the RHI (docs/rendering/RHI_Plan.html)
 
 	// Create fullscreen quad
@@ -2514,6 +2518,10 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 	uint32_t drawn = 0;
 	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
+		if (!s_SubmittedModels[m].CastShadows)
+		{
+			continue;
+		}
 		if (lightCenter)
 		{
 			// Distance from the light to the nearest point of the model's bounds
@@ -2621,9 +2629,9 @@ static void DrawTintedGlass(ShadowPass& pass, const glm::mat4& viewProjection, c
 	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
 		Ref<::Model> model = s_SubmittedModels[m].Model;
-		if (model->IsSkinned())
+		if (model->IsSkinned() || !s_SubmittedModels[m].CastShadows)
 		{
-			continue; // its glass is drawn as opaque
+			continue; // (a skinned model's glass is drawn as opaque)
 		}
 		const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
 		if (lightCenter && glm::length(glm::clamp(*lightCenter, boundsMin, boundsMax) - *lightCenter) > lightRadius)
@@ -3575,7 +3583,7 @@ void Renderer::GeometryPass()
 				{
 					const auto first = s_DrawTransforms.begin() + submitted.FirstDraw;
 					meshTransforms.assign(first, first + submitted.Model->GetDrawMeshes().size());
-					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials, submitted.HiddenInMainView); // at the level it is drawn at
+					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials, submitted.HiddenInMainView, submitted.CastShadows); // at the level it is drawn at
 				}
 				s_RayTracing.Record(s_FrameList.Get());
 			}
@@ -4358,6 +4366,7 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 	frame.CpuMs = Profiler::GetSmoothedCpuFrameMs();
 	frame.Antialiasing = DescribeAntialiasing(results);
 	frame.RenderScale = DescribeRenderScale(results);
+	frame.SwitchedOff = RHI::DescribeSwitchedOff();
 	frame.GpuValid = results.Valid;
 	frame.GpuMs = results.SmoothedGpuMs;
 	frame.History = Profiler::GetCpuHistory().data();
@@ -5161,7 +5170,8 @@ void Renderer::Draw(::Camera* camera)
 		model->SetDrawLod(viewModel ? 0 : PickModelLod(model, worldTransform, lodViewPosition, modelComponent && modelComponent->HiddenInMainView));
 		if (model->GetDrawLod() == 0)
 		{
-			SubmitModelTemp(model, worldTransform, meshMaterials, previousState.MeshTransforms, modelComponent && modelComponent->HiddenInMainView, viewModel);
+			SubmitModelTemp(model, worldTransform, meshMaterials, previousState.MeshTransforms, modelComponent && modelComponent->HiddenInMainView, viewModel,
+				!modelComponent || modelComponent->CastShadows);
 		}
 		else
 		{
@@ -5171,7 +5181,8 @@ void Renderer::Draw(::Camera* camera)
 			{
 				lodPrevious.push_back(SceneData::GetMeshTransform(model, mesh, previousState.World));
 			}
-			SubmitModelTemp(model, worldTransform, std::move(lodMaterials), lodPrevious, modelComponent && modelComponent->HiddenInMainView, viewModel);
+			SubmitModelTemp(model, worldTransform, std::move(lodMaterials), lodPrevious, modelComponent && modelComponent->HiddenInMainView, viewModel,
+				!modelComponent || modelComponent->CastShadows);
 			s_SubmittedModels.back().BaseMaterials = meshMaterials;
 		}
 		if (model->GetLodCount() > 1)
@@ -5443,7 +5454,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 				commandList->BeginTrackingTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::Storage);
 			}
 		}
-		// A dispatch over the six faces of a mip of size x size, 32 x 32 threads a group
+		// A dispatch over the six faces of a mip of size x size, 8 x 8 threads a group
 		auto dispatch = [commandList](RHI::ComputePipeline* pipeline, RHI::BindingSet* set, uint32_t size, const void* constants, size_t constantsSize)
 		{
 			if (!pipeline || !set)
@@ -5458,7 +5469,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 			{
 				commandList->SetDrawConstants(constants, constantsSize);
 			}
-			const uint32_t groups = glm::max(1u, size / 32);
+			const uint32_t groups = glm::max(1u, size / 8);
 			commandList->Dispatch(groups, groups, 6);
 		};
 

@@ -1,4 +1,5 @@
 #include "RHI/GpuChoice.h"
+#include "RHI/GpuFeatures.h"
 #include "RHI/RHIDevice.h"
 
 #include "Core/Log.h"
@@ -99,6 +100,10 @@ namespace RHI
 		default:
 			Log::GetLogger()->error("RHI: the graphics API asked for isn't built in");
 			return nullptr;
+		}
+		if (s_Device)
+		{
+			LogFeatures(*s_Device);
 		}
 		return s_Device;
 	}

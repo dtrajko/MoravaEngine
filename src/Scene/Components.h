@@ -114,6 +114,8 @@ struct ModelComponent
 	// Drawn at all (Shooter Phase 2.4: a weapon put away). Off, nothing sees it: not the main view, no shadow, not the
 	// rays, the probes, the water's reflection or the render textures. Its entity, its transform and its animation stay
 	bool Visible = true;
+	// Off: light goes through it, in the shadow maps and for the rays (a lamp's housing round its own light)
+	bool CastShadows = true;
 };
 
 // A part of a model: one of its meshes. Its TransformComponent is the part's place in the model (relative to the model

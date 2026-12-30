@@ -2306,7 +2306,7 @@ def lamp_entities(data):
 
 # Shooter Phase 10.1, the night: the yard's floodlights (a lamp's head on a pole, aimed at a point on the ground) and the
 # towers' searchlights (a head on a pedestal, turning to and fro: SearchlightScript). A head is a model of its own (its
-# beam along its -y, as a spot light's), the light a child of it at its lens: a head turned turns its light.
+# beam along its -y, as a spot light's), the light a child of it, behind its lens: a head turned turns its light.
 FLOOD_DEFAULTS = {
     "Intensity": 250.0,   # the spot light's (inverse square: a surface 16 m off gets about 1)
     "Range": 45.0,
@@ -2320,13 +2320,15 @@ FLOOD_DEFAULTS = {
     "Period": 16.0,       # seconds there and back
 }
 FLOOD_POLE = 0.11      # a pole's half width
-FLOOD_LENS = 0.3       # the light's place under the head's middle, along its beam
+# A lamp's light is inside its head, behind the glass: its cone (38 degrees to each side) is as wide as the glass where it
+# leaves it. The head would shade its own light, so by night it casts no shadow (Model.CastShadows, BaseNight.variant.json)
+FLOOD_LIGHT = 0.06     # the light's place over the head's middle, away from its beam
 # A searchlight's head this high over the roof: the whole cone of its light (38 degrees round its middle) passes over a
-# parapet of 1 m over its whole sweep from 1.7 m on, and the drum stands clear of it
-SEARCHLIGHT_HEIGHT = 1.95
+# parapet of 1 m over its whole sweep from 2.25 m on, and the drum stands clear of it
+SEARCHLIGHT_HEIGHT = 2.4
 SEARCHLIGHT_RADIUS = 0.34  # its drum's
 SEARCHLIGHT_FRONT = 0.36   # the drum's rim under the head's middle, along its beam
-SEARCHLIGHT_LENS = 0.4     # the light's place: before the rim, so that the drum doesn't shade its own light
+SEARCHLIGHT_LIGHT = 0.04   # the light's place, behind the head's middle (as FLOOD_LIGHT)
 SEARCHLIGHT_YOKE = 0.5     # the yoke's foot under the head's middle; under it the turntable, then the motor's box
 SEARCHLIGHT_TABLE = 0.08
 
@@ -2448,7 +2450,7 @@ def floodlights(flood, builder, head_models):
 
 
 def floodlight_entities(project_dir, model_files, settings):
-    """The heads (a model each, turned to its aim) and their spot lights (children at the lens); a searchlight's head is
+    """The heads (a model each, turned to its aim) and their spot lights (children, behind the lens); a searchlight's head is
     the child of a pivot turned round y (SearchlightScript: Sweep, Period), its tilt its own"""
     if not FLOODLIGHTS:
         return []
@@ -2519,7 +2521,7 @@ def floodlight_entities(project_dir, model_files, settings):
     Parent: {head_id}
     Tags: [Powered]
     Transform:
-      Translation: [0, {-(SEARCHLIGHT_LENS if sweep else FLOOD_LENS):g}, 0]
+      Translation: [0, {SEARCHLIGHT_LIGHT if sweep else FLOOD_LIGHT:g}, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     SpotLight:

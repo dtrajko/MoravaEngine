@@ -42,7 +42,8 @@ void PathTracer::Destroy()
 void PathTracer::Resize(uint32_t width, uint32_t height)
 {
 	m_Samples = 0;
-	m_Image = PassHelpers::CreateComputeTexture(Format, m_Pipeline ? std::max(width, 1u) : 1, m_Pipeline ? std::max(height, 1u) : 1, "Path tracer", 1, 0.0f);
+	// (Without ray tracing: a texel for the composite's set, in a format every GPU can sample)
+	m_Image = PassHelpers::CreateComputeTexture(m_Pipeline ? Format : RHI::Format::RGBA16_FLOAT, m_Pipeline ? std::max(width, 1u) : 1, m_Pipeline ? std::max(height, 1u) : 1, "Path tracer", 1, 0.0f);
 	if (m_Pipeline)
 	{
 		m_ImageSet = m_Layout.CreateSet({}, { m_Image });

@@ -151,7 +151,7 @@ void RayTracing::BeginFrame()
 }
 
 void RayTracing::Submit(const Ref<::Model>& modelRef, const std::vector<glm::mat4>& meshTransforms,
-	const std::vector<Ref<Material>>& materials, bool hiddenInMainView)
+	const std::vector<Ref<Material>>& materials, bool hiddenInMainView, bool castShadows)
 {
 	if (!m_Created)
 	{
@@ -186,17 +186,17 @@ void RayTracing::Submit(const Ref<::Model>& modelRef, const std::vector<glm::mat
 		// only when its material says so
 		if (skinned)
 		{
-			instance.Mask = hiddenInMainView ? MaskHiddenInMainView : MaskOpaqueSkinned;
+			instance.Mask = hiddenInMainView ? MaskHiddenInMainView : castShadows ? MaskOpaqueSkinned : MaskOpaqueNoShadow;
 		}
 		else if (material->IsGlass())
 		{
 			const Material::GlassShadowMode shadow = material->GetGlassShadowMode();
-			instance.Mask = MaskGlass | (shadow == Material::GlassShadowMode::Full ? MaskGlassShadow : 0u) |
-				(shadow == Material::GlassShadowMode::Tinted ? MaskGlassTinted : 0u);
+			instance.Mask = MaskGlass | (castShadows && shadow == Material::GlassShadowMode::Full ? MaskGlassShadow : 0u) |
+				(castShadows && shadow == Material::GlassShadowMode::Tinted ? MaskGlassTinted : 0u);
 		}
 		else
 		{
-			instance.Mask = hiddenInMainView ? MaskHiddenInMainView : MaskOpaqueStatic;
+			instance.Mask = hiddenInMainView ? MaskHiddenInMainView : castShadows ? MaskOpaqueStatic : MaskOpaqueNoShadow;
 		}
 	}
 }

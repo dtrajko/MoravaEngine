@@ -287,6 +287,8 @@ void EnvironmentControls()
 // The Render Scale of the view (ViewOptions::RenderScale): to see and measure what a game's setting does
 static void RenderScaleCombo()
 {
+	// 67, 59 and 50: 1 / 1.5, 1 / 1.7 and 1 / 2, what FSR 2 calls Quality, Balanced and Performance (DLSS nearly the same), to
+	// compare with other games. 85 and 75: steps between them and 100 (72 % and 56 % of the pixels)
 	const int percentages[] = { 100, 85, 75, 67, 59, 50 };
 	const int current = (int)std::lround(s_ViewOptions.RenderScale * 100.0f);
 	const std::string automatic = "Automatic (" + std::to_string((int)std::lround(Renderer::GetRenderScale() * 100.0f)) + " %)";
@@ -309,7 +311,8 @@ static void RenderScaleCombo()
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("The scene drawn at this share of the Viewport's width and height, then scaled up: 67 %% is less than\n"
-			"half of the pixels, for weaker GPUs and 4K monitors. With TAA the picture is built up over many frames and comes\n"
+			"half of the pixels, for weaker GPUs and 4K monitors. 67, 59 and 50 %% are what other games call Quality, Balanced\n"
+			"and Performance. With TAA the picture is built up over many frames and comes\n"
 			"close to the full one; with the others it is enlarged along its edges and sharpened.\n"
 			"The UI, the outlines and the debug drawings keep the Viewport's size.\n"
 			"Automatic: 100 %% in Edit, in Play the player's setting (Quality.RenderScale) or the quality level's.\n"

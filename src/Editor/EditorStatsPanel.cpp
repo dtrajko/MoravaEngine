@@ -38,6 +38,7 @@
 
 
 #include "EditorState.h"
+#include "RHI/GpuFeatures.h"
 
 
 using namespace SceneData;
@@ -466,6 +467,54 @@ static void DrawCpuStages(double frameMs)
 	ImGui::EndTable();
 }
 
+// What the renderer uses of a GPU, whether this one has it, and what happens without it (RHI/GpuFeatures.h)
+static void FeatureTable()
+{
+	if (!ImGui::TreeNode("What it can do"))
+	{
+		return;
+	}
+	const ImVec4 yes(0.55f, 0.9f, 0.55f, 1.0f), no(1.0f, 0.8f, 0.45f, 1.0f);
+	if (ImGui::BeginTable("GpuFeatures", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingFixedFit))
+	{
+		const RHI::Device& device = *RHI::GetDevice();
+		const auto row = [&](const char* name, bool isThere, const std::string& state)
+		{
+			ImGui::TableNextRow();
+			ImGui::TableNextColumn();
+			ImGui::TextUnformatted(name);
+			const bool isHovered = ImGui::IsItemHovered();
+			ImGui::TableNextColumn();
+			ImGui::TextColored(isThere ? yes : no, "%s", state.c_str());
+			return isHovered || ImGui::IsItemHovered();
+		};
+		for (const RHI::FeatureInfo& info : RHI::GetFeatureTable())
+		{
+			if (info.Need == RHI::FeatureNeed::NotUsed)
+			{
+				continue;
+			}
+			const bool isThere = device.QueryFeatureSupport(info.Features[0]);
+			const char* state = RHI::IsSwitchedOff(info.Features[0]) ? "switched off (--without)" : isThere ? "yes" : "no";
+			if (row(info.Name, isThere, state))
+			{
+				const std::string without = info.Need == RHI::FeatureNeed::Required ? "Required: the engine doesn't start without it" : std::string("Without it: ") + info.Without;
+				ImGui::SetTooltip("Used for: %s\n%s", info.Use, without.c_str());
+			}
+		}
+		for (const RHI::LimitInfo& info : RHI::GetLimitTable())
+		{
+			const uint32_t value = device.GetLimits().*info.Value;
+			if (row(info.Name, value >= info.Least, std::to_string(value) + " (needed: " + std::to_string(info.Least) + ")"))
+			{
+				ImGui::SetTooltip("Used for: %s", info.Use);
+			}
+		}
+		ImGui::EndTable();
+	}
+	ImGui::TreePop();
+}
+
 void OnImGuiRenderRendererStats()
 {
 	if (!s_ShowRendererStats)
@@ -849,8 +898,7 @@ void OnImGuiRenderRendererStats()
 		ImGui::SameLine();
 		ImGui::Text(", driver %s", gpu.Driver.c_str());
 	}
-	ImGui::TextDisabled("Timestamps: %s, pipeline statistics: %s", Profiler::IsSupported() ? "yes" : "no",
-		Profiler::AreStatisticsSupported() ? "yes" : "no");
+	FeatureTable();
 
 	ImGui::End();
 }

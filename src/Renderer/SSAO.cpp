@@ -30,7 +30,7 @@ void SSAO::Create()
 	// Every pass reads single texels and weighs them itself; GTAO picks a level of the depth too (the nearest sampler)
 	m_DepthPass.Create("SSAODepth", 1);
 	m_DepthMipPass.Create("SSAODepthMip", 1);
-	m_GTAOPass.Create("SSAOGTAO", 2, { SharedSampler::NearestClamp });
+	m_GTAOPass.Create("SSAOGTAO", 2);
 	m_DenoisePass.Create("SSAODenoise", 3);
 	m_UpsamplePass.Create("SSAOUpsample", 3);
 	m_TemporalFilter.Create("TemporalFilter_R8", AOFormat);

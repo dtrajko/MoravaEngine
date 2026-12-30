@@ -9,7 +9,7 @@ const float PI = 3.141592;
 layout(binding = 0, rgba16f) restrict writeonly uniform STORAGE_CUBE o_CubeMap;
 layout(binding = 1) uniform sampler2D u_EquirectangularTex;
 
-layout(local_size_x = 32, local_size_y = 32, local_size_z = 1) in;
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in; // (64 threads: phones and WebGPU don't allow the 1024 of 32 x 32)
 
 vec3 GetCubeMapTexCoord()
 {

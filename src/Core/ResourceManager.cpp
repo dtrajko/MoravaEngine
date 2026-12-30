@@ -413,7 +413,7 @@ Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, Tex
     const bool isImage = TextureCook::IsCookable(filePath);
 
     // Not on a GPU without these formats (they are optional in Vulkan and WebGPU): such a machine goes on with the source images
-    if (isImage && RendererAPI::Current() == RendererAPIType::Vulkan && !Application::Get()->GetCommandLine().NoTextureCompression &&
+    if (isImage && RendererAPI::Current() == RendererAPIType::Vulkan &&
         RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::TextureCompressionBC))
     {
         const TextureCacheKey key = { NormalizeTexturePath(filePath), sRGB, (int)kind };

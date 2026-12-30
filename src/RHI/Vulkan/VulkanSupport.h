@@ -3,6 +3,7 @@
 #include <vulkan/vulkan.h>
 
 #include "RHI/GpuChoice.h"
+#include "RHI/RHIDevice.h"
 
 #include <string>
 #include <vector>
@@ -22,6 +23,11 @@ namespace VulkanSupport
 
 	// The same. When none of them has what the renderer requires, reason says what each lacks, in words for a player
 	std::vector<RHI::GpuDescription> FindGpus(std::string& reason);
+
+	// What a GPU can do, asked before there is a device (RHI::GpuAbilities) and by the RHI's Vulkan device
+	RHI::Limits GetLimits(VkPhysicalDevice device);
+	RHI::FormatSupport GetFormatSupport(VkPhysicalDevice device, RHI::Format format);
+	bool HasFloat32Filter(VkPhysicalDevice device); // RHI::Feature::Float32Filter
 
 	// As on a computer without Vulkan (--no-vulkan), to test what happens then
 	void PretendMissing();

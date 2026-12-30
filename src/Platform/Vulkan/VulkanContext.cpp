@@ -6,6 +6,7 @@
 
 #include "VulkanContext.h"
 #include "RHI/RHIDevice.h"
+#include "RHI/GpuFeatures.h"
 #include "Core/Application.h"
 #include "Project/Project.h"
 #include "RHI/Vulkan/VulkanRHI.h"
@@ -190,25 +191,20 @@ void VulkanContext::Init()
 
 	m_PhysicalDevice = VulkanPhysicalDevice::Select();
 
-	// Device creation fails on a feature the device doesn't have, so the optional ones are enabled only where supported:
-	// MoltenVK (macOS) has no wideLines (line widths are clamped to lineWidthRange, 1..1 then) and no
-	// pipelineStatisticsQuery (the profiler and the command buffers skip those queries)
+	// Device creation fails on a feature the device doesn't have, so the optional ones are enabled only where supported, and
+	// not when they are switched off (--without): the validation layer then finds what uses them all the same. What each is
+	// for, and what replaces it: RHI/GpuFeatures.cpp
 	const VkPhysicalDeviceFeatures& supportedFeatures = m_PhysicalDevice->GetFeatures();
-	VkPhysicalDeviceFeatures enabledFeatures;
-	memset(&enabledFeatures, 0, sizeof(VkPhysicalDeviceFeatures));
-	enabledFeatures.samplerAnisotropy = true;
-	enabledFeatures.wideLines = supportedFeatures.wideLines;
-	enabledFeatures.fillModeNonSolid = true;
-	enabledFeatures.pipelineStatisticsQuery = supportedFeatures.pipelineStatisticsQuery;
-	// Cube map arrays (samplerCubeArrayShadow): the point light shadow maps of EditorAppScene, when the GPU has them
-	enabledFeatures.imageCubeArray = supportedFeatures.imageCubeArray;
-	// Cooked textures (Assets/TextureCook); without it material maps load from their source files
-	enabledFeatures.textureCompressionBC = supportedFeatures.textureCompressionBC;
-	// The terrain whole under a map camera's cut (CameraComponent::CutTerrain); without it the terrain is cut as the rest
-	enabledFeatures.depthClamp = supportedFeatures.depthClamp;
-	MORAVA_CORE_INFO("Vulkan device features: wideLines {0}, pipelineStatisticsQuery {1}, imageCubeArray {2}",
-		enabledFeatures.wideLines ? "enabled" : "not supported", enabledFeatures.pipelineStatisticsQuery ? "enabled" : "not supported",
-		enabledFeatures.imageCubeArray ? "enabled" : "not supported");
+	const auto enable = [](VkBool32 isSupported, RHI::Feature feature) { return isSupported && !RHI::IsSwitchedOff(feature) ? VK_TRUE : VK_FALSE; };
+	VkPhysicalDeviceFeatures enabledFeatures = {};
+	enabledFeatures.imageCubeArray = VK_TRUE;                    // (required: VulkanSupport has looked for these two)
+	enabledFeatures.shaderStorageImageExtendedFormats = VK_TRUE; // images of one and two channels written by shaders
+	enabledFeatures.samplerAnisotropy = supportedFeatures.samplerAnisotropy; // (no pass uses it so far)
+	enabledFeatures.wideLines = enable(supportedFeatures.wideLines, RHI::Feature::WideLines);
+	enabledFeatures.fillModeNonSolid = enable(supportedFeatures.fillModeNonSolid, RHI::Feature::WireframeFill);
+	enabledFeatures.pipelineStatisticsQuery = enable(supportedFeatures.pipelineStatisticsQuery, RHI::Feature::PipelineStatistics);
+	enabledFeatures.textureCompressionBC = enable(supportedFeatures.textureCompressionBC, RHI::Feature::TextureCompressionBC);
+	enabledFeatures.depthClamp = enable(supportedFeatures.depthClamp, RHI::Feature::DepthClamp);
 	m_Device = Ref<VulkanDevice>::Create(m_PhysicalDevice, enabledFeatures);
 
 	// Why is this here?
