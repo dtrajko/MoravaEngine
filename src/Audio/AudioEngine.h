@@ -33,6 +33,8 @@ namespace AudioEngine
 
 	// Every sound stops where it is (the editor's Pause) and goes on from there
 	void SetPaused(bool paused);
+	// The same while the application isn't in use (Application::IsPaused), whatever the game's own pause says
+	void SetSuspended(bool suspended);
 	bool IsPaused();
 
 	// The editor's preview of a sound file, not spatial, on its bus: one at a time (a new one replaces it)

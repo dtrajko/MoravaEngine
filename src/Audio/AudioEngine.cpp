@@ -138,7 +138,8 @@ namespace AudioEngine
 		ma_sound Preview;
 		bool HasPreview = false;
 		bool Silent = false;
-		bool Paused = false;
+		bool Paused = false;    // SetPaused
+		bool Suspended = false; // SetSuspended
 		AudioVolumes Volumes;
 		std::string Description;
 	};
@@ -353,20 +354,40 @@ namespace AudioEngine
 		return s_State ? s_State->Volumes : none;
 	}
 
-	void SetPaused(bool paused)
+	static void UpdateRunning(bool ran)
 	{
-		if (!s_State || s_State->Paused == paused)
+		const bool runs = !s_State->Paused && !s_State->Suspended;
+		if (runs == ran)
 		{
 			return;
 		}
-		s_State->Paused = paused;
-		if (paused)
+		if (runs)
 		{
-			ma_engine_stop(&s_State->Engine);
+			ma_engine_start(&s_State->Engine);
 		}
 		else
 		{
-			ma_engine_start(&s_State->Engine);
+			ma_engine_stop(&s_State->Engine);
+		}
+	}
+
+	void SetPaused(bool paused)
+	{
+		if (s_State && s_State->Paused != paused)
+		{
+			const bool ran = !s_State->Paused && !s_State->Suspended;
+			s_State->Paused = paused;
+			UpdateRunning(ran);
+		}
+	}
+
+	void SetSuspended(bool suspended)
+	{
+		if (s_State && s_State->Suspended != suspended)
+		{
+			const bool ran = !s_State->Paused && !s_State->Suspended;
+			s_State->Suspended = suspended;
+			UpdateRunning(ran);
 		}
 	}
 

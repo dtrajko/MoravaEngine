@@ -172,7 +172,7 @@ character starts slowly instead of with a jerk. A push of 0.575 gives (0.575 - 0
 <p>The same function serves the triggers, after they are converted from the range -1 to 1 into 0 to 1. A trigger bound to a <code>Button</code> action counts as
 pressed from 0.5.</p>
 <p>And which button is "A"? Every controller numbers its buttons differently. GLFW, the library that gives us windows and devices, contains a copy of a public
-database that translates the numbers of known controllers into one common layout, that of the Xbox. On a PlayStation controller our <code>A</code> is
+database that translates the numbers of known controllers into one common layout, that of the Xbox. The rest of the engine doesn't know GLFW: it asks an <code>InputBackend</code>, and each platform can have its own (<a href="47-platforms.html#input">chapter 47</a>). On a PlayStation controller our <code>A</code> is
 the cross. A controller that isn't in the database is listed in the log as "no layout known" and not read.</p>
 
 <h3 id="look">One unit for the mouse and the stick</h3>
@@ -197,10 +197,10 @@ wants the mouse, and the user hasn't taken the mouse back:</p>
 <p><b>The editor or the game?</b> While a game runs in the editor, it has the input as long as the panel with the game's view has the focus. If the view loses
 it, <code>Update</code> is called with <code>enabled</code> set to false. Then every action reads as released. This is better than not calling <code>Update</code>:
 a key held at that moment would otherwise stay down for the game, and the character would run on alone. In the
-finished game the same question is only whether the window has the focus.</p>
+finished game the same question is only whether the window has the focus. Without it the whole game stands still, not only its input: nobody should lose a life while writing an e-mail.</p>
 <p><b>The menu or the game?</b> Before the actions are read, the game's UI is told where the cursor is and which buttons are down. It answers with a set of mouse
 buttons it keeps for itself:</p>
-<pre data-source="src/Player/PlayerLayer.cpp">pointer.Buttons = InputSystem::ReadMouseButtons(window);
+<pre data-source="src/Player/PlayerLayer.cpp">pointer.Buttons = InputBackend::Get().ReadMouseButtons(window);
 m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, viewSize));
 m_Input.Update(window, focused, ts.GetSeconds());</pre>
 <p>The rule is that a press belongs to whoever was under the cursor when it <b>began</b>. Press on a button in the menu, slide off it and let go: the UI keeps the mouse
@@ -265,7 +265,7 @@ throws the old position away at each change and starts measuring from the next o
 state of the keys once per frame. A key that went down <i>and</i> up between two of these questions was not seen, not by the second set of flags either. At 144 frames per second that takes a tap
 shorter than 7 ms, which a finger hardly manages; at 20 frames per second, 50 ms are enough. On a slow laptop, clicks in the menu were lost.</p>
 <p>Now the window's events leave the note: each press is written down, and a key counts as down if it is held <i>or</i> was pressed since the last frame.</p>
-<pre data-source="src/Input/InputSystem.cpp">return window &amp;&amp; key &gt;= 0 &amp;&amp; (glfwGetKey(window, key) == GLFW_PRESS || WasPressedNow(window, key, false));</pre>
+<pre data-source="src/Input/InputBackend.cpp">return window &amp;&amp; key &gt;= 0 &amp;&amp; (IsKeyHeld(window, key) || WasPressed(window, key, false));</pre>
 <p>The notes are thrown away before the next events are taken, so a tap lasts one frame. A test pressed a key ten times at 5 frames per second, each time for less than a frame: before, the game
 saw none of the ten, now all. GLFW has <i>sticky keys</i> for this, which keep a press until it has been read. But here several places read the same key, and the first one would take it away from the others.</p></div>
 <div class="box warn"><b>The key isn't called that here</b>

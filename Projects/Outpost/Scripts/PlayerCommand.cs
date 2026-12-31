@@ -26,7 +26,7 @@ namespace Outpost
         /// <summary>Walking quietly: slower, and steps the guards hear less (Alt; a gamepad: a light push of the stick).</summary>
         public bool Walk;
 
-        /// <summary>Sprinting: faster forward, louder steps (Shift). Walking quietly or crouching takes over from it.</summary>
+        /// <summary>Sprinting: faster forward, louder steps (Shift held; on a gamepad the left stick pressed in switches it on and off). Walking quietly or crouching takes over from it.</summary>
         public bool Sprint;
 
         /// <summary>Fire is held (the automatic rifle fires on), and was pressed since the last step (a semi-automatic shot).</summary>
@@ -111,6 +111,7 @@ namespace Outpost
 
         float yaw, pitch;
         bool crouchToggled;
+        bool sprintToggled; // a gamepad's: running until the button is pressed again
         float kickUp;      // degrees the shots' kicks raised the look, not yet taken back
         float sinceKick;   // seconds since the last kick
         float wheel;       // the wheel's notches since the last step (read each frame: a step may come after several)
@@ -160,6 +161,18 @@ namespace Outpost
             bool crouchHeld = Input.IsHeld("Crouch");
             if (crouchHeld)
                 crouchToggled = false; // holding Crouch takes over from the toggle
+            // Running: a key is held. A gamepad's button (the left stick pressed in, hard to hold while steering with it) switches
+            // between walking and running. Scoped it is held as a key is: it holds the breath there
+            InputAction sprintAction = Input.GetAction("Sprint");
+            bool sprint = sprintAction.IsHeld;
+            if (!WheelZooms)
+            {
+                if (sprintAction.FromGamepad)
+                    sprintToggled ^= sprintAction.WasPressed;
+                else if (sprint)
+                    sprintToggled = false; // holding the key takes over from the switch
+                sprint = sprintToggled || sprint && !sprintAction.FromGamepad;
+            }
             InputAction moveAction = Input.GetAction("Move");
             Vector2 move = moveAction.Value;
             if (move.LengthSquared() > 1.0f)
@@ -201,7 +214,7 @@ namespace Outpost
                 Jump = Input.WasPressed("Jump"),
                 Crouch = crouchHeld || crouchToggled,
                 Walk = Input.IsHeld("Walk") || lightPush,
-                Sprint = Input.IsHeld("Sprint"),
+                Sprint = sprint,
                 Fire = Input.IsHeld("Fire"),
                 FirePressed = Input.WasPressed("Fire"),
                 Reload = Input.WasPressed("Reload"),

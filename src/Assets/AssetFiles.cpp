@@ -2,14 +2,12 @@
 
 #include "CookFiles.h"
 
+#include "Core/AppFiles.h"
 #include "Core/Log.h"
 #include "Project/Project.h"
 
 #include <filesystem>
-#include <fstream>
 #include <memory>
-
-
 #include <mutex>
 #include <set>
 
@@ -43,8 +41,8 @@ namespace AssetFiles
 
 	bool MountPack(const std::string& file, std::string& error)
 	{
-		auto in = std::make_unique<std::ifstream>(fs::u8path(file), std::ios::binary);
-		if (!*in)
+		auto in = AppFiles::OpenPack(file);
+		if (!in)
 		{
 			error = "the file can't be opened";
 			return false;

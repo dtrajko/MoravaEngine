@@ -3,73 +3,12 @@
 #include "Core/Application.h"
 #include "Core/Log.h"
 
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
-
 #include <algorithm>
 #include <set>
 #include <vector>
 
 
-static float s_MouseWheel = 0.0f; // notches since the last Update
-// The keys and buttons pressed among the last events: released again before the frame looked, glfwGetKey knows nothing of them
-namespace
-{
-	struct Press
-	{
-		GLFWwindow* Window;
-		int Code;
-		bool Mouse;
-	};
-}
-static std::vector<Press> s_PressedNow;
-static GLFWwindow* s_MouseCapturedWindow = nullptr; // the window the game's mouse is captured in
-
-void InputSystem::AddMouseWheel(float notches)
-{
-	s_MouseWheel += notches;
-}
-
-void InputSystem::BeginEvents()
-{
-	s_PressedNow.clear();
-}
-
-void InputSystem::NotePress(GLFWwindow* window, int code, bool mouse)
-{
-	s_PressedNow.push_back({ window, code, mouse });
-}
-
-static bool WasPressedNow(GLFWwindow* window, int code, bool mouse)
-{
-	return std::any_of(s_PressedNow.begin(), s_PressedNow.end(), [&](const Press& press)
-	{
-		return press.Window == window && press.Code == code && press.Mouse == mouse;
-	});
-}
-
-bool InputSystem::IsKeyDown(GLFWwindow* window, int key)
-{
-	return window && key >= 0 && (glfwGetKey(window, key) == GLFW_PRESS || WasPressedNow(window, key, false));
-}
-
-bool InputSystem::IsMouseButtonDown(GLFWwindow* window, int button)
-{
-	return window && button >= 0 && (glfwGetMouseButton(window, button) == GLFW_PRESS || WasPressedNow(window, button, true));
-}
-
-uint32_t InputSystem::ReadMouseButtons(GLFWwindow* window)
-{
-	uint32_t buttons = 0;
-	for (int button = 0; window && button <= GLFW_MOUSE_BUTTON_LAST && button < 32; button++)
-	{
-		if (InputSystem::IsMouseButtonDown(window, button))
-		{
-			buttons |= 1u << button;
-		}
-	}
-	return buttons;
-}
+static void* s_MouseCapturedWindow = nullptr; // the window the game's mouse is captured in
 
 void InputSystem::SetMap(const InputMap& map)
 {
@@ -97,17 +36,19 @@ static float ApplyDeadZone(float value, float deadZone)
 	return ApplyDeadZone(glm::vec2(value, 0.0f), deadZone).x;
 }
 
-glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& binding, InputActionType type) const
+glm::vec2 InputSystem::ReadBinding(void* window, const InputBinding& binding, InputActionType type) const
 {
+	const InputBackend& backend = InputBackend::Get();
+	const auto down = [&](int key) { return backend.IsKeyDown(window, key) ? 1.0f : 0.0f; };
 	glm::vec2 value(0.0f);
 	switch (binding.Source)
 	{
 		case InputBindingSource::Key:
-			value.x = IsKeyDown(window, binding.Code) ? 1.0f : 0.0f;
+			value.x = down(binding.Code);
 			break;
 		case InputBindingSource::Composite:
-			value.x = (IsKeyDown(window, binding.Right) ? 1.0f : 0.0f) - (IsKeyDown(window, binding.Left) ? 1.0f : 0.0f);
-			value.y = (IsKeyDown(window, binding.Up) ? 1.0f : 0.0f) - (IsKeyDown(window, binding.Down) ? 1.0f : 0.0f);
+			value.x = down(binding.Right) - down(binding.Left);
+			value.y = down(binding.Up) - down(binding.Down);
 			if (glm::length(value) > 1.0f)
 			{
 				value = glm::normalize(value); // diagonally no faster than straight
@@ -115,7 +56,7 @@ glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& bindi
 			break;
 		case InputBindingSource::MouseButton:
 			// A press that began over the game's UI is the UI's (a click on a button doesn't also fire the gun)
-			value.x = InputSystem::IsMouseButtonDown(window, binding.Code) && !IsMouseButtonBlocked(binding.Code) ? 1.0f : 0.0f;
+			value.x = backend.IsMouseButtonDown(window, binding.Code) && !IsMouseButtonBlocked(binding.Code) ? 1.0f : 0.0f;
 			break;
 		case InputBindingSource::MouseDelta:
 			value = m_MouseRate;
@@ -128,31 +69,27 @@ glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& bindi
 		case InputBindingSource::GamepadStick:
 		case InputBindingSource::GamepadDPad:
 			// Every gamepad: the one moved most
-			for (int joystick = GLFW_JOYSTICK_1; joystick <= GLFW_JOYSTICK_LAST; joystick++)
+			for (const InputGamepad& gamepad : m_Gamepads)
 			{
-				GLFWgamepadstate state;
-				if (!glfwJoystickIsGamepad(joystick) || !glfwGetGamepadState(joystick, &state))
-				{
-					continue;
-				}
 				glm::vec2 pad(0.0f);
 				if (binding.Source == InputBindingSource::GamepadButton)
 				{
-					pad.x = state.buttons[binding.Code] == GLFW_PRESS ? 1.0f : 0.0f;
+					pad.x = gamepad.Buttons[binding.Code] ? 1.0f : 0.0f;
 				}
 				else if (binding.Source == InputBindingSource::GamepadAxis)
 				{
-					const bool trigger = binding.Code == GLFW_GAMEPAD_AXIS_LEFT_TRIGGER || binding.Code == GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER;
-					const bool vertical = binding.Code == GLFW_GAMEPAD_AXIS_LEFT_Y || binding.Code == GLFW_GAMEPAD_AXIS_RIGHT_Y;
-					const float axis = state.axes[binding.Code];
-					// Triggers: -1 released to 1 pulled, as 0 to 1; stick axes: GLFW's y is down, ours up
+					const GamepadAxis code = (GamepadAxis)binding.Code;
+					const bool trigger = code == GamepadAxis::LeftTrigger || code == GamepadAxis::RightTrigger;
+					const bool vertical = code == GamepadAxis::LeftY || code == GamepadAxis::RightY;
+					const float axis = gamepad.Get(code);
+					// Triggers: -1 released to 1 pulled, as 0 to 1; stick axes: the backend's y is down, ours up
 					pad.x = ApplyDeadZone(trigger ? (axis + 1.0f) * 0.5f : vertical ? -axis : axis, binding.DeadZone);
 				}
 				else if (binding.Source == InputBindingSource::GamepadDPad)
 				{
-					auto down = [&](int button) { return state.buttons[button] == GLFW_PRESS ? 1.0f : 0.0f; };
-					pad = glm::vec2(down(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT) - down(GLFW_GAMEPAD_BUTTON_DPAD_LEFT),
-						down(GLFW_GAMEPAD_BUTTON_DPAD_UP) - down(GLFW_GAMEPAD_BUTTON_DPAD_DOWN));
+					const auto pushed = [&](GamepadButton button) { return gamepad.IsDown(button) ? 1.0f : 0.0f; };
+					pad = glm::vec2(pushed(GamepadButton::DPadRight) - pushed(GamepadButton::DPadLeft),
+						pushed(GamepadButton::DPadUp) - pushed(GamepadButton::DPadDown));
 					if (glm::length(pad) > 1.0f)
 					{
 						pad = glm::normalize(pad);
@@ -160,9 +97,9 @@ glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& bindi
 				}
 				else
 				{
-					const int x = binding.Code == 0 ? GLFW_GAMEPAD_AXIS_LEFT_X : GLFW_GAMEPAD_AXIS_RIGHT_X;
-					const int y = binding.Code == 0 ? GLFW_GAMEPAD_AXIS_LEFT_Y : GLFW_GAMEPAD_AXIS_RIGHT_Y;
-					pad = ApplyDeadZone(glm::vec2(state.axes[x], -state.axes[y]), binding.DeadZone);
+					const bool left = binding.Code == 0;
+					pad = ApplyDeadZone(glm::vec2(gamepad.Get(left ? GamepadAxis::LeftX : GamepadAxis::RightX),
+						-gamepad.Get(left ? GamepadAxis::LeftY : GamepadAxis::RightY)), binding.DeadZone);
 				}
 				if (glm::length(pad) > glm::length(value))
 				{
@@ -182,18 +119,19 @@ glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& bindi
 	return value;
 }
 
-void InputSystem::Update(GLFWwindow* window, bool enabled, float frameTime)
+void InputSystem::Update(void* window, bool enabled, float frameTime)
 {
 	// In a background test run (--background) the mouse and the keys are the user's, who works in another window
 	m_Enabled = enabled && window && !Application::Get()->GetCommandLine().Background;
+	InputBackend& backend = InputBackend::Get();
 
 	// The mouse: captured while the game wants it and has input (and the user didn't take it back: until a click); its
 	// motion, as a rate, and the wheel's notches
 	auto clicked = [&](int button)
 	{
-		return InputSystem::IsMouseButtonDown(window, button) && !IsMouseButtonBlocked(button); // a click on the UI is the UI's
+		return backend.IsMouseButtonDown(window, button) && !IsMouseButtonBlocked(button); // a click on the UI is the UI's
 	};
-	if (m_MouseHeldBack && (!m_MouseCaptureWanted || (m_Enabled && (clicked(GLFW_MOUSE_BUTTON_LEFT) || clicked(GLFW_MOUSE_BUTTON_RIGHT)))))
+	if (m_MouseHeldBack && (!m_MouseCaptureWanted || (m_Enabled && (clicked((int)MouseCode::ButtonLeft) || clicked((int)MouseCode::ButtonRight)))))
 	{
 		m_MouseHeldBack = false;
 	}
@@ -202,12 +140,11 @@ void InputSystem::Update(GLFWwindow* window, bool enabled, float frameTime)
 		SetMouseCaptured(window, m_Enabled && m_MouseCaptureWanted && !m_MouseHeldBack);
 	}
 	m_MouseRate = glm::vec2(0.0f);
-	m_MouseWheel = m_Enabled ? s_MouseWheel : 0.0f;
-	s_MouseWheel = 0.0f;
+	const float wheel = backend.TakeMouseWheel();
+	m_MouseWheel = m_Enabled ? wheel : 0.0f;
 	if (m_Enabled)
 	{
-		glm::dvec2 position;
-		glfwGetCursorPos(window, &position.x, &position.y);
+		const glm::dvec2 position = backend.GetMousePosition(window);
 		if (m_HasMousePosition && frameTime > 0.0f)
 		{
 			// Pixels per second, y up (the window's y is down)
@@ -220,6 +157,18 @@ void InputSystem::Update(GLFWwindow* window, bool enabled, float frameTime)
 	{
 		m_HasMousePosition = false; // the first frame with input again starts from where the mouse is then: no jump
 	}
+
+	// The gamepads, once for all bindings, and the fingers
+	m_Gamepads.clear();
+	InputGamepad gamepad;
+	for (int slot = 0; m_Enabled && slot < InputBackend::MaxGamepads; slot++)
+	{
+		if (backend.ReadGamepad(slot, gamepad))
+		{
+			m_Gamepads.push_back(gamepad);
+		}
+	}
+	m_Touches = m_Enabled ? backend.GetTouches() : std::vector<InputTouch>();
 
 	// A rebind listening, or its press still held: the actions read released
 	UpdateRebind(window);
@@ -273,7 +222,7 @@ void InputSystem::EndFixedStep()
 	}
 }
 
-void InputSystem::Reset(GLFWwindow* window)
+void InputSystem::Reset(void* window)
 {
 	if (window)
 	{
@@ -288,6 +237,8 @@ void InputSystem::Reset(GLFWwindow* window)
 	m_HasMousePosition = false;
 	m_MouseRate = glm::vec2(0.0f);
 	m_MouseWheel = 0.0f;
+	m_Gamepads.clear();
+	m_Touches.clear();
 }
 
 const InputActionState& InputSystem::Get(const std::string& action) const
@@ -308,24 +259,20 @@ const InputActionState& InputSystem::Get(const std::string& action) const
 	return none;
 }
 
-bool InputSystem::IsMouseCapturedIn(GLFWwindow* window)
+bool InputSystem::IsMouseCapturedIn(void* window)
 {
 	return window && window == s_MouseCapturedWindow;
 }
 
-void InputSystem::SetMouseCaptured(GLFWwindow* window, bool captured)
+void InputSystem::SetMouseCaptured(void* window, bool captured)
 {
 	// Again if something else gave the cursor back meanwhile (the editor camera's drag ending)
-	if (captured == m_MouseCaptured && (!captured || glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED))
+	if (captured == m_MouseCaptured && (!captured || InputBackend::Get().IsMouseCaptured(window)))
 	{
 		return;
 	}
 	s_MouseCapturedWindow = captured ? window : (s_MouseCapturedWindow == window ? nullptr : s_MouseCapturedWindow);
-	glfwSetInputMode(window, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
-	if (glfwRawMouseMotionSupported())
-	{
-		glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, captured ? GLFW_TRUE : GLFW_FALSE); // no pointer acceleration
-	}
+	InputBackend::Get().SetMouseCaptured(window, captured);
 	m_MouseCaptured = captured;
 	m_HasMousePosition = false; // the cursor's coordinates change with the mode
 	Log::GetLogger()->info(captured ? "Input: the mouse is the game's (the cursor hidden)" : "Input: the mouse given back (the cursor shown)");
@@ -337,22 +284,22 @@ void InputSystem::SetMouseCaptured(GLFWwindow* window, bool captured)
 // for itself (F3: the debug overlay, F11: fullscreen)
 static bool IsRebindableKey(int key)
 {
-	return key != GLFW_KEY_ESCAPE && key != GLFW_KEY_F3 && key != GLFW_KEY_F11 && std::string(InputMap::GetKeyName(key)) != "?";
+	return key != (int)KeyCode::Escape && key != (int)KeyCode::F3 && key != (int)KeyCode::F11 && std::string(InputMap::GetKeyName(key)) != "?";
 }
 
 // The first gamepad button down on any gamepad (-1: none)
 static int FindGamepadButtonDown()
 {
-	for (int joystick = GLFW_JOYSTICK_1; joystick <= GLFW_JOYSTICK_LAST; joystick++)
+	InputGamepad gamepad;
+	for (int slot = 0; slot < InputBackend::MaxGamepads; slot++)
 	{
-		GLFWgamepadstate state;
-		if (!glfwJoystickIsGamepad(joystick) || !glfwGetGamepadState(joystick, &state))
+		if (!InputBackend::Get().ReadGamepad(slot, gamepad))
 		{
 			continue;
 		}
-		for (int button = 0; button <= GLFW_GAMEPAD_BUTTON_LAST; button++)
+		for (int button = 0; button < (int)GamepadButton::Count; button++)
 		{
-			if (state.buttons[button] == GLFW_PRESS)
+			if (gamepad.Buttons[button])
 			{
 				return button;
 			}
@@ -362,16 +309,16 @@ static int FindGamepadButtonDown()
 }
 
 // Anything a rebind could take, or give up with, is held
-static bool IsAnythingHeld(GLFWwindow* window)
+static bool IsAnythingHeld(void* window)
 {
-	for (int key = GLFW_KEY_SPACE; key <= GLFW_KEY_LAST; key++)
+	for (int key = (int)KeyCode::Space; key <= (int)KeyCode::Menu; key++)
 	{
-		if ((key == GLFW_KEY_ESCAPE || IsRebindableKey(key)) && InputSystem::IsKeyDown(window, key))
+		if ((key == (int)KeyCode::Escape || IsRebindableKey(key)) && InputBackend::Get().IsKeyDown(window, key))
 		{
 			return true;
 		}
 	}
-	return InputSystem::ReadMouseButtons(window) != 0 || FindGamepadButtonDown() >= 0;
+	return InputBackend::Get().ReadMouseButtons(window) != 0 || FindGamepadButtonDown() >= 0;
 }
 
 bool InputSystem::StartRebind(const std::string& actionName, int bindingIndex, InputBindingPart part)
@@ -434,7 +381,7 @@ bool InputSystem::TakeRebound(std::string& action)
 	return true;
 }
 
-void InputSystem::UpdateRebind(GLFWwindow* window)
+void InputSystem::UpdateRebind(void* window)
 {
 	if (!window)
 	{
@@ -457,7 +404,7 @@ void InputSystem::UpdateRebind(GLFWwindow* window)
 
 	InputBinding& binding = m_Map.Actions[m_Rebind.Action].Bindings[m_Rebind.Binding];
 	const int gamepadButton = FindGamepadButtonDown();
-	if (InputSystem::IsKeyDown(window, GLFW_KEY_ESCAPE) || gamepadButton == GLFW_GAMEPAD_BUTTON_BACK)
+	if (InputBackend::Get().IsKeyDown(window, KeyCode::Escape) || gamepadButton == (int)GamepadButton::Back)
 	{
 		CancelRebind();
 		return;
@@ -477,9 +424,9 @@ void InputSystem::UpdateRebind(GLFWwindow* window)
 	}
 	else
 	{
-		for (int key = GLFW_KEY_SPACE; key <= GLFW_KEY_LAST && !found; key++)
+		for (int key = (int)KeyCode::Space; key <= (int)KeyCode::Menu && !found; key++)
 		{
-			if (IsRebindableKey(key) && InputSystem::IsKeyDown(window, key))
+			if (IsRebindableKey(key) && InputBackend::Get().IsKeyDown(window, key))
 			{
 				if (int* part = InputMap::GetCompositeKey(pressed, m_Rebind.Part))
 				{
@@ -493,9 +440,9 @@ void InputSystem::UpdateRebind(GLFWwindow* window)
 				found = true;
 			}
 		}
-		for (int button = GLFW_MOUSE_BUTTON_LEFT; button <= GLFW_MOUSE_BUTTON_MIDDLE && !found && m_Rebind.Part == InputBindingPart::Whole; button++)
+		for (int button = (int)MouseCode::ButtonLeft; button <= (int)MouseCode::ButtonMiddle && !found && m_Rebind.Part == InputBindingPart::Whole; button++)
 		{
-			if (InputSystem::IsMouseButtonDown(window, button))
+			if (InputBackend::Get().IsMouseButtonDown(window, button))
 			{
 				pressed.Source = InputBindingSource::MouseButton;
 				pressed.Code = button;
@@ -523,23 +470,4 @@ void InputSystem::UpdateRebind(GLFWwindow* window)
 	m_Rebind.State = InputRebindState::Done;
 	m_Rebind.Holding = true;
 	m_Rebind.Rebound = true;
-}
-
-std::vector<InputGamepadInfo> InputSystem::GetGamepads()
-{
-	std::vector<InputGamepadInfo> gamepads;
-	for (int joystick = GLFW_JOYSTICK_1; joystick <= GLFW_JOYSTICK_LAST; joystick++)
-	{
-		if (!glfwJoystickPresent(joystick))
-		{
-			continue;
-		}
-		InputGamepadInfo info;
-		info.Index = joystick;
-		info.Mapped = glfwJoystickIsGamepad(joystick);
-		const char* name = info.Mapped ? glfwGetGamepadName(joystick) : glfwGetJoystickName(joystick);
-		info.Name = name ? name : "?";
-		gamepads.push_back(info);
-	}
-	return gamepads;
 }

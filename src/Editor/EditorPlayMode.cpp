@@ -647,7 +647,7 @@ void UpdatePlayMode(Camera* camera, float frameTime)
 		// The game UI gets the mouse first: the buttons it holds are released for the game's actions
 		UIPointer pointer = s_GamePointer;
 		pointer.Inside = pointer.Inside && gameInput && !s_GameInput.IsMouseCaptured();
-		pointer.Buttons = gameInput ? InputSystem::ReadMouseButtons(window) : 0u;
+		pointer.Buttons = gameInput ? InputBackend::Get().ReadMouseButtons(window) : 0u;
 		s_GameInput.SetBlockedMouseButtons(s_GameSystems.UpdateUIPointer(pointer, s_GameViewSize));
 		s_GameInput.Update(window, gameInput, frameTime);
 		UpdatePlayDisplayState();
@@ -743,7 +743,7 @@ void SetGamePointer(bool inside, const glm::vec2& position, const glm::vec2& vie
 // The game binds Escape: with the cursor free (its menus), Escape is the game's and Shift+F1 gives the mouse back
 static bool GameBindsEscape()
 {
-	return s_GameInput.GetMap().BindsKey(GLFW_KEY_ESCAPE);
+	return s_GameInput.GetMap().BindsKey(KeyCode::Escape);
 }
 
 static const char* GetReleaseKeyName()

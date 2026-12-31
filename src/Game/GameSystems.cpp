@@ -43,6 +43,12 @@ GameSystems::~GameSystems()
 	m_SaveData.Close();
 }
 
+void GameSystems::SaveFiles()
+{
+	m_Settings.Save();
+	m_SaveData.Save();
+}
+
 void GameSystems::OpenSettings(const std::string& settingsFile, const std::string& saveDataFile)
 {
 	m_Settings.Open(settingsFile);
@@ -238,7 +244,7 @@ void GameSystems::Start(bool keepClock)
 		// The controllers the game can read (in the log: "why doesn't my gamepad work?"), once per game
 		if (m_Input && !keepClock)
 		{
-			for (const InputGamepadInfo& gamepad : InputSystem::GetGamepads())
+			for (const InputGamepadInfo& gamepad : InputBackend::Get().GetGamepads())
 			{
 				Log::GetLogger()->info("Input: gamepad {0}: {1}{2}", gamepad.Index + 1, gamepad.Name,
 					gamepad.Mapped ? "" : " (no layout known: not read)");

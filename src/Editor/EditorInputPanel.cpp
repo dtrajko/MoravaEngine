@@ -124,7 +124,7 @@ static void ActionsTable(const InputMap& map, const InputSystem* input)
 static void GamepadsList()
 {
 	ImGui::SeparatorText("Gamepads");
-	const std::vector<InputGamepadInfo> gamepads = InputSystem::GetGamepads();
+	const std::vector<InputGamepadInfo> gamepads = InputBackend::Get().GetGamepads();
 	if (gamepads.empty())
 	{
 		ImGui::TextDisabled("None connected (plugging one in works at any time)");

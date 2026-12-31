@@ -13,6 +13,7 @@ public:
 	virtual RendererAPI* CreateRendererAPI() override;
 	virtual void PushLayers(Application& application) override;
 	virtual void Draw() override;
+	virtual bool PausesWithoutFocus() override;
 
 private:
 	PlayerLayer* m_PlayerLayer = nullptr; // the application's layer stack owns it

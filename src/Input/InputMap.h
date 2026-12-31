@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/KeyCodes.h"
+
 #include <string>
 #include <vector>
 
@@ -18,14 +20,14 @@ enum class InputActionType
 // What a binding reads
 enum class InputBindingSource
 {
-	Key,           // a keyboard key (Code: GLFW_KEY_*)
+	Key,           // a keyboard key (Code: a KeyCode)
 	Composite,     // keys that make an axis: Up, Down, Left, Right (Axis2D), or Negative and Positive (Axis1D: Left, Right)
-	MouseButton,   // Code: GLFW_MOUSE_BUTTON_*
+	MouseButton,   // Code: a MouseCode
 	MouseDelta,    // the mouse's motion, in pixels per second: x right, y up (a rate, as a stick's: times the frame time, it
 	               // is the motion this frame, so mouse and stick turn a camera alike: Look * Speed * frameTime)
 	MouseWheel,    // the wheel's notches turned this frame (not a rate): x, positive away from the user (a camera's zoom in)
-	GamepadButton, // Code: GLFW_GAMEPAD_BUTTON_*
-	GamepadAxis,   // one axis of a stick, or a trigger (Code: GLFW_GAMEPAD_AXIS_*; triggers 0 to 1, stick axes up = positive)
+	GamepadButton, // Code: a GamepadButton (InputBackend.h)
+	GamepadAxis,   // one axis of a stick, or a trigger (Code: a GamepadAxis; triggers 0 to 1, stick axes up = positive)
 	GamepadStick,  // a whole stick (Code: 0 left, 1 right): x right, y up
 	GamepadDPad,   // the D-pad's four buttons as a stick: x right, y up (menus: UI_Navigate)
 };
@@ -98,9 +100,9 @@ struct InputMap
 	std::vector<InputAction> Actions;
 
 	const InputAction* Find(const std::string& name) const;
-	// An action is bound to this key (a GLFW_KEY_*), alone or in a composite: the engine then leaves the key to the game
+	// An action is bound to this key (a KeyCode), alone or in a composite: the engine then leaves the key to the game
 	// (the editor's Escape, the player's Escape out of fullscreen)
-	bool BindsKey(int key) const;
+	bool BindsKey(KeyCode key) const;
 
 	// Move (WASD, the arrow keys, the left stick), Look (the mouse, 0.1 degrees per pixel; the right stick, 180 degrees per
 	// second), Jump (Space, A), UI_Navigate (the arrow keys, the D-pad, the left stick) and UI_Submit (Enter, A): what a new
