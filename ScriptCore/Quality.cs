@@ -30,7 +30,8 @@ namespace Morava
         /// The render scale: the share of the view's width and height the scene is drawn at, 0.5 to 1. The picture is then
         /// scaled up to the view; the UI is always drawn at the view's own size, so text stays sharp. At 0.67 the GPU draws less than half
         /// of the pixels. Set: from the next frame on, and the player's choice is kept for the next runs too. Until the player
-        /// chooses, the quality tier's (0.75 for Low, 1 for the others).
+        /// chooses it is automatic: the quality tier's (0.75 for Low, 1 for the others), and less, down to 0.5, while the GPU
+        /// can't draw 60 frames a second (or the frame rate limit, when that is lower), as a laptop's or a phone's that got hot.
         /// </summary>
         public static float RenderScale
         {
@@ -38,10 +39,10 @@ namespace Morava
             set => Interop.Game->Quality_SetRenderScale(System.Math.Clamp(value, 0.5f, 1.0f));
         }
 
-        /// <summary>The player chose no render scale: the quality tier's draws.</summary>
+        /// <summary>The player chose no render scale: the quality tier's draws, or a lower one when the GPU is too slow for it.</summary>
         public static bool IsRenderScaleAutomatic => Interop.Game->Quality_IsRenderScaleAutomatic() != 0;
 
-        /// <summary>Forgets the player's render scale: the quality tier's again (from the next frame on).</summary>
+        /// <summary>Forgets the player's render scale: automatic again (from the next frame on).</summary>
         public static void SetRenderScaleAutomatic() => Interop.Game->Quality_SetRenderScale(0.0f);
 
         /// <summary>The GPU traces rays: High and Ultra use it for reflections and ambient occlusion.</summary>

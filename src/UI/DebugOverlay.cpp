@@ -139,6 +139,17 @@ namespace
 		rows.push_back(row);
 	}
 
+	// The end of a list of times: what the rows above it leave out, and the whole
+	void AddTotal(std::vector<Row>& rows, const std::string& other, const std::string& total, double shownMs, double totalMs)
+	{
+		if (totalMs - shownMs >= 0.01)
+		{
+			AddRow(rows, other, Share(totalMs - shownMs, totalMs));
+		}
+		AddRow(rows, total, Share(totalMs, totalMs));
+		rows.back().NameColor = TextColor;
+	}
+
 	// Green for 60 frames per second or more, yellow down to 30, red below
 	glm::vec4 FrameTimeColor(float ms)
 	{
@@ -295,16 +306,20 @@ namespace
 			std::vector<DebugOverlayFrame::Pass> passes = frame.Passes;
 			std::stable_sort(passes.begin(), passes.end(), [](const auto& a, const auto& b) { return a.GpuMs > b.GpuMs; });
 			AddHeader(rows, "GPU passes");
+			double shown = 0.0;
 			for (size_t i = 0; i < passes.size() && i < 5; i++)
 			{
 				AddRow(rows, passes[i].Name, Share(passes[i].GpuMs, frame.GpuMs));
+				shown += passes[i].GpuMs;
 			}
+			AddTotal(rows, "Other passes", "Total GPU time", shown, frame.GpuMs);
 		}
 
 		// The CPU's stages: the main loop's, and of the stages inside them those that take a tenth of the frame or more
 		if (!frame.CpuStages.empty() && frame.CpuMs > 0.0)
 		{
 			AddHeader(rows, "CPU stages");
+			double shown = 0.0;
 			for (const DebugOverlayFrame::CpuStage& stage : frame.CpuStages)
 			{
 				if (stage.Ms < 0.01 || (stage.Inner && stage.Ms < 0.1 * frame.CpuMs))
@@ -312,7 +327,9 @@ namespace
 					continue;
 				}
 				AddRow(rows, stage.Inner ? "  " + stage.Name : stage.Name, Share(stage.Ms, frame.CpuMs));
+				shown += stage.Inner ? 0.0 : stage.Ms; // (an inner one is in its stage's time)
 			}
+			AddTotal(rows, "Other", "Total CPU time", shown, frame.CpuMs); // the whole frame, with the waits
 		}
 
 		// What each camera costs, with render texture cameras (7.5): in ms and in percent of the GPU frame
@@ -421,6 +438,19 @@ static void DrawColumn(UIDrawList& list, const glm::vec2& origin, float width, f
 	}
 }
 
+// How much of the view it covers, from the right (0: hidden)
+static float s_CoveredWidth = 0.0f;
+
+float DebugOverlay::GetWidth()
+{
+	return s_CoveredWidth;
+}
+
+void DebugOverlay::SetHidden()
+{
+	s_CoveredWidth = 0.0f;
+}
+
 void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
 	const std::string& sceneName, const std::string& projectName)
 {
@@ -511,6 +541,7 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 		first = end;
 	}
 
+	s_CoveredWidth = std::min((margin + panelWidth) * (float)columns.size(), viewSize.x);
 	for (size_t column = 0; column < columns.size(); column++)
 	{
 		// Top-right, the next ones to the left of it: a HUD's score or health is usually top-left

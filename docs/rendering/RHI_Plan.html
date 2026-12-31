@@ -186,7 +186,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
   (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
   D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, merged
-  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, merged (<a href="#g22-built">as built</a>); G2.3, smaller textures and the speed test, merged (<a href="#g23-built">as built</a>); G2.4, the Basic level, merged (<a href="#g24-built">as built</a>): G2 is complete. A lost GPU and a slow one, merged (<a href="#lost-gpu">as built</a>); its cause, one GPU job that was too long, fixed 2026-12-31 on branch <code>short-gpu-jobs</code> (<a href="#short-gpu-jobs">as built</a>).
+  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, merged (<a href="#g22-built">as built</a>); G2.3, smaller textures and the speed test, merged (<a href="#g23-built">as built</a>); G2.4, the Basic level, merged (<a href="#g24-built">as built</a>): G2 is complete. A lost GPU and a slow one, merged (<a href="#lost-gpu">as built</a>); its cause, one GPU job that was too long, fixed, merged and tested on the laptop (<a href="#short-gpu-jobs">as built</a>). The automatic render scale, for GPUs that slow down, built 2026-12-31 on branch <code>auto-render-scale</code> (<a href="#auto-render-scale">as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -250,6 +250,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#g24-built">G2.4 the Basic level, as built</a></li>
     <li class="sub2"><a href="#lost-gpu">A lost GPU and a slow one, as built</a></li>
     <li class="sub2"><a href="#short-gpu-jobs">Short GPU jobs, as built</a></li>
+    <li class="sub2"><a href="#auto-render-scale">The automatic render scale, as built</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (in work)</a></li>
     <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
@@ -1860,8 +1861,26 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         most four times over the one before, and another shader starts small again. So a GPU that suddenly becomes ten times slower stays far below the limit.</li>
       <li><b>Less work</b>: the ambient light takes 4,096 samples of the sky's 32 &times; 32 level instead of 65,536 of the largest, and the two sharpest levels of the reflections 256 samples instead of 1,024. The pictures of three scenes differ as little as two runs of the same version do.</li>
       <li><b>Measured</b> (RTX 3070 Ti, reflections of 1024 &times; 1024): 26 to 50 ms in all instead of 160 to 250 on DirectX 12, in 12 or 13 parts, the longest 10 to 18 ms; Vulkan the same; WebGPU 81 to 110 ms, the longest 28. The log has a line for each sky.</li>
-      <li><b>Why the laptop slows down</b> is the open question. The log's line for each minute now has the GPU's clock, its temperature, and what slowed it (heat, the power supply, its power limit); so have the debug overlay (<i>GPU clock</i>) and the line about a lost device.
+      <li><b>Tested on the laptop</b> (2026-12-31, 19 minutes): both missions finished, and the main menu after BaseNight loaded without a lost device. Its sky took 239 ms in 21 parts, the longest 21 ms.</li>
+      <li><b>Why the laptop slows down: heat.</b> It was at 91 &deg;C within the first minute and then ran at 139 of its 1,911 MHz for most of the time, at 91 &deg;C even with 25 W: its cooling fails. What told us: the log's line for each minute now has the GPU's clock, its temperature, and what slowed it (heat, the power supply, its power limit); so have the debug overlay (<i>GPU clock</i>) and the line about a lost device.
         NVIDIA cards only, through the library their driver brings (<code>src/RHI/GpuHealth.h</code>), read once a second on a thread of its own.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="auto-render-scale"><b>As built: the automatic render scale (branch auto-render-scale, 2026-12-31) <a class="permalink" href="#auto-render-scale" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Why</b>: a GPU's speed isn't constant. A laptop's or a phone's slows down when it gets hot, and a fight costs more than an empty road. The quality level is chosen once, for the GPU's full speed.</li>
+      <li><b>What it does</b>: while nobody chose a <a href="#g21-built">render scale</a> (the Settings menus' <i>Automatic</i>), it goes down from the quality level's as long as the GPU can't draw 60 frames a second, or the frame rate limit when that is
+        lower, and back up when it can. The steps are those of the menus: 100, 85, 75, 67, 59 and 50 %. A chosen percentage stays as it is.</li>
+      <li><b>By the GPU's own time</b> (<code>src/Renderer/AutoRenderScale.h</code>), not by the frame rate: when the processor is the slow one, fewer pixels wouldn't help. Without the GPU's timestamps nothing changes.</li>
+      <li><b>Down fast, up slowly</b>: half a second over the time there is, and it goes down by as many steps as the measured time asks for. Up it goes one step at a time, after 3 seconds with room for it. When the GPU can't hold that step, the next try waits
+        twice as long, up to a minute. So a GPU that is hot and cool in turn doesn't make the picture change all the time. A self-test at the start plays such GPUs.</li>
+      <li><b>In steps, not freely</b>: another size makes the scene's images again, and ambient occlusion and reflections gather anew. TAA's picture has the view's size and goes on.</li>
+      <li><b>Where it runs</b>: in the player and in the editor's Play. Not in Edit, and not with <code>--frame-stats</code>, which measures. The debug overlay says <i>auto 67 %</i>, the log has a line for each change and the range in its line for each minute.</li>
+      <li><b>To see it on a fast GPU</b>: <code>--slow-gpu 6:15</code> makes it take the GPU for six times slower than it is, 15 seconds in turn with its real speed (editor and player). The game itself doesn't get slower.</li>
+      <li><b>Small things with it</b>: Outpost's list of objectives moves aside for the debug overlay (C#: <code>Screen.DebugOverlayWidth</code>), and the minute's longest frame leaves out the scene's loading. The overlay's GPU passes and CPU stages end with their totals (the user's wish).</li>
+      <li><b>What a change costs</b> (RTX 3070 Ti, Outpost's Base at High, about 3.8 ms a frame otherwise): one frame of at most 9 ms on Vulkan, and one of 17 to 20 ms on DirectX 12, where the driver takes about 12 ms for the memory of the new images.</li>
+      <li><b>Limits</b>: it can't save the laptop above. At a fourteenth of the clock even 50 % isn't enough.</li>
     </ul>
   </div>
 

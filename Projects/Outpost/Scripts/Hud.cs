@@ -147,6 +147,7 @@ namespace Outpost
         readonly List<(UIRect? Rect, UIImage? Image)> arcs = new();
         readonly List<(UIImage? Frame, UIImage? Icon, UIText? Number, Entity? IconEntity)> slots = new();
         readonly List<UIText?> objectiveLines = new();
+        Vector2? objectiveListPlace; // the list's place in the scene
         readonly List<(UIText? Line, UIText? Status)> panelLines = new();
         UIText? bannerTitle, bannerText;
         Entity? alarmText;
@@ -596,8 +597,25 @@ namespace Outpost
                             line.Color = color;
                     }
             Show(ObjectiveList, list && shownLines > 0);
+            KeepListOffDebugOverlay();
             for (int i = shownLines; i < objectiveLines.Count; i++)
                 SetText(objectiveLines[i], "");
+        }
+
+        /// <summary>The objectives' list left of the debug overlay (F3) while it is shown: both are at the top right.</summary>
+        void KeepListOffDebugOverlay()
+        {
+            UIRect? rect = ObjectiveList?.GetComponent<UIRect>();
+            if (rect == null)
+                return;
+            objectiveListPlace ??= rect.Position;
+            // The canvas's scale: it is made for 1920 x 1080 and follows the width and the height alike
+            Vector2 size = Screen.Size;
+            float scale = MathF.Sqrt(size.X / 1920.0f * (size.Y / 1080.0f));
+            float aside = scale > 0.0f ? MathF.Round(Screen.DebugOverlayWidth / scale) : 0.0f;
+            Vector2 place = objectiveListPlace.Value - new Vector2(aside, 0.0f);
+            if (rect.Position != place)
+                rect.Position = place;
         }
 
         /// <summary>

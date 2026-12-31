@@ -622,6 +622,8 @@ struct ScriptNativeApi
 	// The game's view (Shooter Phase 7.2.1: a HUD mark over a place in the world): its size in pixels (out: width, height),
 	// the player's window or the editor's Viewport panel
 	void (*Screen_GetSize)(uint32_t* out);
+	// How much of it the debug overlay (F3) covers from the right edge, in pixels (0: hidden)
+	float (*Screen_GetDebugOverlayWidth)();
 	// Ragdolls (Shooter Phase 12: SceneRagdolls, of a skinned model's entity): 0 when it can't (no game, no animated model,
 	// fewer than two hitboxes on its bones; Stop, IsResting, Pull: no ragdoll; Pull: no such bone). Start: impulse in N s
 	// at point in the world. IsActive: 1 it has one

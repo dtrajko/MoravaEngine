@@ -27,6 +27,7 @@
 #include "Probes.h"
 #include "RayTracing.h"
 #include "LightGrid.h"
+#include "AutoRenderScale.h"
 #include "LongCompute.h"
 #include "PathTracer.h"
 #include "Reflections.h"
@@ -145,6 +146,9 @@ static Antialiasing::TemporalFrame s_TemporalFrame; // TAA, this frame's (Update
 // and the UI have the view's size
 static Upscaler s_Upscaler;
 static float s_RenderScale = 0.0f; // the player's (SetRenderScale); 0: the quality tier's
+// Automatic: the quality tier's, and less while the GPU can't keep up with this frame rate (SetAutoRenderScale; 0: not lowered)
+static AutoRenderScale s_AutoRenderScale;
+static int s_AutoRenderScaleFps = 0;
 
 // How the scene is drawn: shadows, ray tracing, reflections, ambient occlusion, bloom (see RenderSettings).
 // This frame's copy of the scene owner's settings, as the quality tier draws them (Quality).
@@ -1851,6 +1855,7 @@ void Renderer::Init()
 	EyeAdaptation::SelfTest();
 	OcclusionCulling::SelfTest();
 	LongCompute::SelfTest();
+	AutoRenderScale::SelfTest();
 	RHI::SelfTestGpuChoice();
 	Quality::SelfTest();
 	RHI::SelfTestFeatures();
@@ -4292,11 +4297,14 @@ static std::string DescribeAntialiasing(const Profiler::FrameResults& results)
 	return text;
 }
 
-// The render scale in words: "100 %", "75 %, 1920 x 1080 scaled up by TAA", with the Upscaler's cost when it does it
+static bool IsRenderScaleAutomatic();
+
+// The render scale in words: "100 %", "75 %, 1920 x 1080 scaled up by TAA" ("auto 75 %": lowered for the GPU's speed), with the Upscaler's cost when it does it
 static std::string DescribeRenderScale(const Profiler::FrameResults& results)
 {
 	char text[96];
-	int length = snprintf(text, sizeof(text), "%.0f %%", s_RenderSettings.RenderScale * 100.0f);
+	const bool lowered = IsRenderScaleAutomatic() && s_RenderSettings.RenderScale < Quality::Apply(s_QualityTier, RenderSettings()).RenderScale;
+	int length = snprintf(text, sizeof(text), "%s%.0f %%", lowered ? "auto " : "", s_RenderSettings.RenderScale * 100.0f);
 	if (s_RenderSize != glm::uvec2(s_ViewportWidth, s_ViewportHeight))
 	{
 		length += snprintf(text + length, sizeof(text) - length, ", %u x %u scaled up", s_RenderSize.x, s_RenderSize.y);
@@ -4488,16 +4496,64 @@ static bool IsUpscaling()
 		(s_ViewOptions.DebugView == DebugViewOff || GetViewAntialiasing() != AntialiasingMode::Off);
 }
 
-// The render scale to draw with: the view's (to compare), else the player's, else the quality tier's
+// Nobody chose a render scale, and a game runs: the GPU's speed decides
+static bool IsRenderScaleAutomatic()
+{
+	return s_AutoRenderScaleFps > 0 && s_ViewOptions.RenderScale <= 0.0f && s_RenderScale <= 0.0f;
+}
+
+// The render scale to draw with: the view's (to compare), else the player's, else the quality tier's or, automatic, a lower one
 static float ChooseRenderScale(float tierScale)
 {
-	const float scale = s_ViewOptions.RenderScale > 0.0f ? s_ViewOptions.RenderScale : s_RenderScale > 0.0f ? s_RenderScale : tierScale;
+	const float automatic = IsRenderScaleAutomatic() ? std::min(tierScale, s_AutoRenderScale.Get()) : tierScale;
+	const float scale = s_ViewOptions.RenderScale > 0.0f ? s_ViewOptions.RenderScale : s_RenderScale > 0.0f ? s_RenderScale : automatic;
 	return std::clamp(scale, Upscaler::MinScale, 1.0f);
+}
+
+// How much slower than it is the automatic render scale takes the GPU for: 1, or a test's (--slow-gpu <factor>[:<seconds>]: slow and
+// fast in turn, that long each)
+static float GetPretendedSlowness()
+{
+	const ApplicationCommandLine& options = Application::Get()->GetCommandLine();
+	if (options.SlowGpu <= 1.0f)
+	{
+		return 1.0f;
+	}
+	static const auto start = std::chrono::steady_clock::now();
+	const float time = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
+	return options.SlowGpuSeconds > 0.0f && std::fmod(time, 2.0f * options.SlowGpuSeconds) < options.SlowGpuSeconds ? 1.0f : options.SlowGpu;
+}
+
+// The automatic render scale, from the last measured frame (none without the GPU's timestamps: it stays the quality tier's)
+static void UpdateAutoRenderScale(float tierScale)
+{
+	static auto last = std::chrono::steady_clock::now();
+	static uint64_t lastFrame = 0;
+	const auto now = std::chrono::steady_clock::now();
+	const float seconds = std::chrono::duration<float>(now - last).count();
+	last = now;
+	if (!IsRenderScaleAutomatic())
+	{
+		s_AutoRenderScale.Reset(tierScale);
+		return;
+	}
+	const Profiler::FrameResults& results = Profiler::GetResults();
+	const bool isNew = results.Valid && results.FrameNumber != lastFrame;
+	lastFrame = results.FrameNumber;
+	const float budgetMs = 1000.0f / (float)s_AutoRenderScaleFps;
+	const float before = s_AutoRenderScale.Get();
+	if (s_AutoRenderScale.Update(isNew ? (float)results.GpuMs * GetPretendedSlowness() : 0.0f, seconds, budgetMs, tierScale))
+	{
+		const float scale = s_AutoRenderScale.Get();
+		Log::GetLogger()->info("Render scale: {0:.0f} % to {1:.0f} %, automatic: {2}", before * 100.0f, scale * 100.0f, before != tierScale && scale == tierScale ?
+			"the GPU has room again" : fmt::format("the GPU's frame took {0:.1f} ms, {1:.1f} are there for {2} fps", s_AutoRenderScale.GetMeasuredMs(), budgetMs, s_AutoRenderScaleFps));
+	}
 }
 
 // The scene's size this frame, before anything of the frame uses it; another one: its images are made again (as for a resize)
 static void UpdateRenderSize()
 {
+	UpdateAutoRenderScale(s_RenderSettings.RenderScale);
 	const float scale = s_RenderSettings.RenderScale = ChooseRenderScale(s_RenderSettings.RenderScale);
 	const glm::uvec2 size = glm::max(glm::uvec2(glm::round(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight) * scale)), glm::uvec2(1));
 	if (size != s_RenderSize)
@@ -5635,6 +5691,10 @@ void Renderer::SetDebugOverlay(bool shown, const DebugOverlayGame* game, float s
 	s_DebugOverlaySceneName = sceneName;
 	s_DebugOverlayProjectName = projectName;
 	s_DebugOverlayShown = shown;
+	if (!shown)
+	{
+		DebugOverlay::SetHidden();
+	}
 	s_DebugOverlayHasGame = shown && game;
 	if (s_DebugOverlayHasGame)
 	{
@@ -5776,6 +5836,11 @@ void Renderer::SetReducedTextures(bool reduced)
 void Renderer::SetRenderScale(float scale)
 {
 	s_RenderScale = scale > 0.0f ? std::clamp(scale, Upscaler::MinScale, 1.0f) : 0.0f;
+}
+
+void Renderer::SetAutoRenderScale(int framesPerSecond)
+{
+	s_AutoRenderScaleFps = std::max(framesPerSecond, 0);
 }
 
 float Renderer::GetRenderScale()

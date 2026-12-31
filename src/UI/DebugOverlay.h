@@ -130,4 +130,9 @@ namespace DebugOverlay
 	// panel never gets narrower while shown, so they can be read
 	void Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
 		const std::string& sceneName = "", const std::string& projectName = "");
+
+	// How much of the view it covers from the right edge, in pixels (0: hidden), as of the last Build: a HUD can move aside
+	// (C#: Screen.DebugOverlayWidth)
+	float GetWidth();
+	void SetHidden();
 }

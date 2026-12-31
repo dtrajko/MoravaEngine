@@ -107,6 +107,8 @@ Application* Application::Get()
 //   --gpu-memory            what is in the GPU's memory when the program ends, the largest first, in the log (RHI/GpuMemory.h)
 //   --texture-detail full|reduced|swap   material maps whole, or without their largest levels as at Low, whatever the quality
 //                           level; swap: the editor changes between the two every two seconds, to test reading them again
+//   --slow-gpu <factor>[:<seconds>]   the automatic render scale takes the GPU for this many times slower than it is, to see it work
+//                           on a fast one; with seconds: slow and as it is in turn, that long each (Renderer/AutoRenderScale.h)
 //   --no-vulkan             as on a computer without Vulkan: the engine goes on with WebGPU where it can (to test that)
 //   --no-d3d12              as on a computer without a GPU for DirectX 12: a game built for it goes on with Vulkan
 //   --rhi vulkan|webgpu|d3d12   the graphics API of the editor or the player: Vulkan (default), DirectX 12 (a build with
@@ -401,6 +403,22 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				Log::GetLogger()->warn("Command line: --render-scale takes a percentage from 50 to 100, got '{0}' (ignored)", value);
 			}
 		}
+		else if (option == "--slow-gpu" && hasValue)
+		{
+			const std::string value = argv[++i];
+			char* end = nullptr;
+			const float factor = std::strtof(value.c_str(), &end);
+			const float seconds = *end == ':' ? std::strtof(end + 1, &end) : 0.0f;
+			if (end != value.c_str() && *end == '\0' && factor > 1.0f && factor <= 100.0f && seconds >= 0.0f)
+			{
+				commandLine.SlowGpu = factor;
+				commandLine.SlowGpuSeconds = seconds;
+			}
+			else
+			{
+				Log::GetLogger()->warn("Command line: --slow-gpu takes a factor over 1, and seconds after a colon (9 or 9:15), got '{0}' (ignored)", value);
+			}
+		}
 		else if (option == "--after-lost-gpu" && hasValue)
 		{
 			commandLine.AfterLostGpu = argv[++i];
@@ -614,7 +632,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" || option == "--preview-animation" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
 			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api" ||
-			option == "--gpu" || option == "--texture-detail" || option == "--after-lost-gpu")
+			option == "--gpu" || option == "--texture-detail" || option == "--after-lost-gpu" || option == "--slow-gpu")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}

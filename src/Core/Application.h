@@ -64,6 +64,8 @@ struct ApplicationCommandLine
 	std::string TextureDetail;     // --texture-detail full|reduced|swap: material maps whole, or as the Low quality level has them, whatever the level (empty: the level's; the editor: full). swap: the editor changes between the two every two seconds, a test
 	bool GpuMemory = false;        // --gpu-memory: at the end, what is in the GPU's memory, the largest first, in the log
 	float RenderScale = 0.0f;      // --render-scale <percent>: the scene drawn at this share of the view's width and height (0.5 to 1; 0: not given, the quality tier's or the player's)
+	float SlowGpu = 0.0f;          // --slow-gpu <factor>[:<seconds>]: the automatic render scale takes the GPU for this many times slower than it is, a test; with
+	float SlowGpuSeconds = 0.0f;   // seconds, slow and as it is in turn, that long each (0: always slow)
 	std::string BuildGameProject;  // --build-game <file>: the editor builds this project's game and exits, without a window
 	std::string BuildGameOutput;   // --build-output <folder>: where --build-game writes (default: <Project>/Build/<platform>)
 	std::string BuildGamePlatform; // --build-platform <name>: win-x64, linux-x64, osx-arm64 (default: the editor's own)

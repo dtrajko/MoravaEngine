@@ -99,8 +99,10 @@ private:
 		float Seconds = 0.0f, Longest = 0.0f; // real time
 		uint32_t Frames = 0, GpuFrames = 0;
 		double GpuMs = 0.0; // their sum
+		float LowestScale = 1.0f, HighestScale = 0.0f; // the render scale's
 	};
 	MinuteStats m_Minute;
+	int m_FramesAfterLoad = 0; // of the scene: the first ones have its loading in them, the minute leaves them out
 	void LogEachMinute(float frameTime);
 	void LogMinute(); // what there is of it, and a new one begins
 	bool m_DebugOverlay = false;

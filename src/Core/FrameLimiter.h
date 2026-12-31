@@ -32,6 +32,8 @@ namespace FrameLimiter
 	// The limit in force now (0: none), and why ("on battery", "a menu", "VSync holds it"): the debug overlay's row
 	int GetActiveLimit();
 	const char* GetActiveReason();
+	// The frame rate a game should reach (the automatic render scale's goal): 60, or the limit when that is lower
+	int GetWantedFrameRate();
 
 	// At the end of a frame, after it was presented: waits until the next frame is due
 	void Wait();
