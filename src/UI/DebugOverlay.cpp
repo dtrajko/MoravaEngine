@@ -224,6 +224,10 @@ namespace
 			AddRow(rows, "Antialiasing", frame.Antialiasing);
 		}
 		AddRow(rows, "GPU", frame.GpuValid ? Milliseconds(frame.GpuMs) : "not measured");
+		if (!frame.GpuHealth.empty())
+		{
+			AddRow(rows, "GPU clock", frame.GpuHealth, frame.GpuIsSlowed ? WarningColor : TextColor);
+		}
 		rows.push_back({ Row::Kind::Graph });
 		AddRow(rows, "Draw calls", FormatCount(frame.Draws) + ", " + FormatCount(frame.Triangles) + " triangles");
 		AddRow(rows, "Meshes", Format("%u, %u outside, %u hidden", frame.Meshes, frame.Culled, frame.Hidden));

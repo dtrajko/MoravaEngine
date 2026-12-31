@@ -186,7 +186,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). <a href="#phase-d">D</a>, DirectX 12, in work: D1 (the backend and its window) merged
   (<a href="#d13-built">as built</a>); D2.1, every scene compared with Vulkan, merged (<a href="#d21-built">as built</a>); D2.2, ray tracing, merged (<a href="#d22-built">as built</a>);
   D3.1, speed, merged (<a href="#d31-built">as built</a>); D3.2, games for DirectX 12 and the book's chapter, merged
-  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, merged (<a href="#g22-built">as built</a>); G2.3, smaller textures and the speed test, merged (<a href="#g23-built">as built</a>); G2.4, the Basic level, merged (<a href="#g24-built">as built</a>): G2 is complete. A lost GPU and a slow one, built 2026-12-31 on branch <code>lost-gpu-and-slow-gpu</code> (<a href="#lost-gpu">as built</a>).
+  (<a href="#d32-built">as built</a>): D is complete. <a href="#phase-g2">G2</a>, living with less: G2.1, the render scale, merged (<a href="#g21-built">as built</a>); G2.2, the table of what the renderer needs and the switches, merged (<a href="#g22-built">as built</a>); G2.3, smaller textures and the speed test, merged (<a href="#g23-built">as built</a>); G2.4, the Basic level, merged (<a href="#g24-built">as built</a>): G2 is complete. A lost GPU and a slow one, merged (<a href="#lost-gpu">as built</a>); its cause, one GPU job that was too long, fixed 2026-12-31 on branch <code>short-gpu-jobs</code> (<a href="#short-gpu-jobs">as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -249,6 +249,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#g23-built">G2.3 less memory, and the speed test, as built</a></li>
     <li class="sub2"><a href="#g24-built">G2.4 the Basic level, as built</a></li>
     <li class="sub2"><a href="#lost-gpu">A lost GPU and a slow one, as built</a></li>
+    <li class="sub2"><a href="#short-gpu-jobs">Short GPU jobs, as built</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (in work)</a></li>
     <li class="sub2"><a href="#d-differences">DirectX 12 and Vulkan: the differences</a></li>
     <li class="sub2"><a href="#phase-d1">D1 the backend</a></li>
@@ -1832,7 +1833,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Why</b>: Outpost on the user's laptop (GTX 1060, DirectX 12, 2026-12-30). The whole mission could be played. Then the main menu loaded, and the picture stood still with the mission's end screen on it. The log had the reason: the device was lost
         (<code>0x887a0006</code>, "hung"). The game went on for two minutes without a picture, until Alt+F4. Before that, the GPU had become about four times slower within 8 minutes: the same menu took 4.2 ms a frame, then 17.5 ms.</li>
       <li><b>What a lost device is</b>: the driver stopped the GPU and started it again. Windows does that when one piece of work takes longer than 2 seconds. Everything the game had on the GPU is gone, and every later call fails without an effect.</li>
-      <li><b>The cause is not known.</b> The same steps here (Medium, Low, main menu) ran without a fault on an RTX 3070 Ti, also with DirectX 12's checks on the GPU (3,114 frames, no message). A GPU too hot or with too little power fits the slowdown, but nothing proves it.</li>
+      <li><b>The cause was not known then</b> (found the next day: <a href="#short-gpu-jobs">short GPU jobs</a>). The same steps here (Medium, Low, main menu) ran without a fault on an RTX 3070 Ti, also with DirectX 12's checks on the GPU (3,114 frames, no message). A GPU too hot or with too little power fits the slowdown, but nothing proves it.</li>
       <li><b>Now</b> (<code>src/RHI/DeviceLost.h</code>): all three backends report the loss, and the main loop ends in the same frame.
         <ul>
           <li>A game saves as at every exit and says in a window of the system what happened. If the player wants, it starts again in the scene it was in (<code>PlayerProduct::RestartAfterLostGpu</code>).</li>
@@ -1845,6 +1846,22 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Quick clicks</b>: a key or button pressed and released between two frames was lost, which happens at low frame rates. It now counts as held for one frame. Ten quick presses at 5 fps: 0 seen before, 10 now.</li>
       <li><b>The log</b> has a line for each minute of play (frame rate, longest frame, the GPU's time, quality, limit), so a GPU that slows down shows.</li>
       <li><b>Not done</b>: adapting the render scale while the game runs, a progress display for the first start (22 s on the laptop, 4 s the second time), and a test on the laptop itself.</li>
+    </ul>
+  </div>
+
+  <div class="box" id="short-gpu-jobs"><b>As built: short GPU jobs (branch short-gpu-jobs, 2026-12-31) <a class="permalink" href="#short-gpu-jobs" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Why</b>: the laptop lost its GPU again, with the code above. The message and the restart worked, but for the player it is a crash.</li>
+      <li><b>What the two logs have in common</b>: both times the mission BaseNight had ended and the main menu was loaded, and the device was lost 2.4 s after the line about the menu's sky. No textures were loaded again the second time, which rules out
+        the first suspicion. Base by day never crashed: it has the menu's sky, so nothing is computed there.</li>
+      <li><b>The cause</b>: a new sky needs its cube maps (the sky, the reflections for each roughness, the ambient light). All of it was one submission. On the RTX 3070 Ti it took 160 to 250 ms, 85 of them for the ambient light. The GTX 1060 has about a quarter of
+        that speed, and it had slowed to a ninth of its own (4.5 ms a frame, then 39). The ambient light alone then takes about 2.7 s, and Windows allows 2. This is worked out from measurements, not seen: a GPU can't be slowed like that here.</li>
+      <li><b>In parts</b> (<code>src/Renderer/LongCompute.h</code>): the work is cut into rectangles of thread groups, each part a submission of its own that is waited for and measured. The next part gets as much as fits 20 ms. The first is small on any GPU, a part grows at
+        most four times over the one before, and another shader starts small again. So a GPU that suddenly becomes ten times slower stays far below the limit.</li>
+      <li><b>Less work</b>: the ambient light takes 4,096 samples of the sky's 32 &times; 32 level instead of 65,536 of the largest, and the two sharpest levels of the reflections 256 samples instead of 1,024. The pictures of three scenes differ as little as two runs of the same version do.</li>
+      <li><b>Measured</b> (RTX 3070 Ti, reflections of 1024 &times; 1024): 26 to 50 ms in all instead of 160 to 250 on DirectX 12, in 12 or 13 parts, the longest 10 to 18 ms; Vulkan the same; WebGPU 81 to 110 ms, the longest 28. The log has a line for each sky.</li>
+      <li><b>Why the laptop slows down</b> is the open question. The log's line for each minute now has the GPU's clock, its temperature, and what slowed it (heat, the power supply, its power limit); so have the debug overlay (<i>GPU clock</i>) and the line about a lost device.
+        NVIDIA cards only, through the library their driver brings (<code>src/RHI/GpuHealth.h</code>), read once a second on a thread of its own.</li>
     </ul>
   </div>
 

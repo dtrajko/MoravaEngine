@@ -11,8 +11,10 @@ const float PI = 3.141592;
 const float TwoPI = 2 * PI;
 const float Epsilon = 0.00001;
 
-const uint NumSamples = 1024;
-const float InvNumSamples = 1.0 / float(NumSamples);
+// For each texel. The almost mirror-like levels, which have nearly all of the texels, look at a spot of the sky a few texels
+// wide: a quarter of the samples covers it (Renderer::CreateEnvironmentMap has the same numbers)
+uint NumSamples = 1024;
+const float FewSamplesRoughness = 0.15;
 
 #include "Include/StorageCube.glslh"
 layout(binding = 0, rgba16f) restrict writeonly uniform STORAGE_CUBE outputTexture; // the mip level written
@@ -22,7 +24,8 @@ layout(binding = 1) uniform textureCube inputTexture;
 #include "Include/DrawConstants.glslh"
 DRAW_CONSTANTS Uniforms
 {
-	float Roughness;
+	float Roughness; // (the mip filter's)
+	ivec4 First;     // xy = the part's first texel, z = its first face (src/Renderer/LongCompute.h: long work goes in parts)
 } u_Uniforms;
 
 #define PARAM_ROUGHNESS u_Uniforms.Roughness
@@ -42,7 +45,7 @@ float radicalInverse_VdC(uint bits)
 // Sample i-th point from Hammersley point set of NumSamples points total.
 vec2 sampleHammersley(uint i)
 {
-	return vec2(i * InvNumSamples, radicalInverse_VdC(i));
+	return vec2(float(i) / float(NumSamples), radicalInverse_VdC(i));
 }
 
 // Importance sample GGX normal distribution function for a fixed roughness value.
@@ -71,18 +74,24 @@ float ndfGGX(float cosLh, float roughness)
 	return alphaSq / (PI * denom * denom);
 }
 
-vec3 GetCubeMapTexCoord()
+// The texel this thread writes, its face as the third coordinate
+uvec3 GetTexel()
 {
-    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(outputTexture).xy);
+	return gl_GlobalInvocationID + uvec3(u_Uniforms.First.xyz);
+}
+
+vec3 GetCubeMapTexCoord(uvec3 texel)
+{
+    vec2 st = texel.xy / vec2(imageSize(outputTexture).xy);
     vec2 uv = 2.0 * vec2(st.x, 1.0 - st.y) - vec2(1.0);
 
     vec3 ret;
-    if (gl_GlobalInvocationID.z == 0)      ret = vec3(  1.0, uv.y, -uv.x);
-    else if (gl_GlobalInvocationID.z == 1) ret = vec3( -1.0, uv.y,  uv.x);
-    else if (gl_GlobalInvocationID.z == 2) ret = vec3( uv.x,  1.0, -uv.y);
-    else if (gl_GlobalInvocationID.z == 3) ret = vec3( uv.x, -1.0,  uv.y);
-    else if (gl_GlobalInvocationID.z == 4) ret = vec3( uv.x, uv.y,   1.0);
-    else if (gl_GlobalInvocationID.z == 5) ret = vec3(-uv.x, uv.y,  -1.0);
+    if (texel.z == 0)      ret = vec3(  1.0, uv.y, -uv.x);
+    else if (texel.z == 1) ret = vec3( -1.0, uv.y,  uv.x);
+    else if (texel.z == 2) ret = vec3( uv.x,  1.0, -uv.y);
+    else if (texel.z == 3) ret = vec3( uv.x, -1.0,  uv.y);
+    else if (texel.z == 4) ret = vec3( uv.x, uv.y,   1.0);
+    else if (texel.z == 5) ret = vec3(-uv.x, uv.y,  -1.0);
     return normalize(ret);
 }
 
@@ -106,9 +115,11 @@ vec3 tangentToWorld(const vec3 v, const vec3 N, const vec3 S, const vec3 T)
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in; // (64 threads: phones and WebGPU don't allow the 1024 of 32 x 32)
 void main(void)
 {
+	const uvec3 texel = GetTexel();
+	NumSamples = PARAM_ROUGHNESS < FewSamplesRoughness ? 256 : 1024;
 	// Make sure we won't write past output when computing higher mipmap levels.
 	ivec2 outputSize = imageSize(outputTexture).xy;
-	if(gl_GlobalInvocationID.x >= outputSize.x || gl_GlobalInvocationID.y >= outputSize.y) {
+	if(texel.x >= outputSize.x || texel.y >= outputSize.y) {
 		return;
 	}
 	
@@ -118,7 +129,7 @@ void main(void)
 	float wt = 4.0 * PI / (6 * inputSize.x * inputSize.y);
 	
 	// Approximation: Assume zero viewing angle (isotropic reflections).
-	vec3 N = GetCubeMapTexCoord();
+	vec3 N = GetCubeMapTexCoord(texel);
 	vec3 Lo = N;
 	
 	vec3 S, T;
@@ -159,5 +170,5 @@ void main(void)
 	}
 	color /= weight;
 
-	imageStore(outputTexture, ivec3(gl_GlobalInvocationID), vec4(color, 1.0));
+	imageStore(outputTexture, ivec3(texel), vec4(color, 1.0));
 }

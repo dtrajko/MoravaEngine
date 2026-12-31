@@ -293,7 +293,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> SceneRendererLegacy::CreateEnviron
 
 	Ref<TextureCube> irradianceMap = TextureCube::Create(ImageFormat::RGBA16F, irradianceMapSize, irradianceMapSize);
 	envIrradianceShader->Bind();
-	envFiltered->Bind();
+	envUnfiltered->Bind(); // (the shader reads one of its small mips)
 	RenderServices::Submit([irradianceMap]()
 	{
 		glBindImageTexture(0, irradianceMap->GetID(), 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);

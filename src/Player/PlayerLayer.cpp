@@ -12,6 +12,7 @@
 #include "Scene/SceneData.h"
 #include "Scene/SceneLoader.h"
 
+#include "RHI/GpuHealth.h"
 #include "RHI/RHIDevice.h"
 
 #include "Project/Project.h"
@@ -206,14 +207,31 @@ void PlayerLayer::LogEachMinute(float frameTime)
 	}
 	if (m_Minute.Seconds < 60.0f)
 	{
+		RHI::GetGpuHealth(); // (the first call starts its readings)
 		return;
 	}
+	LogMinute();
+}
+
+void PlayerLayer::LogMinute()
+{
+	const std::string health = RHI::TakeGpuHealthSummary();
+	if (m_Minute.Seconds < 5.0f)
+	{
+		m_Minute = MinuteStats(); // (too short to say much)
+		return;
+	}
+	const std::string time = m_Minute.Seconds < 60.0f ? std::to_string((int)m_Minute.Seconds) + " s" : "minute";
 	const int limit = FrameLimiter::GetActiveLimit();
 	const std::string reason = FrameLimiter::GetActiveReason();
-	Log::GetLogger()->info("The last minute: {0:.0f} fps, the longest frame {1:.0f} ms, GPU {2:.1f} ms a frame; {3}, render scale {4:.0f} %, frame rate limit {5}{6}{7}",
+	Log::GetLogger()->info("The last {8}: {0:.0f} fps, the longest frame {1:.0f} ms, GPU {2:.1f} ms a frame; {3}, render scale {4:.0f} %, frame rate limit {5}{6}{7}",
 		(double)m_Minute.Frames / m_Minute.Seconds, m_Minute.Longest * 1000.0f, m_Minute.GpuFrames ? m_Minute.GpuMs / m_Minute.GpuFrames : 0.0,
 		GetQualityTierName(Renderer::GetQualityTier()), Renderer::GetRenderScale() * 100.0f, limit > 0 ? std::to_string(limit) : std::string("off"),
-		reason.empty() ? "" : " (" + reason + ")", FrameLimiter::IsOnBattery() ? ", on battery" : "");
+		reason.empty() ? "" : " (" + reason + ")", FrameLimiter::IsOnBattery() ? ", on battery" : "", time);
+	if (!health.empty())
+	{
+		Log::GetLogger()->info("The last {0}: {1}", time, health);
+	}
 	m_Minute = MinuteStats();
 }
 
@@ -631,7 +649,7 @@ void PlayerLayer::LoadScene(const std::string& path)
 	m_RenderSettings = settings;
 	m_ScenePath = ProjectPaths::Normalize(path);
 	m_SceneName = name;
-	m_Minute = MinuteStats(); // (a minute of one scene)
+	LogMinute(); // (a minute of one scene)
 	Renderer::OnSceneReplaced(); // what the probes gathered belongs to the scene that went
 	m_Systems.SetSceneInfo(name, m_ScenePath);
 	m_Systems.Restart();

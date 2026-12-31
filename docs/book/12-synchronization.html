@@ -547,7 +547,10 @@ later call returns an error or does nothing. Vulkan says <code>VK_ERROR_DEVICE_L
 <p>This happened to our shooter on an old laptop. The backend noticed it, wrote one line into the log and answered every later wait with "done", so that nothing would hang. Nobody told the game. It went on for two minutes
 behind a picture that never changed.</p>
 <p>A program can create the device and everything on it again. Our engine takes the simpler way: it saves, tells the player what happened, and offers to start the game again in the same scene. Whichever way you choose, somebody
-has to look at the error. Test it too: DirectX 12 can lose a device on request (<code>RemoveDevice</code>), and our <code>--crash-test gpu</code> does it.</p></div>
+has to look at the error. Test it too: DirectX 12 can lose a device on request (<code>RemoveDevice</code>), and our <code>--crash-test gpu</code> does it.</p>
+<p>And what smoked in our kitchen? The maps that light a scene from its sky (<a href="22-ibl.html#irradiance">chapter 22</a>), all sent as one piece of work. On a fast card they took a fifth of a second, so nobody gave it a thought. The laptop's card was
+four times slower, and after ten minutes of play, hot or short of power, nine times slower than that. Now the time was over 2 seconds. The cure is that of every cook with a slow stove: small pots. The engine cuts the work into parts,
+measures each, and makes the next as large as fits 20 milliseconds (<code>src/Renderer/LongCompute.h</code>). A time limit is not a question of how much work there is, only of how much you send at once.</p></div>
 <div class="box warn"><b>Barriers everybody thought were there</b>
 <p>When the light grid and the particles moved to the RHI, the plan said: their binding sets ask for the right states, so no barrier has to be
 written by hand. That was true of the sets, but nobody had switched the automatic barriers on. The passes ran without any, and Vulkan's usual

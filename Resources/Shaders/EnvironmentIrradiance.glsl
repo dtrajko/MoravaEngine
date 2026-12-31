@@ -1,5 +1,6 @@
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // textureSize of a texture without a sampler
 // Physically Based Rendering
 // Copyright (c) 2017-2018 Michał Siejak
 
@@ -10,13 +11,24 @@ const float PI = 3.141592;
 const float TwoPI = 2 * PI;
 const float Epsilon = 0.00001;
 
-const uint NumSamples = 64 * 1024;
+// The samples read the sky's level of 32 x 32 texels a face (3 degrees a texel): the light of half the sky is so blurred that a
+// finer one gives the same, and 4096 samples pass over each texel of it. (Before: 65536 samples of the largest level, so much
+// that a slowed laptop GPU didn't finish within the driver's time limit)
+const uint NumSamples = 4096;
 const float InvNumSamples = 1.0 / float(NumSamples);
+const float SampledSize = 32.0;
 
 #include "Include/StorageCube.glslh"
 layout(binding = 0, rgba16f) restrict writeonly uniform STORAGE_CUBE o_IrradianceMap;
 #include "Include/Samplers.glslh" // the samplers its textures are read with
 layout(binding = 1) uniform textureCube u_RadianceMap;
+
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
+{
+	float Roughness; // (the mip filter's)
+	ivec4 First;     // xy = the part's first texel, z = its first face (src/Renderer/LongCompute.h: long work goes in parts)
+} u_Uniforms;
 
 // Compute Van der Corput radical inverse
 // See: http://holger.dammertz.org/stuff/notes_HammersleyOnHemisphere.html
@@ -46,18 +58,24 @@ vec3 sampleHemisphere(float u1, float u2)
 	return vec3(cos(TwoPI*u2) * u1p, sin(TwoPI*u2) * u1p, u1);
 }
 
-vec3 GetCubeMapTexCoord()
+// The texel this thread writes, its face as the third coordinate
+uvec3 GetTexel()
 {
-    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(o_IrradianceMap).xy);
+	return gl_GlobalInvocationID + uvec3(u_Uniforms.First.xyz);
+}
+
+vec3 GetCubeMapTexCoord(uvec3 texel)
+{
+    vec2 st = texel.xy / vec2(imageSize(o_IrradianceMap).xy);
     vec2 uv = 2.0 * vec2(st.x, 1.0 - st.y) - vec2(1.0);
 
     vec3 ret;
-    if (gl_GlobalInvocationID.z == 0)      ret = vec3(  1.0, uv.y, -uv.x);
-    else if (gl_GlobalInvocationID.z == 1) ret = vec3( -1.0, uv.y,  uv.x);
-    else if (gl_GlobalInvocationID.z == 2) ret = vec3( uv.x,  1.0, -uv.y);
-    else if (gl_GlobalInvocationID.z == 3) ret = vec3( uv.x, -1.0,  uv.y);
-    else if (gl_GlobalInvocationID.z == 4) ret = vec3( uv.x, uv.y,   1.0);
-    else if (gl_GlobalInvocationID.z == 5) ret = vec3(-uv.x, uv.y,  -1.0);
+    if (texel.z == 0)      ret = vec3(  1.0, uv.y, -uv.x);
+    else if (texel.z == 1) ret = vec3( -1.0, uv.y,  uv.x);
+    else if (texel.z == 2) ret = vec3( uv.x,  1.0, -uv.y);
+    else if (texel.z == 3) ret = vec3( uv.x, -1.0,  uv.y);
+    else if (texel.z == 4) ret = vec3( uv.x, uv.y,   1.0);
+    else if (texel.z == 5) ret = vec3(-uv.x, uv.y,  -1.0);
     return normalize(ret);
 }
 
@@ -81,7 +99,8 @@ vec3 tangentToWorld(const vec3 v, const vec3 N, const vec3 S, const vec3 T)
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in; // (64 threads: phones and WebGPU don't allow the 1024 of 32 x 32)
 void main(void)
 {
-	vec3 N = GetCubeMapTexCoord();
+	const uvec3 texel = GetTexel();
+	vec3 N = GetCubeMapTexCoord(texel);
 	
 	vec3 S, T;
 	computeBasisVectors(N, S, T);
@@ -89,6 +108,7 @@ void main(void)
 	// Monte Carlo integration of hemispherical irradiance.
 	// As a small optimization this also includes Lambertian BRDF assuming perfectly white surface (albedo of 1.0)
 	// so we don't need to normalize in PBR fragment shader (so technically it encodes exitant radiance rather than irradiance).
+	const float mipLevel = max(log2(float(textureSize(u_RadianceMap, 0).x) / SampledSize), 0.0);
 	vec3 irradiance = vec3(0);
 	for(uint i = 0; i < NumSamples; i++)
 	{
@@ -97,9 +117,9 @@ void main(void)
 		float cosTheta = max(0.0, dot(Li, N));
 
 		// PIs here cancel out because of division by pdf.
-		irradiance += 2.0 * textureLod(samplerCube(u_RadianceMap, s_LinearRepeat), Li, 0).rgb * cosTheta;
+		irradiance += 2.0 * textureLod(samplerCube(u_RadianceMap, s_LinearRepeat), Li, mipLevel).rgb * cosTheta;
 	}
 	irradiance /= vec3(NumSamples);
 
-	imageStore(o_IrradianceMap, ivec3(gl_GlobalInvocationID), vec4(irradiance, 1.0));
+	imageStore(o_IrradianceMap, ivec3(texel), vec4(irradiance, 1.0));
 }
