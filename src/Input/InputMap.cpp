@@ -1,11 +1,9 @@
 #include "InputMap.h"
+#include "InputBackend.h"
 #include "Assets/AssetFiles.h"
 
 #include "Core/Log.h"
 #include "Core/SafeFile.h"
-
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
 
 #include <yaml-cpp/yaml.h>
 
@@ -17,43 +15,46 @@ struct InputName
 {
 	const char* Name;
 	int Code;
+
+	template<typename T>
+	constexpr InputName(const char* name, T code) : Name(name), Code((int)code) {}
 };
 
 static const InputName s_KeyNames[] =
 {
-	{ "Space", GLFW_KEY_SPACE }, { "Enter", GLFW_KEY_ENTER }, { "Escape", GLFW_KEY_ESCAPE }, { "Tab", GLFW_KEY_TAB },
-	{ "Backspace", GLFW_KEY_BACKSPACE }, { "Up", GLFW_KEY_UP }, { "Down", GLFW_KEY_DOWN }, { "Left", GLFW_KEY_LEFT },
-	{ "Right", GLFW_KEY_RIGHT }, { "LeftShift", GLFW_KEY_LEFT_SHIFT }, { "RightShift", GLFW_KEY_RIGHT_SHIFT },
-	{ "LeftControl", GLFW_KEY_LEFT_CONTROL }, { "RightControl", GLFW_KEY_RIGHT_CONTROL }, { "LeftAlt", GLFW_KEY_LEFT_ALT },
-	{ "RightAlt", GLFW_KEY_RIGHT_ALT }, { "Insert", GLFW_KEY_INSERT }, { "Delete", GLFW_KEY_DELETE }, { "Home", GLFW_KEY_HOME },
-	{ "End", GLFW_KEY_END }, { "PageUp", GLFW_KEY_PAGE_UP }, { "PageDown", GLFW_KEY_PAGE_DOWN },
-	{ "Minus", GLFW_KEY_MINUS }, { "Equal", GLFW_KEY_EQUAL }, { "Comma", GLFW_KEY_COMMA }, { "Period", GLFW_KEY_PERIOD },
-	{ "Slash", GLFW_KEY_SLASH }, { "Semicolon", GLFW_KEY_SEMICOLON }, { "Apostrophe", GLFW_KEY_APOSTROPHE },
-	{ "LeftBracket", GLFW_KEY_LEFT_BRACKET }, { "RightBracket", GLFW_KEY_RIGHT_BRACKET }, { "Backslash", GLFW_KEY_BACKSLASH },
-	{ "GraveAccent", GLFW_KEY_GRAVE_ACCENT }, { "KeypadEnter", GLFW_KEY_KP_ENTER }, { "KeypadAdd", GLFW_KEY_KP_ADD },
-	{ "KeypadSubtract", GLFW_KEY_KP_SUBTRACT },
+	{ "Space", KeyCode::Space }, { "Enter", KeyCode::Enter }, { "Escape", KeyCode::Escape }, { "Tab", KeyCode::Tab },
+	{ "Backspace", KeyCode::Backspace }, { "Up", KeyCode::Up }, { "Down", KeyCode::Down }, { "Left", KeyCode::Left },
+	{ "Right", KeyCode::Right }, { "LeftShift", KeyCode::LeftShift }, { "RightShift", KeyCode::RightShift },
+	{ "LeftControl", KeyCode::LeftControl }, { "RightControl", KeyCode::RightControl }, { "LeftAlt", KeyCode::LeftAlt },
+	{ "RightAlt", KeyCode::RightAlt }, { "Insert", KeyCode::Insert }, { "Delete", KeyCode::Delete }, { "Home", KeyCode::Home },
+	{ "End", KeyCode::End }, { "PageUp", KeyCode::PageUp }, { "PageDown", KeyCode::PageDown },
+	{ "Minus", KeyCode::Minus }, { "Equal", KeyCode::Equal }, { "Comma", KeyCode::Comma }, { "Period", KeyCode::Period },
+	{ "Slash", KeyCode::Slash }, { "Semicolon", KeyCode::Semicolon }, { "Apostrophe", KeyCode::Apostrophe },
+	{ "LeftBracket", KeyCode::LeftBracket }, { "RightBracket", KeyCode::RightBracket }, { "Backslash", KeyCode::Backslash },
+	{ "GraveAccent", KeyCode::GraveAccent }, { "KeypadEnter", KeyCode::KPEnter }, { "KeypadAdd", KeyCode::KPAdd },
+	{ "KeypadSubtract", KeyCode::KPSubtract },
 };
 
 static const InputName s_MouseNames[] =
 {
-	{ "Left", GLFW_MOUSE_BUTTON_LEFT }, { "Right", GLFW_MOUSE_BUTTON_RIGHT }, { "Middle", GLFW_MOUSE_BUTTON_MIDDLE },
+	{ "Left", MouseCode::ButtonLeft }, { "Right", MouseCode::ButtonRight }, { "Middle", MouseCode::ButtonMiddle },
 };
 
 static const InputName s_GamepadButtonNames[] =
 {
-	{ "A", GLFW_GAMEPAD_BUTTON_A }, { "B", GLFW_GAMEPAD_BUTTON_B }, { "X", GLFW_GAMEPAD_BUTTON_X }, { "Y", GLFW_GAMEPAD_BUTTON_Y },
-	{ "LeftBumper", GLFW_GAMEPAD_BUTTON_LEFT_BUMPER }, { "RightBumper", GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER },
-	{ "Back", GLFW_GAMEPAD_BUTTON_BACK }, { "Start", GLFW_GAMEPAD_BUTTON_START }, { "Guide", GLFW_GAMEPAD_BUTTON_GUIDE },
-	{ "LeftThumb", GLFW_GAMEPAD_BUTTON_LEFT_THUMB }, { "RightThumb", GLFW_GAMEPAD_BUTTON_RIGHT_THUMB },
-	{ "DPadUp", GLFW_GAMEPAD_BUTTON_DPAD_UP }, { "DPadRight", GLFW_GAMEPAD_BUTTON_DPAD_RIGHT },
-	{ "DPadDown", GLFW_GAMEPAD_BUTTON_DPAD_DOWN }, { "DPadLeft", GLFW_GAMEPAD_BUTTON_DPAD_LEFT },
+	{ "A", GamepadButton::A }, { "B", GamepadButton::B }, { "X", GamepadButton::X }, { "Y", GamepadButton::Y },
+	{ "LeftBumper", GamepadButton::LeftBumper }, { "RightBumper", GamepadButton::RightBumper },
+	{ "Back", GamepadButton::Back }, { "Start", GamepadButton::Start }, { "Guide", GamepadButton::Guide },
+	{ "LeftThumb", GamepadButton::LeftThumb }, { "RightThumb", GamepadButton::RightThumb },
+	{ "DPadUp", GamepadButton::DPadUp }, { "DPadRight", GamepadButton::DPadRight },
+	{ "DPadDown", GamepadButton::DPadDown }, { "DPadLeft", GamepadButton::DPadLeft },
 };
 
 static const InputName s_GamepadAxisNames[] =
 {
-	{ "LeftStickX", GLFW_GAMEPAD_AXIS_LEFT_X }, { "LeftStickY", GLFW_GAMEPAD_AXIS_LEFT_Y }, { "RightStickX", GLFW_GAMEPAD_AXIS_RIGHT_X },
-	{ "RightStickY", GLFW_GAMEPAD_AXIS_RIGHT_Y }, { "LeftTrigger", GLFW_GAMEPAD_AXIS_LEFT_TRIGGER },
-	{ "RightTrigger", GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER },
+	{ "LeftStickX", GamepadAxis::LeftX }, { "LeftStickY", GamepadAxis::LeftY }, { "RightStickX", GamepadAxis::RightX },
+	{ "RightStickY", GamepadAxis::RightY }, { "LeftTrigger", GamepadAxis::LeftTrigger },
+	{ "RightTrigger", GamepadAxis::RightTrigger },
 };
 
 static const InputName s_GamepadStickNames[] = { { "LeftStick", 0 }, { "RightStick", 1 } };
@@ -86,7 +87,7 @@ static const char* FindName(const InputName (&names)[N], int code)
 
 int InputMap::FindKey(const std::string& name)
 {
-	// Letters and digits are their own names (GLFW's codes are their ASCII codes)
+	// Letters and digits are their own names (a KeyCode is their ASCII code)
 	if (name.size() == 1 && ((name[0] >= 'A' && name[0] <= 'Z') || (name[0] >= '0' && name[0] <= '9')))
 	{
 		return name[0];
@@ -98,11 +99,11 @@ int InputMap::FindKey(const std::string& name)
 	if (name.size() >= 2 && name[0] == 'F' && name.find_first_not_of("0123456789", 1) == std::string::npos)
 	{
 		const int number = std::stoi(name.substr(1));
-		return (number >= 1 && number <= 12) ? GLFW_KEY_F1 + number - 1 : -1;
+		return (number >= 1 && number <= 12) ? (int)KeyCode::F1 + number - 1 : -1;
 	}
 	if (name.size() == 7 && name.compare(0, 6, "Keypad") == 0 && name[6] >= '0' && name[6] <= '9')
 	{
-		return GLFW_KEY_KP_0 + (name[6] - '0');
+		return (int)KeyCode::KP0 + (name[6] - '0');
 	}
 	return FindCode(s_KeyNames, name);
 }
@@ -115,10 +116,10 @@ const char* InputMap::GetKeyName(int key)
 	static const char* functionKeys[] = { "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12" };
 	static const char* keypad[] = { "Keypad0", "Keypad1", "Keypad2", "Keypad3", "Keypad4", "Keypad5", "Keypad6", "Keypad7",
 		"Keypad8", "Keypad9" };
-	if (key >= GLFW_KEY_A && key <= GLFW_KEY_Z)   return letters[key - GLFW_KEY_A];
-	if (key >= GLFW_KEY_0 && key <= GLFW_KEY_9)   return digits[key - GLFW_KEY_0];
-	if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F12) return functionKeys[key - GLFW_KEY_F1];
-	if (key >= GLFW_KEY_KP_0 && key <= GLFW_KEY_KP_9) return keypad[key - GLFW_KEY_KP_0];
+	if (key >= (int)KeyCode::A && key <= (int)KeyCode::Z)   return letters[key - (int)KeyCode::A];
+	if (key >= (int)KeyCode::D0 && key <= (int)KeyCode::D9)   return digits[key - (int)KeyCode::D0];
+	if (key >= (int)KeyCode::F1 && key <= (int)KeyCode::F12) return functionKeys[key - (int)KeyCode::F1];
+	if (key >= (int)KeyCode::KP0 && key <= (int)KeyCode::KP9) return keypad[key - (int)KeyCode::KP0];
 	const char* name = FindName(s_KeyNames, key);
 	return name ? name : "?";
 }
@@ -146,8 +147,9 @@ const InputAction* InputMap::Find(const std::string& name) const
 	return nullptr;
 }
 
-bool InputMap::BindsKey(int key) const
+bool InputMap::BindsKey(KeyCode code) const
 {
+	const int key = (int)code;
 	for (const InputAction& action : Actions)
 	{
 		for (const InputBinding& binding : action.Bindings)
@@ -523,22 +525,22 @@ bool InputMap::Save(const std::string& filepath, std::string& error) const
 
 InputMap InputMap::Default()
 {
-	auto key = [](int code, const char* name)
+	auto key = [](KeyCode code, const char* name)
 	{
 		InputBinding binding;
 		binding.Source = InputBindingSource::Key;
-		binding.Code = code;
+		binding.Code = (int)code;
 		binding.Text = std::string("Key: ") + name;
 		return binding;
 	};
-	auto composite = [](const char* name, int up, int down, int left, int right)
+	auto composite = [](const char* name, KeyCode up, KeyCode down, KeyCode left, KeyCode right)
 	{
 		InputBinding binding;
 		binding.Source = InputBindingSource::Composite;
-		binding.Up = up;
-		binding.Down = down;
-		binding.Left = left;
-		binding.Right = right;
+		binding.Up = (int)up;
+		binding.Down = (int)down;
+		binding.Left = (int)left;
+		binding.Right = (int)right;
 		binding.Text = std::string("Composite: ") + name;
 		return binding;
 	};
@@ -558,22 +560,22 @@ InputMap InputMap::Default()
 
 	InputMap map;
 	map.Actions.push_back({ "Move", InputActionType::Axis2D, {
-		composite("WASD", GLFW_KEY_W, GLFW_KEY_S, GLFW_KEY_A, GLFW_KEY_D),
-		composite("Arrows", GLFW_KEY_UP, GLFW_KEY_DOWN, GLFW_KEY_LEFT, GLFW_KEY_RIGHT),
+		composite("WASD", KeyCode::W, KeyCode::S, KeyCode::A, KeyCode::D),
+		composite("Arrows", KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right),
 		gamepad(InputBindingSource::GamepadStick, 0, "LeftStick") } });
 	map.Actions.push_back({ "Look", InputActionType::Axis2D, {
 		mouseDelta,
 		gamepad(InputBindingSource::GamepadStick, 1, "RightStick", 180.0f) } });
 	map.Actions.push_back({ "Jump", InputActionType::Button, {
-		key(GLFW_KEY_SPACE, "Space"),
-		gamepad(InputBindingSource::GamepadButton, GLFW_GAMEPAD_BUTTON_A, "A") } });
+		key(KeyCode::Space, "Space"),
+		gamepad(InputBindingSource::GamepadButton, (int)GamepadButton::A, "A") } });
 	// The game UI's (UI/SceneUI): between buttons, and pressing the selected one
 	map.Actions.push_back({ UINavigateAction, InputActionType::Axis2D, {
-		composite("Arrows", GLFW_KEY_UP, GLFW_KEY_DOWN, GLFW_KEY_LEFT, GLFW_KEY_RIGHT),
+		composite("Arrows", KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right),
 		gamepad(InputBindingSource::GamepadDPad, 0, "DPad"),
 		gamepad(InputBindingSource::GamepadStick, 0, "LeftStick") } });
 	map.Actions.push_back({ UISubmitAction, InputActionType::Button, {
-		key(GLFW_KEY_ENTER, "Enter"),
-		gamepad(InputBindingSource::GamepadButton, GLFW_GAMEPAD_BUTTON_A, "A") } });
+		key(KeyCode::Enter, "Enter"),
+		gamepad(InputBindingSource::GamepadButton, (int)GamepadButton::A, "A") } });
 	return map;
 }

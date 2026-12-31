@@ -32,7 +32,7 @@ Actions:
   - Name: CrouchToggle  # a press: crouched until pressed again
     Type: Button
     Bindings: [ { Key: C } ]
-  - Name: Sprint        # held: running faster (louder steps), forward; the debug fly camera goes faster
+  - Name: Sprint        # held: running faster (louder steps), forward; a gamepad: a press switches between walking and running (scoped: held, the breath); the debug fly camera goes faster
     Type: Button
     Bindings: [ { Key: LeftShift }, { Gamepad: LeftThumb } ]
   - Name: Walk          # held: walking quietly, slower (the guards hear less), steadying the scope; a gamepad: a light push of the stick

@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "Core/AppLifecycle.h"
 #include "Core/Base.h"
 #include "Core/Timestep.h"
 #include "Core/Events/Event.h"
@@ -23,6 +24,7 @@ public:
 	virtual void OnDetach() = 0;
 	virtual void OnUpdate(Timestep ts) = 0;
 	virtual void OnEvent(Event& event) = 0;
+	virtual void OnLifecycle(AppLifecycle event) {} // the application was paused, goes on, ... (Application::OnLifecycle)
 	// virtual void OnRender() = 0; // should we remove the pure virtual method Layer::OnRender and why?
 	virtual void OnImGuiRender() = 0;
 

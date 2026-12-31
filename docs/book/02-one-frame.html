@@ -142,6 +142,7 @@ latency didn't go down.</p>
 <pre data-source="src/Core/Application.cpp" data-leaves-out="stages">while (!m_Window-&gt;GetShouldClose())
 {
 	m_Window-&gt;ProcessEvents(); // the keys, the mouse, the window: what happened since the last frame
+	UpdatePaused();
 	if (!m_Minimized &amp;&amp; !m_WindowGone)
 	{
 		Update();
@@ -162,7 +163,8 @@ latency didn't go down.</p>
 took, because the next <code>Update</code> needs that time. In the source file there are also lines between the steps that measure
 how long each step took. They do none of the work, so they are left out here (chapter 45 is about measuring). The dots at the end stand for a check that
 ends the program when the GPU is lost (<a href="12-synchronization.html#lost">chapter 12</a>). A minimized window gets no frames, and neither does one that is gone:
-a phone takes an app's window away when the app leaves the screen, and gives it back later.</p>
+a phone takes an app's window away when the app leaves the screen, and gives it back later. <code>UpdatePaused</code> notices such moments. While
+nobody can play, it stops the sound and tells the game to stand still (<a href="47-platforms.html#life">chapter 47</a>).</p>
 <p>Everything here happens on the CPU, one line after the other. No step runs beside another one. Only the GPU works at the same time, on the frame before.</p>
 <p><code>Update</code> begins with these lines:</p>
 <pre data-source="src/Core/Application.cpp">for (Layer* layer : m_LayerStack)

@@ -59,6 +59,7 @@
 #include "Audio/RoomAcoustics.h"
 #include "Assets/ModelCook.h"
 #include "Assets/TextureCook.h"
+#include "Input/InputBackend.h"
 #include "UI/DebugOverlay.h"
 #include "UI/UIFont.h"
 #include "UI/UILayout.h"
@@ -81,8 +82,6 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/component_wise.hpp>
 #include <glm/gtx/quaternion.hpp>
-
-#define GLFW_INCLUDE_NONE
 
 #include <algorithm>
 #include <array>
@@ -1855,6 +1854,7 @@ void Renderer::Init()
 	OcclusionCulling::SelfTest();
 	LongCompute::SelfTest();
 	AutoRenderScale::SelfTest();
+	InputTouches::SelfTest();
 	RHI::SelfTestGpuChoice();
 	Quality::SelfTest();
 	RHI::SelfTestFeatures();

@@ -20,7 +20,7 @@ struct UIPointer
 {
 	bool Inside = false;
 	glm::vec2 Position = glm::vec2(0.0f);
-	uint32_t Buttons = 0; // bit i: GLFW_MOUSE_BUTTON_1 + i held down (InputSystem::ReadMouseButtons)
+	uint32_t Buttons = 0; // bit i: MouseCode i held down (InputBackend::ReadMouseButtons)
 };
 
 /**
@@ -70,7 +70,7 @@ public:
 	bool IsRunning() const { return m_Scene != nullptr; }
 
 	// Each frame, before the input is sampled: the mouse over a view of viewSize pixels. Returns the mouse buttons the UI
-	// holds (bit i: GLFW_MOUSE_BUTTON_1 + i) for InputSystem::SetBlockedMouseButtons
+	// holds (bit i: MouseCode i) for InputSystem::SetBlockedMouseButtons
 	uint32_t UpdatePointer(const UIPointer& pointer, const glm::vec2& viewSize);
 
 	// The frame's UI, before the scripts' OnUpdate: the selection, the presses, the clicks (GetClicks), the buttons' colors.

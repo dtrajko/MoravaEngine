@@ -75,6 +75,7 @@ public:
 	const GameSettings& GetSettings() const { return m_Settings; }
 	GameSettings& EditSettings() { return m_Settings; }
 	const GameSettings& GetSaveData() const { return m_SaveData; }
+	void SaveFiles(); // both, when they changed: the game may not get another chance (AppLifecycle::Pause)
 
 	// What a script asked of the owner in the frame (Application.Resolution, Application.VSync, Quality.Level, Quality.RenderScale), true once
 	// each. The choices are in the player's settings already

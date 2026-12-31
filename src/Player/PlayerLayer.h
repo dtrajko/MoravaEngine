@@ -19,9 +19,6 @@
 #include <vector>
 
 
-struct GLFWwindow;
-
-
 /**
  * The game the player runs (docs/engine/Game_Engine_Runtime_Guide.html, 1.3 and 1.6): the open project's start scene, or
  * the scene given with --scene, seen through its camera entity, over the whole window, run by the game loop with the
@@ -34,6 +31,9 @@ struct GLFWwindow;
  * The player's settings (11.4, PlayerSettings) are in the user's folder: the window opens as they say (PlayerMain), the
  * quality tier, the volumes and the bindings are put in place at the start, and what the game's settings menu changes is
  * put in place after the frame and kept (fullscreen by the keys too).
+ *
+ * While the application is paused (Application::IsPaused: another window has the focus, a phone's app is left) the game stands
+ * still and has no input. Its settings and save data are written then: a phone may end the app without another word.
  */
 class PlayerLayer : public Layer
 {
@@ -44,6 +44,7 @@ public:
 	virtual void OnDetach() override;
 	virtual void OnUpdate(Timestep ts) override;
 	virtual void OnEvent(Event&) override {}
+	virtual void OnLifecycle(AppLifecycle event) override;
 	virtual void OnImGuiRender() override {}
 
 	// The frame, after the update (ApplicationClient::Draw)
@@ -54,10 +55,10 @@ private:
 	void LoadScene(const std::string& path);
 
 	// Fullscreen and a window: Alt+Enter and F11 switch, Escape gives the mouse back, then leaves fullscreen (unless the game binds it)
-	void UpdateFullscreenKeys(GLFWwindow* window);
+	void UpdateFullscreenKeys(void* window);
 	void SetFullscreen(bool fullscreen);
 	// F3, and the overlay's numbers to the renderer
-	void UpdateDebugOverlay(GLFWwindow* window);
+	void UpdateDebugOverlay(void* window);
 
 	// The player's settings (11.4): the quality tier at the start (--quality, the player's choice, the project's default, the
 	// GPU's), and what the game asked for in the frame (the window, the quality), put in place after it

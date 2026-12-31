@@ -21,9 +21,6 @@
 
 #include "UI/DebugOverlay.h"
 
-#define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h>
-
 #include <glm/glm.hpp>
 
 #include <algorithm>
@@ -482,6 +479,14 @@ void PlayerLayer::OnDetach()
 	m_Scene.Clear();
 }
 
+void PlayerLayer::OnLifecycle(AppLifecycle event)
+{
+	if (event == AppLifecycle::Pause && m_Playing)
+	{
+		m_Systems.SaveFiles();
+	}
+}
+
 void PlayerLayer::OnUpdate(Timestep ts)
 {
 	if (!m_Playing)
@@ -503,9 +508,10 @@ void PlayerLayer::OnUpdate(Timestep ts)
 
 	// Input (the window is the game: it has input while it has the focus), the game, then the camera where the game put the
 	// camera entity
-	GLFWwindow* window = Application::Get()->GetWindow()->GetHandle();
+	void* window = Application::Get()->GetWindow()->GetHandle();
 	UpdateFullscreenKeys(window);
-	const bool focused = glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE;
+	const bool paused = Application::Get()->IsPaused(); // the game stands still, its picture stays
+	const bool focused = !paused && Application::Get()->GetWindow()->IsInFocus();
 	// The window's back buffers' size (the RHI swapchain's)
 	RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
 	const uint32_t viewWidth = swapchain ? swapchain->GetDesc().BackBufferWidth : (uint32_t)Application::Get()->GetWindow()->GetWidth();
@@ -517,30 +523,30 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	if (focused && !m_Input.IsMouseCaptured())
 	{
 		// The cursor is in the window's units, the view in the framebuffer's pixels (more of them on a Retina display)
-		double x = 0.0, y = 0.0;
-		int windowWidth = 0, windowHeight = 0;
-		glfwGetCursorPos(window, &x, &y);
-		glfwGetWindowSize(window, &windowWidth, &windowHeight);
-		if (windowWidth > 0 && windowHeight > 0)
+		const glm::vec2 windowSize((float)Application::Get()->GetWindow()->GetWidth(), (float)Application::Get()->GetWindow()->GetHeight());
+		if (windowSize.x > 0.0f && windowSize.y > 0.0f)
 		{
-			pointer.Position = glm::vec2((float)x, (float)y) * viewSize / glm::vec2((float)windowWidth, (float)windowHeight);
+			pointer.Position = glm::vec2(InputBackend::Get().GetMousePosition(window)) * viewSize / windowSize;
 			pointer.Inside = pointer.Position.x >= 0.0f && pointer.Position.y >= 0.0f && pointer.Position.x < viewSize.x &&
 				pointer.Position.y < viewSize.y;
 		}
 	}
-	pointer.Buttons = InputSystem::ReadMouseButtons(window);
+	pointer.Buttons = InputBackend::Get().ReadMouseButtons(window);
 	m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, viewSize));
 	m_Input.Update(window, focused, ts.GetSeconds());
 	m_Systems.SetFullscreenState(Application::Get()->GetWindow()->IsFullscreen());
 	UpdateDisplayState();
-	m_GameLoop.Frame(ts.GetSeconds(), &m_Systems);
-	LogEachMinute(ts.GetSeconds());
+	if (!paused)
+	{
+		m_GameLoop.Frame(ts.GetSeconds(), &m_Systems);
+		LogEachMinute(ts.GetSeconds());
+	}
 	// Menus and a paused game need no more than 60 frames a second (not in a run that measures frames, or with --fps-limit)
 	const ApplicationCommandLine& options = Application::Get()->GetCommandLine();
-	FrameLimiter::SetMenuShown((m_GameLoop.GetTimeScale() == 0.0f || m_Systems.IsMenuShown()) && options.FrameRateLimit < 0 && options.FrameStatsWarmup < 0.0f);
+	FrameLimiter::SetMenuShown((paused || m_GameLoop.GetTimeScale() == 0.0f || m_Systems.IsMenuShown()) && options.FrameRateLimit < 0 && options.FrameStatsWarmup < 0.0f);
 	// The render scale, while automatic, follows the GPU's speed (not in a run that measures frames, unless it measures this)
 	Renderer::SetAutoRenderScale(options.FrameStatsWarmup < 0.0f || options.SlowGpu > 1.0f ? FrameLimiter::GetWantedFrameRate() : 0);
-	Renderer::SetGameTime(true, m_GameLoop.GetTimeScale()); // the particles move on the game's time
+	Renderer::SetGameTime(true, paused ? 0.0f : m_GameLoop.GetTimeScale()); // the particles move on the game's time
 	bool fullscreen = false;
 	if (m_Systems.TakeFullscreenRequest(fullscreen) && fullscreen != Application::Get()->GetWindow()->IsFullscreen())
 	{
@@ -576,9 +582,9 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	UpdateDebugOverlay(window);
 }
 
-void PlayerLayer::UpdateDebugOverlay(GLFWwindow* window)
+void PlayerLayer::UpdateDebugOverlay(void* window)
 {
-	const bool f3 = InputSystem::IsKeyDown(window, GLFW_KEY_F3);
+	const bool f3 = InputBackend::Get().IsKeyDown(window, KeyCode::F3);
 	if (f3 && !m_F3Down)
 	{
 		m_DebugOverlay = !m_DebugOverlay;
@@ -623,23 +629,23 @@ void PlayerLayer::LoadScene(const std::string& path)
 }
 
 // A key's press: down now, up in the last frame
-static bool WasPressed(GLFWwindow* window, int key, bool& wasDown)
+static bool WasPressed(void* window, KeyCode key, bool& wasDown)
 {
-	const bool down = InputSystem::IsKeyDown(window, key);
+	const bool down = InputBackend::Get().IsKeyDown(window, key);
 	const bool pressed = down && !wasDown;
 	wasDown = down;
 	return pressed;
 }
 
-void PlayerLayer::UpdateFullscreenKeys(GLFWwindow* window)
+void PlayerLayer::UpdateFullscreenKeys(void* window)
 {
 	const bool fullscreen = Application::Get()->GetWindow()->IsFullscreen();
-	const bool alt = InputSystem::IsKeyDown(window, GLFW_KEY_LEFT_ALT) || InputSystem::IsKeyDown(window, GLFW_KEY_RIGHT_ALT);
-	const bool enter = WasPressed(window, GLFW_KEY_ENTER, m_EnterDown);
-	const bool f11 = WasPressed(window, GLFW_KEY_F11, m_F11Down);
-	const bool escape = WasPressed(window, GLFW_KEY_ESCAPE, m_EscapeDown);
-	const bool shift = InputSystem::IsKeyDown(window, GLFW_KEY_LEFT_SHIFT) || InputSystem::IsKeyDown(window, GLFW_KEY_RIGHT_SHIFT);
-	const bool shiftF1 = WasPressed(window, GLFW_KEY_F1, m_F1Down) && shift;
+	const bool alt = InputBackend::Get().IsKeyDown(window, KeyCode::LeftAlt) || InputBackend::Get().IsKeyDown(window, KeyCode::RightAlt);
+	const bool enter = WasPressed(window, KeyCode::Enter, m_EnterDown);
+	const bool f11 = WasPressed(window, KeyCode::F11, m_F11Down);
+	const bool escape = WasPressed(window, KeyCode::Escape, m_EscapeDown);
+	const bool shift = InputBackend::Get().IsKeyDown(window, KeyCode::LeftShift) || InputBackend::Get().IsKeyDown(window, KeyCode::RightShift);
+	const bool shiftF1 = WasPressed(window, KeyCode::F1, m_F1Down) && shift;
 	if ((alt && enter) || f11)
 	{
 		SetFullscreen(!fullscreen);
@@ -653,7 +659,7 @@ void PlayerLayer::UpdateFullscreenKeys(GLFWwindow* window)
 			m_Input.ReleaseMouseUntilClick();
 		}
 	}
-	else if (escape && !m_Input.GetMap().BindsKey(GLFW_KEY_ESCAPE))
+	else if (escape && !m_Input.GetMap().BindsKey(KeyCode::Escape))
 	{
 		// First the mouse back to the user (a click in the window gives it to the game again), then out of fullscreen
 		if (m_Input.IsMouseCaptured())

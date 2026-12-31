@@ -4,6 +4,7 @@
 
 #include "config.h"
 
+#include "Core/AppLifecycle.h"
 #include "Core/LayerStack.h"
 #include "Core/Events/ApplicationEvent.h"
 #include "Core/Events/Event.h"
@@ -41,7 +42,8 @@ struct ApplicationCommandLine
 	bool MeasureGpus = false;      // --measure-gpus: every GPU's speed measured now, whatever was measured before (RHI/GpuSpeed.h)
 	bool MeasureThisGpu = false;   // --measure-this-gpu: what the engine starts itself with to measure one GPU (--gpu): no picture, only its speed
 	bool NoVulkan = false;         // --no-vulkan: as on a computer without Vulkan
-	float LoseWindow = 0.0f;       // --lose-window <seconds>: after each such time the window's surface goes for a second, as when an app leaves a phone's screen, a test
+	float LoseWindow = 0.0f;       // --lose-window <seconds>: after each such time the application is paused and its window's surface goes for a second, as when an app leaves a phone's screen, a test
+	float PauseApp = 0.0f;         // --pause-app <seconds>: the same with the window staying, as when a call comes in over the app
 	std::string VulkanVersion;     // --vulkan 1.1|1.1-bare|1.2: the highest Vulkan version to use (RHI/Vulkan/VulkanTarget.h)
 	bool NoD3D12 = false;          // --no-d3d12: as on a computer without a GPU for DirectX 12
 	std::string GraphicsAPI;       // --rhi vulkan|webgpu|d3d12: the RHI's backend the window is drawn with (default: Vulkan; a finished game: its Build setting)
@@ -132,6 +134,8 @@ public:
 	// The window's close button (or Alt+F4): true closes now; false keeps the window open, the client closes it later
 	// (Application::Close), e.g. after asking about unsaved changes
 	virtual bool OnCloseRequested() { return true; }
+	// Another window got the focus: true pauses the application until its window has it again
+	virtual bool PausesWithoutFocus() { return false; }
 };
 
 class Application
@@ -170,9 +174,11 @@ public:
 	// getters
 	inline Window* GetWindow() { return m_Window; }
 	inline AppScene* GetScene() { return m_Scene; }
-	// The window has nothing to draw into any more (between two frames; on Android an app that leaves the screen), or it is back:
-	// no frame is made in between, as when it is minimized. The scene and the GPU's resources stay
-	void SetWindowGone(bool gone);
+	// What the system says about the application, between two frames; the layers get each change (Layer::OnLifecycle)
+	void OnLifecycle(AppLifecycle event);
+	// The application isn't in use: the system paused it, its window is minimized or gone, or lost the focus (when the client pauses
+	// then). The sound stands still, and the client keeps the game still; a window that is still seen is drawn
+	bool IsPaused() const { return m_Paused; }
 	inline RendererBasic* GetRenderer() { return m_Renderer; }
 
 	// setters
@@ -210,6 +216,13 @@ private:
 	void Draw();
 	void EndFrame();
 
+	// The window has nothing to draw into any more, or it is back: no frame is made in between, as when it is minimized. The scene
+	// and the GPU's resources stay
+	void SetWindowGone(bool gone);
+	void UpdatePaused();        // each frame, and at once when the system says so
+	void UpdateLifecycleTest(); // --lose-window, --pause-app
+	void TellLayers(AppLifecycle event);
+
 	bool OnWindowClose(WindowCloseEvent& e);
 	bool OnWindowResize(WindowResizeEvent& e);
 	static void LogFrameStats(std::vector<float> frameTimes, float warmup); // --frame-stats, at exit
@@ -231,7 +244,9 @@ private:
 	Window* m_Window;
 	bool m_Minimized = false;
 	bool m_WindowGone = false; // SetWindowGone
-	void UpdateWindowTest();   // --lose-window
+	bool m_Paused = false;     // IsPaused
+	bool m_SystemPaused = false; // AppLifecycle::Pause
+	bool m_HadFocus = false;   // since the start: a window that opens without the focus isn't paused for it
 	LayerStack m_LayerStack;
 
 	ImGuiLayer* m_ImGuiLayer = nullptr; // (none: a client without ImGui, see ApplicationClient::CreateImGuiLayer)

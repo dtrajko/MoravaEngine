@@ -6,10 +6,10 @@
 #include "PlayerProduct.h"
 
 #include "Assets/AssetFiles.h"
+#include "Core/AppFiles.h"
 #include "Core/Application.h"
 #include "Core/FrameLimiter.h"
 #include "Core/Log.h"
-#include "Core/Process.h"
 
 #include "Game/GameSettings.h"
 
@@ -44,13 +44,8 @@ int main(int argc, char** argv)
 	if (packPath.empty() && commandLine.ProjectPath.empty())
 	{
 		std::error_code error;
-		const std::filesystem::path folder = Process::GetResourceFolder();
-		if (std::filesystem::is_regular_file(folder / AssetFiles::DefaultPackName, error))
-		{
-			packPath = (folder / AssetFiles::DefaultPackName).u8string();
-			std::filesystem::current_path(folder, error);
-		}
-		else if (commandLine.ScenePath.empty() && std::filesystem::is_regular_file(AssetFiles::DefaultPackName, error))
+		packPath = AppFiles::FindInstalledPack(AssetFiles::DefaultPackName);
+		if (packPath.empty() && commandLine.ScenePath.empty() && std::filesystem::is_regular_file(AssetFiles::DefaultPackName, error))
 		{
 			packPath = AssetFiles::DefaultPackName;
 		}

@@ -2,39 +2,18 @@
 
 #include "Project/Project.h"
 
+#include "Core/AppFiles.h"
 #include "Core/Log.h"
 #include "Core/SafeFile.h"
 
 #include <yaml-cpp/yaml.h>
 
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
 
 
 namespace fs = std::filesystem;
-
-// The folder each platform keeps applications' settings in, UTF-8 (empty: not known)
-static std::string GetUserSettingsFolder()
-{
-#if defined(_WIN32)
-	const wchar_t* appData = _wgetenv(L"APPDATA");
-	return appData && *appData ? fs::path(appData).u8string() : std::string();
-#else
-	const char* home = std::getenv("HOME");
-#if defined(__APPLE__)
-	return home && *home ? (fs::u8path(home) / "Library/Application Support").u8string() : std::string();
-#else
-	const char* config = std::getenv("XDG_CONFIG_HOME");
-	if (config && *config)
-	{
-		return config;
-	}
-	return home && *home ? (fs::u8path(home) / ".config").u8string() : std::string();
-#endif
-#endif
-}
 
 // A name as a folder name: characters a file system refuses become _
 static std::string ToFolderName(const std::string& name)
@@ -75,23 +54,12 @@ GameSettings::GameSettings(const char* section)
 
 std::string GameSettings::GetUserFolder(const Project& project)
 {
-	return GetGameFolder(GetUserSettingsFolder(), project);
+	return GetGameFolder(AppFiles::GetWritableFolder(AppFiles::Folder::Settings), project);
 }
 
 std::string GameSettings::GetUserDataFolder(const Project& project)
 {
-	std::string folder;
-#if defined(_WIN32)
-	const wchar_t* localAppData = _wgetenv(L"LOCALAPPDATA");
-	folder = localAppData && *localAppData ? fs::path(localAppData).u8string() : std::string();
-#elif defined(__APPLE__)
-	folder = GetUserSettingsFolder();
-#else
-	const char* data = std::getenv("XDG_DATA_HOME");
-	const char* home = std::getenv("HOME");
-	folder = data && *data ? std::string(data) : (home && *home ? (fs::u8path(home) / ".local/share").u8string() : std::string());
-#endif
-	return GetGameFolder(folder, project);
+	return GetGameFolder(AppFiles::GetWritableFolder(AppFiles::Folder::Data), project);
 }
 
 std::string GameSettings::GetUserFile(const Project& project, const char* name)
