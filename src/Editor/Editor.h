@@ -45,6 +45,8 @@ public:
 	static void OpenScene();
 	static void SaveScene();
 	static void SaveSceneAs();
+	// The GPU was lost: unsaved work is written beside the scene, and the user told, before the editor closes
+	static void OnLostGpu();
 
 	// File > Exit, Alt+F4 and the window's close button: stops the game, asks about unsaved changes, then closes the editor
 	static void RequestExit();

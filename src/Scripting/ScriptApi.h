@@ -438,6 +438,9 @@ struct ScriptNativeApi
 	void (*Application_SetFrameRateLimit)(int32_t framesPerSecond);
 	int32_t (*Application_GetBatteryFrameRateLimit)();
 	void (*Application_SetBatteryFrameRateLimit)(int32_t framesPerSecond);
+	// A menu is on the screen: the player draws no more than about 60 frames a second (until the scene ends)
+	int32_t (*Application_GetMenuShown)();
+	void (*Application_SetMenuShown)(int32_t shown);
 	int32_t (*Application_IsOnBattery)();
 	// The computer's GPUs that can run the engine. GetGpu: the name of the one with this index, as Entity_GetName (-1: no more).
 	// GetUsedGpu: the index of the one that draws. PreferredGpu: the player's choice, a name (empty: the best one), used from the

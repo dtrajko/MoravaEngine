@@ -12,6 +12,7 @@
 #include "Core/Window.h"
 
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -57,7 +58,8 @@ struct ApplicationCommandLine
 	bool NoValidation = false;     // --no-validation: the editor or a player run on a project without Vulkan's validation layer (it checks each
 	                               // draw: frame rates as a built game's); the editor's View > Vulkan Validation sets it too (--validation wins)
 	bool Verbose = false;          // --verbose: a shipped game logs everything, not from the info level up
-	std::string CrashTest;         // --crash-test <kind>: the player crashes, the check of crash reports: start (before its window), abort, terminate, overflow, frame (in its first frame)
+	std::string AfterLostGpu;      // --after-lost-gpu <scene>: what the player starts itself with after the GPU was lost: this scene, as if started by a click
+	std::string CrashTest;         // --crash-test <kind>: the player crashes, the check of crash reports: start (before its window), abort, terminate, overflow, frame (in its first frame), gpu (after 120 frames its device is lost, the editor's too, with an unsaved change), gpu-restart (and the game starts again without asking)
 	std::string Quality;           // --quality <tier>: the player draws with this tier (Low, Medium, High, Ultra, Auto), whatever was chosen (the player's choice is kept)
 	std::string TextureDetail;     // --texture-detail full|reduced|swap: material maps whole, or as the Low quality level has them, whatever the level (empty: the level's; the editor: full). swap: the editor changes between the two every two seconds, a test
 	bool GpuMemory = false;        // --gpu-memory: at the end, what is in the GPU's memory, the largest first, in the log
@@ -175,6 +177,9 @@ public:
 
 	// Closes the window after this frame, as if it was closed, and sets the exit code main returns (not 0: the run failed)
 	void Close(int exitCode = 0);
+	// The GPU was lost (RHI/DeviceLost.h): called once, after the frame it was seen in; then the loop ends. Exit code 3
+	static constexpr int LostGpuExitCode = 3;
+	void SetLostGpuHandler(std::function<void()> handler) { m_LostGpuHandler = std::move(handler); }
 	int GetExitCode() const { return m_ExitCode; }
 
 	// The file dialogs of the older scenes (new code: FileDialogs, which these call). filter: a Windows filter string.
@@ -208,6 +213,7 @@ private:
 	ApplicationSpecification m_Specification;
 	ApplicationCommandLine m_CommandLine;
 	int m_ExitCode = 0;
+	std::function<void()> m_LostGpuHandler;
 	std::unique_ptr<ApplicationClient> m_Client;
 	std::string m_ProjectPath;
 

@@ -664,6 +664,18 @@ void Editor::OnUpdate(Camera* camera, float frameTime)
 	s_Camera = camera;
 	EditorPreFrame(camera, frameTime);
 
+	// --crash-test gpu: what happens to unsaved work when the GPU is lost
+	static int s_FramesToLoss = 120;
+	if (Application::Get()->GetCommandLine().CrashTest == "gpu" && --s_FramesToLoss == 0)
+	{
+		if (!IsPlaying())
+		{
+			s_Scene.CreateEntity("Lost GPU Test", NoEntity); // an unsaved change
+		}
+		Log::GetLogger()->info("The GPU is lost now (--crash-test gpu)");
+		RHI::GetDevice()->LoseForTest();
+	}
+
 	// A ray-traced debug view can't stay when the rays were turned off (the switch, a scene opened with it off)
 	if (DebugViewNeedsRayTracing(s_ViewOptions.DebugView) && !Renderer::IsRayTracingActive())
 	{

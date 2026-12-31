@@ -612,6 +612,8 @@ void UpdateSceneUnsavedChanges();
 void SaveScene();
 // --save-scene: the open scene to its file, at exit (never a dialog)
 void SaveSceneOnExit();
+void SaveRecoveredScene(); // the GPU was lost: unsaved changes go into a second file beside the scene's
+const std::string& GetEditedSceneText(); // while playing: the scene as it was edited, as a scene file's text
 void SaveSceneAs();
 
 // ---- Viewport (EditorViewport.cpp)

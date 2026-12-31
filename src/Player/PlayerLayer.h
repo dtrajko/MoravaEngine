@@ -92,6 +92,16 @@ private:
 	InputSystem m_Input;
 	bool m_Playing = false; // the scene is open
 	bool m_EnterDown = false, m_F11Down = false, m_EscapeDown = false, m_F3Down = false, m_F1Down = false; // last frame's, for the keys' presses
+	bool m_GpuLostForTest = false; // --crash-test gpu
+
+	struct MinuteStats
+	{
+		float Seconds = 0.0f, Longest = 0.0f; // real time
+		uint32_t Frames = 0, GpuFrames = 0;
+		double GpuMs = 0.0; // their sum
+	};
+	MinuteStats m_Minute;
+	void LogEachMinute(float frameTime);
 	bool m_DebugOverlay = false;
 	PlayerResolution m_Resolution; // the player's choice: fullscreen's display mode, a window's size (0 x 0: none chosen)
 	std::vector<PlayerResolution> m_Resolutions;

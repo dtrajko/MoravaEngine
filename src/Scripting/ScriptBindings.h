@@ -95,6 +95,7 @@ struct ScriptContext
 	bool VSyncRequest = false;
 	std::optional<int> FrameRateLimitRequest, BatteryFrameRateLimitRequest; // Application.FrameRateLimit, BatteryFrameRateLimit set: the owner applies them
 	QualityTier QualityRequest = QualityTier::Auto;
+	bool MenuShown = false; // Application.MenuShown, until the scene ends: the owner limits the frame rate
 	std::optional<float> RenderScaleRequest; // 0: the quality tier's
 
 	bool InFixedStep = false;       // in OnFixedUpdate: Input's edges and Time.DeltaTime are the fixed step's

@@ -82,6 +82,8 @@ public:
 	bool TakeVSyncRequest(bool& vsync);
 	// Application.FrameRateLimit or BatteryFrameRateLimit set: the limits to use now (the player's choice, else the project's)
 	bool TakeFrameRateLimitRequest(int& limit, int& batteryLimit);
+	// Application.MenuShown
+	bool IsMenuShown() const { return m_ScriptContext.MenuShown; }
 	bool TakeQualityRequest(QualityTier& tier);
 	bool TakeRenderScaleRequest(float& scale); // 0: the quality tier's
 	// The owner's view of what the scripts read (Application.Resolutions, Application.Resolution, Application.VSync,

@@ -5,6 +5,7 @@
 #include "ImGui/ImGuiLayer.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "Platform/Vulkan/VulkanFrameSync.h"
+#include "RHI/DeviceLost.h"
 #include "RHI/GpuMemory.h"
 #include "RHI/RHIDevice.h"
 #endif
@@ -100,6 +101,8 @@ Application* Application::Get()
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
 //   --measure-gpus          measures the speed of every GPU now, each in a hidden run of this program (RHI/GpuSpeed.h; else only
 //                           with two or more GPUs, once for each driver)
+//   --after-lost-gpu <scene>   what a game starts itself with when the driver had stopped the GPU and the player wants to go on: in this
+//                           scene, else as if started by a click (RHI/DeviceLost.h)
 //   --gpu-memory            what is in the GPU's memory when the program ends, the largest first, in the log (RHI/GpuMemory.h)
 //   --texture-detail full|reduced|swap   material maps whole, or without their largest levels as at Low, whatever the quality
 //                           level; swap: the editor changes between the two every two seconds, to test reading them again
@@ -397,6 +400,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				Log::GetLogger()->warn("Command line: --render-scale takes a percentage from 50 to 100, got '{0}' (ignored)", value);
 			}
 		}
+		else if (option == "--after-lost-gpu" && hasValue)
+		{
+			commandLine.AfterLostGpu = argv[++i];
+		}
 		else if (option == "--crash-test" && hasValue)
 		{
 			commandLine.CrashTest = argv[++i];
@@ -606,7 +613,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" || option == "--preview-animation" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
 			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api" ||
-			option == "--gpu" || option == "--texture-detail")
+			option == "--gpu" || option == "--texture-detail" || option == "--after-lost-gpu")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}
@@ -755,6 +762,18 @@ void Application::Run()
 			std::this_thread::sleep_for(std::chrono::milliseconds(10)); // nothing to show: only the events are looked at
 		}
 		EndFrame();
+#if defined(GRAPHICS_API_VULKAN)
+		if (RHI::IsDeviceLost())
+		{
+			// Nothing is drawn any more: without this the window would show its last picture for ever, with the game running behind it
+			if (m_LostGpuHandler)
+			{
+				m_LostGpuHandler();
+			}
+			Close(LostGpuExitCode);
+			break;
+		}
+#endif
 	}
 
 	if (m_CommandLine.FrameStatsWarmup >= 0.0f)

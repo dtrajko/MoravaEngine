@@ -2424,6 +2424,19 @@ static void ApplicationSetBatteryFrameRateLimit(int32_t framesPerSecond)
 	}
 }
 
+static int32_t ApplicationGetMenuShown()
+{
+	return s_Context && s_Context->MenuShown ? 1 : 0;
+}
+
+static void ApplicationSetMenuShown(int32_t shown)
+{
+	if (s_Context)
+	{
+		s_Context->MenuShown = shown != 0;
+	}
+}
+
 static int32_t ApplicationIsOnBattery()
 {
 	return FrameLimiter::IsOnBattery() ? 1 : 0;
@@ -2936,6 +2949,8 @@ namespace ScriptBindings
 		api.Application_SetFrameRateLimit = ApplicationSetFrameRateLimit;
 		api.Application_GetBatteryFrameRateLimit = ApplicationGetBatteryFrameRateLimit;
 		api.Application_SetBatteryFrameRateLimit = ApplicationSetBatteryFrameRateLimit;
+		api.Application_GetMenuShown = ApplicationGetMenuShown;
+		api.Application_SetMenuShown = ApplicationSetMenuShown;
 		api.Application_IsOnBattery = ApplicationIsOnBattery;
 		api.Application_GetGpu = ApplicationGetGpu;
 		api.Application_GetUsedGpu = ApplicationGetUsedGpu;

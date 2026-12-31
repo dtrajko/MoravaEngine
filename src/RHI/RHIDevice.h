@@ -184,6 +184,7 @@ namespace RHI
 		uint32_t FramesInFlight = 2;
 		bool SkipValidation = false;     // Dawn's own checks of each command left out too (a shipped game, --no-validation)
 		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
+		bool RecordLostWork = false;     // DirectX 12: what the GPU was doing is recorded, for the log if it is lost (EnableValidation: always)
 		bool PreferDiscreteGpu = true;
 		std::string PipelineCacheFolder; // compiled pipelines are kept here between runs (empty: not kept; Vulkan, DirectX 12: their drivers keep them)
 	};
@@ -285,6 +286,10 @@ namespace RHI
 		}
 		// Every work executed done (loading a scene, closing)
 		virtual void WaitForIdle() = 0;
+
+		// A test (--crash-test gpu): the device is lost as if the driver had stopped the GPU (Vulkan has no way to do that:
+		// there it is only said to be)
+		virtual void LoseForTest() = 0;
 	};
 
 	// The device of the graphics API desc asks for. Null: that API isn't built in (MORAVA_WEBGPU off) or found no GPU (a

@@ -99,6 +99,7 @@ namespace RHI::D3D12
 		CommandListHandle CreateCommandList(const CommandListParameters& params) override;
 		uint64_t ExecuteCommandLists(CommandList* const* commandLists, size_t numCommandLists, CommandQueue executionQueue) override;
 		void WaitForIdle() override;
+		void LoseForTest() override;
 
 		// ---- For the backend's own files
 		ID3D12Device5* GetDevice() const { return m_Device.Get(); }
@@ -126,6 +127,7 @@ namespace RHI::D3D12
 		void SignalPresent();
 		// False: failed (logged, once if the device is lost)
 		bool CheckResult(HRESULT result, const char* what);
+		void LogLostWork();
 
 		// The pipeline that makes a mip level of a texture of this format, and its root signature: one table with the level before it
 		ID3D12PipelineState* GetMipPipeline(DXGI_FORMAT target);

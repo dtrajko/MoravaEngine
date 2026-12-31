@@ -47,6 +47,7 @@ namespace Racing
             GameOptions.ApplyAtStart();
             Input.CursorLocked = false;
             Time.TimeScale = 1;
+            Application.MenuShown = true; // 60 frames a second are enough here: the graphics card can cool down
             if (RaceButton?.GetComponent<UIButton>() is UIButton race) race.Clicked += Race;
             if (SettingsButton?.GetComponent<UIButton>() is UIButton settings) settings.Clicked += OpenSettings;
             if (QuitButton?.GetComponent<UIButton>() is UIButton quit) quit.Clicked += Quit;

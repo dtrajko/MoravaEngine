@@ -80,6 +80,8 @@ namespace RHI::Vulkan
 		CommandListHandle CreateCommandList(const CommandListParameters& params) override;
 		uint64_t ExecuteCommandLists(CommandList* const* commandLists, size_t numCommandLists, CommandQueue executionQueue) override;
 		void WaitForIdle() override;
+		void LoseForTest() override;
+		static void ReportIfLost(VkResult result, const char* what);
 
 		// ---- For the command lists
 		// A command buffer of the device's pool, begun

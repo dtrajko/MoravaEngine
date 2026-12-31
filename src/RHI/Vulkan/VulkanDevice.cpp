@@ -1,4 +1,5 @@
 #include "RHI/Vulkan/VulkanDevice.h"
+#include "RHI/DeviceLost.h"
 #include "RHI/Vulkan/VulkanTarget.h"
 #include "RHI/Vulkan/VulkanCommandList.h"
 #include "RHI/Vulkan/VulkanResources.h"
@@ -345,7 +346,7 @@ namespace RHI::Vulkan
 		waitInfo.semaphoreCount = 1;
 		waitInfo.pSemaphores = &m_Timeline;
 		waitInfo.pValues = &submission;
-		vkWaitSemaphores(m_Device, &waitInfo, UINT64_MAX);
+		ReportIfLost(vkWaitSemaphores(m_Device, &waitInfo, UINT64_MAX), "Vulkan, waiting for a frame");
 		return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	}
 
@@ -463,6 +464,7 @@ namespace RHI::Vulkan
 		if (result != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: a submission failed: VkResult {0}", (int)result);
+			ReportIfLost(result, "Vulkan, a submission");
 		}
 		if (!m_Timeline)
 		{
@@ -528,8 +530,21 @@ namespace RHI::Vulkan
 
 	void VulkanDevice::WaitForIdle()
 	{
-		vkDeviceWaitIdle(m_Device);
+		ReportIfLost(vkDeviceWaitIdle(m_Device), "Vulkan, waiting for the GPU");
 		RetireSubmissions();
+	}
+
+	void VulkanDevice::LoseForTest()
+	{
+		ReportDeviceLost("a test");
+	}
+
+	void VulkanDevice::ReportIfLost(VkResult result, const char* what)
+	{
+		if (result == VK_ERROR_DEVICE_LOST)
+		{
+			ReportDeviceLost(what);
+		}
 	}
 
 	uint32_t VulkanDevice::GetQueueFamily() const
@@ -558,6 +573,7 @@ namespace RHI::Vulkan
 			if (result != VK_SUCCESS)
 			{
 				Log::GetLogger()->error("RHI Vulkan: the frame's end not submitted: VkResult {0}", (int)result);
+				ReportIfLost(result, "Vulkan, a frame's end");
 			}
 		}
 		// The frame in flight: the next one's submission waits for it (VulkanFrameSync: the writes kept for the next)
