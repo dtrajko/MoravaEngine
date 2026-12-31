@@ -13,6 +13,7 @@
 #include "Core/Log.h"
 #include "RHI/GpuFeatures.h"
 #include "RHI/Vulkan/VulkanSupport.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 
 #include <algorithm>
 #include <cstring>
@@ -70,6 +71,23 @@ struct RayTracingFeatures
 	}
 };
 
+// On Vulkan 1.1: the two features the renderer uses of 1.2 without ray tracing, each from its extension
+struct TimelineAndQueryReset
+{
+	VkPhysicalDeviceTimelineSemaphoreFeatures Timeline = {};
+	VkPhysicalDeviceHostQueryResetFeatures QueryReset = {};
+
+	// The start of the chain (null: neither; the address of this object must not change afterwards)
+	void* Chain(bool timeline, bool queryReset)
+	{
+		Timeline.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES;
+		Timeline.pNext = queryReset ? &QueryReset : nullptr;
+		QueryReset.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES;
+		QueryReset.pNext = nullptr;
+		return timeline ? (void*)&Timeline : queryReset ? (void*)&QueryReset : nullptr;
+	}
+};
+
 static const char* const s_RayTracingExtensions[] = {
 	VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME,
 	VK_KHR_RAY_QUERY_EXTENSION_NAME,
@@ -80,7 +98,7 @@ bool VulkanPhysicalDevice::HasRayTracing(VkPhysicalDevice device)
 {
 	VkPhysicalDeviceProperties properties;
 	vkGetPhysicalDeviceProperties(device, &properties);
-	if (properties.apiVersion < VK_API_VERSION_1_2)
+	if (VulkanTarget::GetUsed(properties.apiVersion) < VK_API_VERSION_1_2)
 	{
 		return false;
 	}
@@ -160,7 +178,18 @@ VulkanPhysicalDevice::VulkanPhysicalDevice()
 	}
 
 	// The RHI's (see IsTimelineSemaphoreSupported)
-	if (m_Properties.apiVersion >= VK_API_VERSION_1_2)
+	if (VulkanTarget::GetUsed(m_Properties.apiVersion) < VK_API_VERSION_1_2)
+	{
+		// Vulkan 1.1: the same as extensions, where the GPU has them
+		TimelineAndQueryReset features;
+		VkPhysicalDeviceFeatures2 features2 = {};
+		features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+		features2.pNext = features.Chain(HasTimelineExtension(), HasQueryResetExtension());
+		vkGetPhysicalDeviceFeatures2(m_PhysicalDevice, &features2);
+		m_TimelineSemaphoreSupported = features.Timeline.timelineSemaphore == VK_TRUE;
+		m_HostQueryResetSupported = features.QueryReset.hostQueryReset == VK_TRUE;
+	}
+	else
 	{
 		VkPhysicalDeviceVulkan12Features vulkan12 = {};
 		vulkan12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
@@ -171,7 +200,7 @@ VulkanPhysicalDevice::VulkanPhysicalDevice()
 		m_TimelineSemaphoreSupported = vulkan12.timelineSemaphore == VK_TRUE;
 		m_HostQueryResetSupported = vulkan12.hostQueryReset == VK_TRUE;
 	}
-	MORAVA_CORE_INFO("Vulkan timeline semaphores: {0}, host query reset: {1}", m_TimelineSemaphoreSupported ? "yes" : "no",
+	MORAVA_CORE_INFO("{0}; timeline semaphores: {1}, host query reset: {2}", VulkanTarget::GetName(VulkanTarget::GetUsed(m_Properties.apiVersion)), m_TimelineSemaphoreSupported ? "yes" : "no",
 		m_HostQueryResetSupported ? "yes" : "no");
 
 	// Queue families
@@ -343,6 +372,16 @@ uint32_t VulkanPhysicalDevice::GetMemoryTypeIndex(uint32_t typeBits, VkMemoryPro
 	return UINT32_MAX;
 }
 
+bool VulkanPhysicalDevice::HasTimelineExtension() const
+{
+	return VulkanTarget::UsesExtensions() && IsExtensionSupported(VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME);
+}
+
+bool VulkanPhysicalDevice::HasQueryResetExtension() const
+{
+	return VulkanTarget::UsesExtensions() && IsExtensionSupported(VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME);
+}
+
 Ref<VulkanPhysicalDevice> VulkanPhysicalDevice::Select()
 {
 	return Ref<VulkanPhysicalDevice>::Create();
@@ -407,6 +446,9 @@ VulkanDevice::VulkanDevice(const Ref<VulkanPhysicalDevice>& physicalDevice, VkPh
 	RayTracingFeatures rayTracingFeatures;
 	VkPhysicalDeviceVulkan12Features vulkan12 = {}; // without ray tracing: the RHI's Vulkan 1.2 features alone
 	vulkan12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+	TimelineAndQueryReset extensionFeatures; // Vulkan 1.1
+	const uint32_t usedVersion = VulkanTarget::GetUsed(m_PhysicalDevice->GetProperties().apiVersion);
+	const bool timeline = m_PhysicalDevice->IsTimelineSemaphoreSupported(), queryReset = m_PhysicalDevice->IsHostQueryResetSupported();
 	if (m_PhysicalDevice->IsRayTracingSupported())
 	{
 		for (const char* extension : s_RayTracingExtensions)
@@ -416,12 +458,29 @@ VulkanDevice::VulkanDevice(const Ref<VulkanPhysicalDevice>& physicalDevice, VkPh
 		rayTracingFeatures.EnableNeeded();
 		deviceCreateInfo.pNext = rayTracingFeatures.Chain();
 	}
-	VkPhysicalDeviceVulkan12Features& enabled12 = m_PhysicalDevice->IsRayTracingSupported() ? rayTracingFeatures.Vulkan12 : vulkan12;
-	enabled12.timelineSemaphore = m_PhysicalDevice->IsTimelineSemaphoreSupported() ? VK_TRUE : VK_FALSE;
-	enabled12.hostQueryReset = m_PhysicalDevice->IsHostQueryResetSupported() ? VK_TRUE : VK_FALSE;
-	if (!m_PhysicalDevice->IsRayTracingSupported() && (enabled12.timelineSemaphore || enabled12.hostQueryReset))
+	if (usedVersion < VK_API_VERSION_1_2)
 	{
-		deviceCreateInfo.pNext = &vulkan12;
+		if (timeline)
+		{
+			deviceExtensions.push_back(VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME);
+		}
+		if (queryReset)
+		{
+			deviceExtensions.push_back(VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME);
+		}
+		extensionFeatures.Timeline.timelineSemaphore = VK_TRUE;
+		extensionFeatures.QueryReset.hostQueryReset = VK_TRUE;
+		deviceCreateInfo.pNext = extensionFeatures.Chain(timeline, queryReset);
+	}
+	else
+	{
+		VkPhysicalDeviceVulkan12Features& enabled12 = m_PhysicalDevice->IsRayTracingSupported() ? rayTracingFeatures.Vulkan12 : vulkan12;
+		enabled12.timelineSemaphore = timeline ? VK_TRUE : VK_FALSE;
+		enabled12.hostQueryReset = queryReset ? VK_TRUE : VK_FALSE;
+		if (!m_PhysicalDevice->IsRayTracingSupported() && (timeline || queryReset))
+		{
+			deviceCreateInfo.pNext = &vulkan12;
+		}
 	}
 
 	// The supported portability features, in front of whatever the chain already holds
@@ -439,6 +498,7 @@ VulkanDevice::VulkanDevice(const Ref<VulkanPhysicalDevice>& physicalDevice, VkPh
 
 	VkResult result = vkCreateDevice(m_PhysicalDevice->GetVulkanPhysicalDevice(), &deviceCreateInfo, nullptr, &m_LogicalDevice);
 	MORAVA_CORE_ASSERT(result == VK_SUCCESS);
+	VulkanTarget::LoadFunctions(m_LogicalDevice, usedVersion);
 
 	VkCommandPoolCreateInfo cmdPoolInfo = {};
 	cmdPoolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;

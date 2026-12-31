@@ -121,7 +121,7 @@ namespace RHI::Vulkan
 			m_DeviceInfo.Driver = std::to_string(driver >> 22) + "." + std::to_string((driver >> 12) & 0x3FF) + "." + std::to_string(driver & 0xFFF);
 		}
 		m_DeviceInfo.GraphicsAPI = GraphicsAPI::VULKAN;
-		m_DeviceInfo.APIName = MoravaVulkanVersionName();
+		m_DeviceInfo.APIName = VulkanTarget::GetName(VulkanTarget::GetUsed(properties.apiVersion));
 		m_DeviceInfo.NativeAPI = "Vulkan " + std::to_string(VK_API_VERSION_MAJOR(properties.apiVersion)) + "." +
 			std::to_string(VK_API_VERSION_MINOR(properties.apiVersion)) + "." + std::to_string(VK_API_VERSION_PATCH(properties.apiVersion));
 		// (A Mac's GPU is in its processor, but made for games as a graphics card is)
@@ -200,7 +200,7 @@ namespace RHI::Vulkan
 		}
 		else
 		{
-			Log::GetLogger()->warn("RHI Vulkan: no timeline semaphores (a Vulkan 1.2 device has them): every submission is waited for");
+			Log::GetLogger()->warn("RHI Vulkan: no timeline semaphores: every submission is waited for");
 		}
 
 		Log::GetLogger()->info("RHI: Vulkan device on {0} (driver {1}), ray tracing {2}", m_DeviceInfo.Name, m_DeviceInfo.Driver, m_RayTracing ? "on" : "off");
@@ -346,7 +346,7 @@ namespace RHI::Vulkan
 		waitInfo.semaphoreCount = 1;
 		waitInfo.pSemaphores = &m_Timeline;
 		waitInfo.pValues = &submission;
-		ReportIfLost(vkWaitSemaphores(m_Device, &waitInfo, UINT64_MAX), "Vulkan, waiting for a frame");
+		ReportIfLost(VulkanTarget::Get().WaitSemaphores(m_Device, &waitInfo, UINT64_MAX), "Vulkan, waiting for a frame");
 		return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	}
 
@@ -492,7 +492,7 @@ namespace RHI::Vulkan
 			return m_LastSubmission;
 		}
 		uint64_t value = 0;
-		vkGetSemaphoreCounterValue(m_Device, m_Timeline, &value);
+		VulkanTarget::Get().GetSemaphoreCounterValue(m_Device, m_Timeline, &value);
 		return value;
 	}
 
@@ -509,7 +509,7 @@ namespace RHI::Vulkan
 				waitInfo.semaphoreCount = 1;
 				waitInfo.pSemaphores = &m_Timeline;
 				waitInfo.pValues = &oldest;
-				vkWaitSemaphores(m_Device, &waitInfo, UINT64_MAX);
+				VulkanTarget::Get().WaitSemaphores(m_Device, &waitInfo, UINT64_MAX);
 			}
 			const uint64_t completed = GetCompletedSubmission();
 			while (!m_Submissions.empty() && m_Submissions.front().Number <= completed)
@@ -598,7 +598,7 @@ namespace RHI::Vulkan
 	bool VulkanDevice::CreateSwapchain(void* window, const SwapchainDesc& desc)
 	{
 		::VulkanFrameSync::SetDevice(m_Device);
-		RefCountPtr<VulkanSwapchain> swapchain(new VulkanSwapchain(*this, (GLFWwindow*)window, desc));
+		RefCountPtr<VulkanSwapchain> swapchain(new VulkanSwapchain(*this, window, desc));
 		if (!swapchain->Create())
 		{
 			return false;
@@ -736,7 +736,7 @@ namespace RHI::Vulkan
 		waitInfo.semaphoreCount = 1;
 		waitInfo.pSemaphores = &m_Timeline;
 		waitInfo.pValues = &value;
-		vkWaitSemaphores(m_Device, &waitInfo, UINT64_MAX);
+		VulkanTarget::Get().WaitSemaphores(m_Device, &waitInfo, UINT64_MAX);
 	}
 
 	void VulkanDevice::ResetEventQuery(EventQuery* query)

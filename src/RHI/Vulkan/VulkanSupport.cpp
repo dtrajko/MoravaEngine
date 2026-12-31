@@ -23,11 +23,6 @@ namespace VulkanSupport
 
 	static const char* const NoDriver = "This computer has no graphics card with a Vulkan driver, which is needed to draw.";
 
-	static std::string GetVersionName(uint32_t version)
-	{
-		return "Vulkan " + std::to_string(VK_API_VERSION_MAJOR(version)) + "." + std::to_string(VK_API_VERSION_MINOR(version));
-	}
-
 	RHI::Limits GetLimits(VkPhysicalDevice device)
 	{
 		VkPhysicalDeviceProperties properties;
@@ -94,7 +89,7 @@ namespace VulkanSupport
 		vkGetPhysicalDeviceProperties(device, &properties);
 		RHI::GpuDescription gpu;
 		gpu.Name = properties.deviceName;
-		gpu.API = GetVersionName(properties.apiVersion);
+		gpu.API = VulkanTarget::GetName(properties.apiVersion);
 		gpu.Driver = std::to_string(properties.driverVersion);
 		switch (properties.deviceType)
 		{
@@ -125,11 +120,11 @@ namespace VulkanSupport
 		};
 		gpu.RayTracing = VulkanPhysicalDevice::HasRayTracing(device);
 
-		if (properties.apiVersion < MoravaVulkanVersion)
+		if (properties.apiVersion < VulkanTarget::Lowest)
 		{
-			gpu.Missing.push_back("it has " + gpu.API + ", and " + MoravaVulkanVersionName() + " is needed");
+			gpu.Missing.push_back("it has " + gpu.API + ", and " + VulkanTarget::GetName(VulkanTarget::Lowest) + " is needed");
 		}
-		else
+		else if (properties.apiVersion >= VK_API_VERSION_1_2 || has(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME))
 		{
 			VkPhysicalDeviceDriverProperties driver = {};
 			driver.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
@@ -231,7 +226,7 @@ namespace VulkanSupport
 
 		VkApplicationInfo application = {};
 		application.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-		application.apiVersion = MoravaVulkanVersion;
+		application.apiVersion = VulkanTarget::GetHighest();
 		VkInstanceCreateInfo info = {};
 		info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
 		info.pApplicationInfo = &application;

@@ -10,11 +10,11 @@
 #include "Core/Application.h"
 #include "Project/Project.h"
 #include "RHI/Vulkan/VulkanRHI.h"
+#include "RHI/Vulkan/VulkanSurface.h"
 #include "RHI/Vulkan/VulkanTarget.h"
 
 #include "VulkanChecks.h"
 
-#include <GLFW/glfw3.h>
 
 
 static bool s_Validation = true;
@@ -51,8 +51,6 @@ void VulkanContext::Init()
 {
 	MORAVA_CORE_INFO("VulkanContext::Init");
 
-	MORAVA_CORE_ASSERT(glfwVulkanSupported(), "GLFW must support Vulkan!");
-
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Application Info
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -60,13 +58,11 @@ void VulkanContext::Init()
 	appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
 	appInfo.pApplicationName = "Hazel";
 	appInfo.pEngineName = "Hazel";
-	appInfo.apiVersion = MoravaVulkanVersion;
+	appInfo.apiVersion = VulkanTarget::GetHighest();
 
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	// Extensions and Validation
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	// The surface extensions of this platform (Win32, X11, Wayland, Metal), as GLFW creates the surface
-	uint32_t glfwExtensionCount = 0;
 	// A shipped game doesn't validate: a customer's machine with the Vulkan SDK would load the layer otherwise
 	const ApplicationCommandLine& commandLine = Application::Get()->GetCommandLine();
 	if (Project::GetOpen() && Project::GetOpen()->Shipped && !commandLine.Validation)
@@ -80,8 +76,9 @@ void VulkanContext::Init()
 		MORAVA_CORE_INFO("Vulkan validation off (--no-validation or the editor's View > Vulkan Validation)");
 	}
 
-	const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-	std::vector<const char*> instanceExtensions(glfwExtensions, glfwExtensions + glfwExtensionCount);
+	// The surface extensions of this platform (Win32, X11, Wayland, Metal, Android)
+	std::vector<const char*> instanceExtensions = RHI::Vulkan::GetSurfaceExtensions();
+	MORAVA_CORE_ASSERT(!instanceExtensions.empty(), "The window system must support Vulkan!");
 	if (s_Validation)
 	{
 		instanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);

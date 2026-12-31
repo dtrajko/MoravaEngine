@@ -42,10 +42,10 @@ void VulkanRendererBasic::SetShaders()
 {
 }
 
-// The version the renderer is made for (RHI/Vulkan/VulkanTarget.h), not the driver's: Vulkan 1.2 on a 1.4 driver
+// The version the renderer uses (RHI/Vulkan/VulkanTarget.h), not the driver's: Vulkan 1.2 on a 1.4 driver
 const char* VulkanRendererBasic::RendererName()
 {
-	static const std::string name = MoravaVulkanVersionName();
+	static const std::string name = VulkanTarget::GetName(VulkanTarget::GetHighest());
 	return name.c_str();
 }
 

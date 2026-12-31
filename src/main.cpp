@@ -19,6 +19,7 @@
 #include "RHI/GpuChoice.h"
 #include "RHI/GpuFeatures.h"
 #include "RHI/Vulkan/VulkanSupport.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 #endif
 
 #include <memory>
@@ -98,6 +99,10 @@ int main(int argc, char** argv)
 	if (options.NoVulkan)
 	{
 		VulkanSupport::PretendMissing();
+	}
+	if (!options.VulkanVersion.empty() && !VulkanTarget::SetHighest(options.VulkanVersion))
+	{
+		Log::GetLogger()->warn("Command line: --vulkan takes 1.1, 1.1-bare or 1.2, got '{0}' (ignored)", options.VulkanVersion);
 	}
 	if (options.ListGpus)
 	{

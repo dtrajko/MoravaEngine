@@ -19,7 +19,6 @@
 #include <vector>
 
 
-struct GLFWmonitor;
 struct GLFWwindow;
 
 
@@ -56,7 +55,7 @@ private:
 
 	// Fullscreen and a window: Alt+Enter and F11 switch, Escape gives the mouse back, then leaves fullscreen (unless the game binds it)
 	void UpdateFullscreenKeys(GLFWwindow* window);
-	void SetFullscreen(GLFWwindow* window, bool fullscreen);
+	void SetFullscreen(bool fullscreen);
 	// F3, and the overlay's numbers to the renderer
 	void UpdateDebugOverlay(GLFWwindow* window);
 
@@ -67,9 +66,9 @@ private:
 	void ApplyTextureDetail(); // the quality level's textures, before a scene is opened
 	void SetRenderScale(float scale); // the player's (0: the quality tier's)
 	void SetQuality(QualityTier tier, const char* why);
-	void ApplyPlayerRequests(GLFWwindow* window);
+	void ApplyPlayerRequests();
 	// The scripts' view of the display: the sizes (fullscreen's, or in a window those that fit), the one in use, VSync, the tier
-	void UpdateDisplayState(GLFWwindow* window);
+	void UpdateDisplayState();
 	// The first-frames log: the first seconds of a scene (the game's start, Scene.Load), frame by frame at first, then each
 	// second, with the GPU's time and its largest passes, and the log file put on the disk at each line
 	// (PlayerProduct::SetDurableLog): when a computer turns off then, the log says how far it got
@@ -77,10 +76,10 @@ private:
 	void UpdateFirstFrames();
 
 	// A window's sizes on the monitor: the fullscreen sizes whose window, its frame included, fits in the monitor's work area
-	std::vector<PlayerResolution> GetWindowResolutions(GLFWmonitor* monitor) const;
+	std::vector<PlayerResolution> GetWindowResolutions() const;
 	// Out of fullscreen, or a new size in a window: the player's resolution (the largest that fits, no larger than it; none
 	// chosen: the project's window), centered on the monitor's work area, not maximized
-	void PlaceWindow(GLFWwindow* window);
+	void PlaceWindow();
 
 	Scene m_Scene;
 	std::string m_ScenePath; // the scene's file: Scene.Reload opens it again
@@ -108,7 +107,8 @@ private:
 	bool m_DebugOverlay = false;
 	PlayerResolution m_Resolution; // the player's choice: fullscreen's display mode, a window's size (0 x 0: none chosen)
 	std::vector<PlayerResolution> m_Resolutions;
-	GLFWmonitor* m_ResolutionsMonitor = nullptr; // the monitor m_Resolutions are of
+	bool m_HasResolutions = false;
+	const void* m_ResolutionsDisplay = nullptr; // the display m_Resolutions are of
 	bool m_ResolutionsFullscreen = false;        // and for which: fullscreen's, or a window's
 	glm::ivec4 m_WindowFrame = glm::ivec4(8, 31, 8, 8); // the window's frame (left, top, right, bottom), as last seen in a window
 	bool m_FirstFramesOn = false;

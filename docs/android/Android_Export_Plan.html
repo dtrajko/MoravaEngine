@@ -132,7 +132,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#today">What blocks Android today</a></li>
       <li><a href="#architecture">The shape of the port</a></li>
       <li><a href="#phase-0">Phase 0: spikes</a></li>
-      <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a></li>
+      <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1 as built</a>)</li>
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a></li>
       <li><a href="#phase-3">Phase 3: scripts and input</a></li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a></li>
@@ -291,16 +291,30 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       </ul> Then check which of the 28 <code>nonuniformEXT</code> shaders the renderer loads with ray tracing off; any that load without descriptor indexing enabled is a bug on desktop GPUs too.</li>
     <li><b>ASTC encoding.</b> Build Arm's <code>astc-encoder</code> (Apache 2.0) into the cooking tools. Time it on Sample's textures at 6×6 and 4×4, and compare quality with the BC7 output.</li>
   </ul>
+  <div class="box note" id="phase-0-found"><b>As found (2026-12-31)</b>
+    <ul>
+      <li><b>C# scripts with NativeAOT: yes, and from Windows.</b> All of Outpost's scripts with ScriptCore became one library for arm64 in 5 seconds, 3.3 MB, with .NET 10.0.16 and NDK 28.2. It needs only Android's own <code>libc</code>, <code>libm</code> and <code>libdl</code>, and has the 16 KB pages Google Play asks for. No WSL is needed.</li>
+      <li><b>It runs</b> on the Android 16 emulator (the x64 build, and the arm64 one translated): the list of types, all 36 script classes made with <code>Activator.CreateInstance</code>, their 615 public fields read and set by reflection, an exception caught, calls from C# into C++. About 50 ms in all (x64). On the Redmi Note 13 Pro (Android 16): the same results in 11 to 14 ms, the library loaded in under 1 ms.</li>
+      <li><b>How</b>: a small project that references the finished <code>Morava.ScriptCore.dll</code> and <code>Outpost.dll</code> and roots both (<code>TrimmerRootAssembly</code>), so the game's scripts aren't compiled a second time. <code>PublishAot</code>, <code>NativeLib=Shared</code>, <code>PublishAotUsingRuntimePack</code>, <code>DisableUnsupportedError</code>, <code>RuntimeIdentifier=linux-bionic-arm64</code>, the NDK's <code>clang.exe</code> as <code>CppLinker</code> (found by its name on the PATH, not by a full path) with <code>--target=aarch64-linux-android29</code>.</li>
+      <li><b>Vulkan 1.1 is enough</b>, as far as the desktop can show. Of 114 compiled shaders, 6 trace rays. The other 108 use nothing newer than Vulkan 1.1; what they ask for beyond the basics are arrays of cube maps (29 shaders) and more formats for storage images (9), both optional features a phone has to report. In the renderer, timeline semaphores and the host's query reset are used only where they exist. What is left is the version check in <code>VulkanSupport</code> and the target of <code>ShaderCompile</code>; WebGPU's shaders are compiled for 1.1 already.</li>
+      <li><b>The emulator proves nothing about GPUs</b>: it passes on the PC's (here an RTX 3070 Ti with Vulkan 1.4). It is good for starting, scripts, input and the app's life.</li>
+      <li><b>The Redmi Note 13 Pro</b> (Mali-G57 MC2, Vulkan 1.3, 7.6 GB for the GPU and the CPU together) has all that <code>src/RHI/GpuFeatures.cpp</code> asks for, at the normal level too: cube map arrays, the limits, the 8 formats. It lacks BC textures (ASTC instead), wireframe and pipeline statistics, which are optional, and ray tracing. So the question on it is speed. Phones with an older GPU still have to be read.</li>
+      <li><b>ASTC: fast enough for every build.</b> astcenc 5.7.1 (Arm, Apache 2.0) took 10 s for Outpost's 130 images at 6&times;6, medium quality, without the smaller levels (about a third more). 53 MB, where BC7's 8 bits a pixel would take 2.25 times as much.</li>
+      <li><b>The block size for color: 6&times;6</b>, as planned. Difference to the original (higher is closer): 4&times;4 48 to 60 dB, 6&times;6 37 to 52, 8&times;8 32 to 48; the first number is for rock and concrete, the last for the soldier. 8&times;8 loses much on rock and concrete. Not compared with our BC7 yet, and normal maps have to be judged in the picture: the encoder's number says little about them.</li>
+      <li><b>Open</b>: the values of an Adreno and of a weak phone (borrowed, or a device lab).</li>
+    </ul>
+  </div>
   <div class="box note"><b>Done when</b>each spike has a yes or no, a number (library size, cook time) and the chosen route written here. A "no" on NativeAOT switches Phase 3 to the Mono route before Phase 1 starts.</div>
 </section>
 
 <section id="phase-1">
   <h2>Phase 1: platform seams, on the desktop <span class="tag">engine</span></h2>
   <p>The whole of this phase is done and tested on Windows and Linux. Nothing Android-specific is added yet, so CI's existing smoke tests prove nothing broke. This is the phase that makes iOS cheap later.</p>
+  <p>In three PRs: <a href="#phase-1-1-built">1.1 graphics</a> (the clock, the window, the surface, Vulkan 1.1, the swapchain), 1.2 input, files and the app's life, 1.3 the script host and C#.</p>
   <ul>
     <li><b>Clock:</b> <code>Core/Timer.cpp</code> uses <code>std::chrono::steady_clock</code> instead of <code>glfwGetTime</code>.</li>
-    <li><b>Window:</b> <code>Application.cpp</code> gets the framebuffer size from <code>Window</code>. Monitor and video-mode code in <code>PlayerLayer.cpp</code> and <code>EnvMapVulkanRenderer.cpp</code> moves behind <code>Window</code> (<code>GetDisplayModes</code>, <code>SetFullscreen</code>), and a mobile window reports one mode.</li>
-    <li><b>Vulkan surface:</b> a <code>VulkanSurfaceProvider</code> gives <code>VulkanContextH2M</code> its instance extensions and gives <code>VulkanSwapChainH2M</code> its surface. The GLFW implementation keeps today's calls.</li>
+    <li><b>Window:</b> <code>Application.cpp</code> gets the framebuffer size from <code>Window</code>. Monitor and video-mode code in <code>PlayerLayer.cpp</code> and <code>Renderer.cpp</code> moves behind <code>Window</code> (<code>GetDisplayModes</code>, <code>SetFullscreen</code>), and a mobile window reports one mode.</li>
+    <li><b>Vulkan surface:</b> one place gives <code>VulkanContext</code> its instance extensions and <code>VulkanSwapchain</code> its surface. The GLFW implementation keeps today's calls.</li>
     <li><b>Vulkan 1.1 when ray tracing isn't used:</b>
       <ul>
         <li><code>VulkanSupport::ChooseDevice</code> accepts a Vulkan 1.1 device and turns ray tracing off on it</li>
@@ -318,6 +332,19 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
     <li><b>C#:</b> <code>Interop.cs</code> gets the exported entry point. The hot-reload <code>GameLoadContext</code> stays, but only the hostfxr build uses it (<code>#if !MORAVA_AOT</code>).</li>
   </ul>
   <div class="box note"><b>Done when</b>the Windows and Linux CI jobs pass unchanged, Sample plays in the editor and in MoravaPlayer, and MoravaPlayer also plays Sample with its scripts from a desktop NativeAOT library.</div>
+  <div class="box note" id="phase-1-1-built"><b>1.1, graphics: as built (2026-12-31)</b>
+    <ul>
+      <li><b>Vulkan 1.1 is enough now</b> (<code>src/RHI/Vulkan/VulkanTarget.h</code>). The renderer uses 1.2 where the GPU has it. On 1.1 it takes timeline semaphores and query resets from their extensions; without those it waits for every submission and has no GPU timers. The functions that came with 1.2 are asked of the device, because a program linked with them wouldn't start on a phone whose Vulkan library is of 1.1. Ray tracing needs 1.2.</li>
+      <li><b>One form of each shader</b>, not two as planned: SPIR-V 1.3 for all, on the desktop too, and 1.5 only for the 7 shaders that belong to ray tracing. The editor compiles cached files of the older form again by itself.</li>
+      <li><b><code>--vulkan 1.1</code></b> runs as on a phone, <code>--vulkan 1.1-bare</code> as on an old one without the two extensions. The instance then asks for 1.1 too, so the validation layer reports whatever needs more. It found the RHI's self-test, whose own shaders were made for 1.2. CI's Basic level run now uses <code>1.1-bare</code>.</li>
+      <li><b>The surface</b> is made in one file per platform: <code>RHI/Vulkan/VulkanSurface.h</code>, for the desktop <code>Platform/GLFW/GLFWVulkanSurface.cpp</code>.</li>
+      <li><b>The window may go and come back</b>: <code>Application::SetWindowGone</code> frees the surface and the swapchain and makes no frames until it is back. The scene and the GPU's resources stay. A surface that is lost during a frame is made again too. <code>--lose-window 3</code> does it every 3 seconds.</li>
+      <li><b>The window's display</b> (its modes, work area and refresh rate, pixels per point) is asked of <code>Window</code>. Its defaults are a phone's: one display, one mode. "Which monitor is the window on" existed three times and exists once.</li>
+      <li><b>The clock</b> is the standard library's, kept as a double: as a float its steps were a millisecond long after a few hours.</li>
+      <li><b>Checked</b> (RTX 3070 Ti, Debug, validation: no messages): Outpost's Base and BaseNight on 1.1, 1.1-bare and 1.1 at the Basic level, with the window lost up to 7 times in one run; 1.2, DirectX 12 and WebGPU as before. The pictures of 1.1 and 1.2 without ray tracing differ no more than two runs of 1.2 do (4 scenes, <code>Compare-APIs.ps1 -Vulkan11</code>). Not checked: a GPU that really has only 1.1.</li>
+      <li><b>Left for later</b>: ImGui's window backend and the keys and the mouse still come from GLFW (1.2, Phase 2).</li>
+    </ul>
+  </div>
 </section>
 
 <section id="phase-2">

@@ -8,7 +8,6 @@
 #include "ShaderCompileDXIL.h"
 
 #include "Platform/RHI/RHIShader.h"
-#include "RHI/Vulkan/VulkanTarget.h"
 #include "Renderer/ShaderSource.h"
 
 #include <shaderc/shaderc.hpp>
@@ -77,9 +76,8 @@ namespace ShaderCompile
 		shaderc::Compiler compiler;
 		shaderc::CompileOptions options;
 		DefineLevel(options, level);
-		// shaderc's version numbers are Vulkan's own encoding (variant 0), so the target version converts as it is
-		static_assert(static_cast<uint32_t>(shaderc_env_version_vulkan_1_2) == VK_API_VERSION_1_2, "shaderc's Vulkan version encoding changed");
-		options.SetTargetEnvironment(shaderc_target_env_vulkan, static_cast<shaderc_env_version>(MoravaVulkanVersion));
+		// (SPIR-V 1.3, which every GPU of the renderer reads; what is only for GPUs with ray tracing: 1.5)
+		options.SetTargetEnvironment(shaderc_target_env_vulkan, RHIShader::NeedsVulkan12(path) ? shaderc_env_version_vulkan_1_2 : shaderc_env_version_vulkan_1_1);
 		options.SetIncluder(std::make_unique<Includer>());
 
 		const shaderc::SpvCompilationResult module = compiler.CompileGlslToSpv(source, GetShaderKind(stage), path.c_str(), options);
@@ -257,7 +255,7 @@ namespace ShaderCompile
 		std::string source = stageSource;
 		shaderc::Compiler shaderCompiler;
 		shaderc::CompileOptions options;
-		options.SetTargetEnvironment(shaderc_target_env_vulkan, static_cast<shaderc_env_version>(MoravaVulkanVersion));
+		options.SetTargetEnvironment(shaderc_target_env_vulkan, shaderc_env_version_vulkan_1_2);
 		options.SetIncluder(std::make_unique<Includer>());
 		options.AddMacroDefinition("RHI_D3D12", "1");
 		DefineLevel(options, level);

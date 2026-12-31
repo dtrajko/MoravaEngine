@@ -83,7 +83,6 @@
 #include <glm/gtx/quaternion.hpp>
 
 #define GLFW_INCLUDE_NONE
-#include <GLFW/glfw3.h> // the monitor's refresh rate (the debug overlay)
 
 #include <algorithm>
 #include <array>
@@ -4194,48 +4193,9 @@ static void RecordBloomPasses()
 // Draws s_Framebuffer (linear HDR) into s_ViewportCompositeFramebuffer with exposure, ACES tonemapping and gamma
 // (Resources/Shaders/SceneComposite.glsl). The Viewport panel shows the result.
 // The debug overlay's frame numbers: the profiler's last finished frame and this frame's culling
-// The refresh rate of the monitor the window is on, in Hz (0: not known): its own monitor in fullscreen, else the one
-// most of the window covers. A variable refresh monitor (G-Sync, FreeSync) reports its highest rate
-static int GetWindowRefreshRate(GLFWwindow* window)
-{
-	GLFWmonitor* monitor = window ? glfwGetWindowMonitor(window) : nullptr;
-	if (window && !monitor)
-	{
-		int x = 0, y = 0, width = 0, height = 0;
-		glfwGetWindowPos(window, &x, &y);
-		glfwGetWindowSize(window, &width, &height);
-		int count = 0;
-		GLFWmonitor** monitors = glfwGetMonitors(&count);
-		long long best = 0;
-		for (int i = 0; i < count; i++)
-		{
-			const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
-			int mx = 0, my = 0;
-			glfwGetMonitorPos(monitors[i], &mx, &my);
-			if (!mode)
-			{
-				continue;
-			}
-			const long long overlapX = std::max(0, std::min(x + width, mx + mode->width) - std::max(x, mx));
-			const long long overlapY = std::max(0, std::min(y + height, my + mode->height) - std::max(y, my));
-			if (overlapX * overlapY > best)
-			{
-				best = overlapX * overlapY;
-				monitor = monitors[i];
-			}
-		}
-		if (!monitor)
-		{
-			monitor = glfwGetPrimaryMonitor();
-		}
-	}
-	const GLFWvidmode* mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
-	return mode ? mode->refreshRate : 0;
-}
-
 int Renderer::GetDisplayRefreshRate()
 {
-	return GetWindowRefreshRate(Application::Get()->GetWindow()->GetHandle());
+	return Application::Get()->GetWindow()->GetDisplayMode().RefreshRate; // (a variable refresh monitor, G-Sync or FreeSync: its highest)
 }
 
 // The window's present mode as the debug overlay says it: with VSync the frame rate stops at the display's refresh rate
@@ -4331,7 +4291,7 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 		frame.Device = device.Name;
 		frame.Driver = device.Vendor.empty() ? device.Driver : device.Vendor + " " + device.Driver;
 	}
-	frame.VSync = DescribeVSync(RHI::GetDevice()->GetSwapchain(), GetWindowRefreshRate(window->GetHandle()));
+	frame.VSync = DescribeVSync(RHI::GetDevice()->GetSwapchain(), Renderer::GetDisplayRefreshRate());
 	frame.FramesInFlight = RHI::GetDevice()->GetFramesInFlight();
 	// Without a game (the editor in Edit) the player's setting isn't in force: High draws the scene as it was made
 	frame.Quality = std::string(GetQualityTierName(s_QualityTier)) + (s_DebugOverlayHasGame ? "" : " (the scene as made)");
@@ -4740,10 +4700,9 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 		{
 			DebugOverlayFrame frame = GatherDebugOverlayFrame();
 			// The view's pixels (the editor's viewport, the player's window), the window's after them when they differ
-			int windowWidth = 0, windowHeight = 0;
-			glfwGetFramebufferSize(Application::Get()->GetWindow()->GetHandle(), &windowWidth, &windowHeight);
+			const auto [windowWidth, windowHeight] = Application::Get()->GetWindow()->GetFramebufferSize();
 			frame.Resolution = std::to_string(width) + " x " + std::to_string(height);
-			if ((windowWidth != (int)width || windowHeight != (int)height) && windowWidth > 0 && windowHeight > 0)
+			if ((windowWidth != width || windowHeight != height) && windowWidth > 0 && windowHeight > 0)
 			{
 				frame.Resolution += "  (window " + std::to_string(windowWidth) + " x " + std::to_string(windowHeight) + ")";
 			}

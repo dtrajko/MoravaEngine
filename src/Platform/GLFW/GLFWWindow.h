@@ -68,6 +68,15 @@ public:
 	virtual void SetCursorCaptured(bool captured) override;
 	virtual void SetFullscreen(bool fullscreen) override;
 	virtual bool IsFullscreen() override;
+	virtual const void* GetDisplay() override;
+	virtual DisplayMode GetDisplayMode() override;
+	virtual std::vector<DisplayMode> GetDisplayModes() override;
+	virtual WindowRect GetDisplayWorkArea() override;
+	virtual void SetFullscreenMode(const DisplayMode& mode) override;
+	virtual void SetWindowed(const WindowRect& rect) override;
+	virtual glm::ivec4 GetFrameSize() override;
+	virtual std::pair<uint32_t, uint32_t> GetFramebufferSize() override;
+	virtual float GetContentScale() override;
 	virtual bool GetShouldClose() override;
 
 	bool* getKeysPrev() { return keys_prev; }; // previous states of keys
@@ -91,6 +100,7 @@ public:
 	virtual inline const bool GetEventLogging() const override { return m_EventLoggingEnabled; }
 
 private:
+	GLFWmonitor* FindMonitor(); // GetDisplay
 	void KeepBelowDebugger(); // a fullscreen window, each frame (ProcessEvents)
 
 	GLFWwindow* m_GLFW_Window = nullptr;

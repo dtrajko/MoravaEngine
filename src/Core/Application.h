@@ -41,6 +41,8 @@ struct ApplicationCommandLine
 	bool MeasureGpus = false;      // --measure-gpus: every GPU's speed measured now, whatever was measured before (RHI/GpuSpeed.h)
 	bool MeasureThisGpu = false;   // --measure-this-gpu: what the engine starts itself with to measure one GPU (--gpu): no picture, only its speed
 	bool NoVulkan = false;         // --no-vulkan: as on a computer without Vulkan
+	float LoseWindow = 0.0f;       // --lose-window <seconds>: after each such time the window's surface goes for a second, as when an app leaves a phone's screen, a test
+	std::string VulkanVersion;     // --vulkan 1.1|1.1-bare|1.2: the highest Vulkan version to use (RHI/Vulkan/VulkanTarget.h)
 	bool NoD3D12 = false;          // --no-d3d12: as on a computer without a GPU for DirectX 12
 	std::string GraphicsAPI;       // --rhi vulkan|webgpu|d3d12: the RHI's backend the window is drawn with (default: Vulkan; a finished game: its Build setting)
 	std::string WebGPUNativeAPI;   // --webgpu-api vulkan|d3d12: what WebGPU runs on (default: Vulkan, else what there is; a finished game: Direct3D 12 first)
@@ -168,6 +170,9 @@ public:
 	// getters
 	inline Window* GetWindow() { return m_Window; }
 	inline AppScene* GetScene() { return m_Scene; }
+	// The window has nothing to draw into any more (between two frames; on Android an app that leaves the screen), or it is back:
+	// no frame is made in between, as when it is minimized. The scene and the GPU's resources stay
+	void SetWindowGone(bool gone);
 	inline RendererBasic* GetRenderer() { return m_Renderer; }
 
 	// setters
@@ -225,6 +230,8 @@ private:
 	// Hazel properties
 	Window* m_Window;
 	bool m_Minimized = false;
+	bool m_WindowGone = false; // SetWindowGone
+	void UpdateWindowTest();   // --lose-window
 	LayerStack m_LayerStack;
 
 	ImGuiLayer* m_ImGuiLayer = nullptr; // (none: a client without ImGui, see ApplicationClient::CreateImGuiLayer)

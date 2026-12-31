@@ -22,6 +22,7 @@
 
 #include "RHI/GpuFeatures.h"
 #include "RHI/Vulkan/VulkanSupport.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 
 #include <filesystem>
 #include <memory>
@@ -86,6 +87,10 @@ int main(int argc, char** argv)
 	if (commandLine.NoVulkan)
 	{
 		VulkanSupport::PretendMissing();
+	}
+	if (!commandLine.VulkanVersion.empty() && !VulkanTarget::SetHighest(commandLine.VulkanVersion))
+	{
+		Log::GetLogger()->warn("Command line: --vulkan takes 1.1, 1.1-bare or 1.2, got '{0}' (ignored)", commandLine.VulkanVersion);
 	}
 	RHI::SetAskedGpu(commandLine.Gpu); // (without --gpu: the player's, below)
 	VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain

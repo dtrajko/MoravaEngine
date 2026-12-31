@@ -153,7 +153,7 @@ void VulkanAllocator::Init(Ref<VulkanDevice> device)
 
 	// Initialize VulkanMemoryAllocator
 	VmaAllocatorCreateInfo allocatorInfo = {};
-	allocatorInfo.vulkanApiVersion = MoravaVulkanVersion;
+	allocatorInfo.vulkanApiVersion = VulkanTarget::GetUsed(device->GetPhysicalDevice()->GetProperties().apiVersion);
 	allocatorInfo.physicalDevice = device->GetPhysicalDevice()->GetVulkanPhysicalDevice();
 	allocatorInfo.device = device->GetVulkanDevice();
 	allocatorInfo.instance = VulkanContext::GetInstance();

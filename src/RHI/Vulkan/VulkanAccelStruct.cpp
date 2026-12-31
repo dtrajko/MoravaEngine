@@ -2,6 +2,7 @@
 #include "RHI/Vulkan/VulkanCommandList.h"
 #include "RHI/Vulkan/VulkanDevice.h"
 #include "RHI/Vulkan/VulkanResources.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 
 #include "Core/Log.h"
 
@@ -186,7 +187,7 @@ namespace RHI::Vulkan
 		{
 			return false;
 		}
-		vkResetQueryPool(device, Pool, 0, count);
+		VulkanTarget::Get().ResetQueryPool(device, Pool, 0, count);
 		return true;
 	}
 
@@ -465,7 +466,7 @@ namespace RHI::Vulkan
 		VkBufferDeviceAddressInfo addressInfo = {};
 		addressInfo.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO;
 		addressInfo.buffer = input;
-		const VkDeviceAddress inputAddress = vkGetBufferDeviceAddress(m_Device.GetVkDevice(), &addressInfo);
+		const VkDeviceAddress inputAddress = VulkanTarget::Get().GetBufferDeviceAddress(m_Device.GetVkDevice(), &addressInfo);
 		const VkDeviceAddress alignedAddress = AlignUp(inputAddress, InstanceAlignment);
 		uint8_t* target = (uint8_t*)mapped + (alignedAddress - inputAddress);
 		for (size_t i = 0; i < numInstances; i++)
