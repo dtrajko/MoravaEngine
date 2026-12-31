@@ -28,6 +28,7 @@
 
 #include "Project/Project.h"
 
+#include "UI/DebugOverlay.h"
 #include "UI/SceneUI.h"
 
 #include "Core/FrameLimiter.h"
@@ -2287,6 +2288,11 @@ static void ScreenGetSize(uint32_t* out)
 	out[1] = Renderer::GetViewportHeight();
 }
 
+static float ScreenGetDebugOverlayWidth()
+{
+	return DebugOverlay::GetWidth();
+}
+
 // ---- Ragdolls (Shooter Phase 12)
 
 static SceneRagdolls* GetRagdolls()
@@ -3051,6 +3057,7 @@ namespace ScriptBindings
 		api.Debug_DrawDot = DebugDrawDot;
 		api.Debug_DrawTriangle = DebugDrawTriangle;
 		api.Screen_GetSize = ScreenGetSize;
+		api.Screen_GetDebugOverlayWidth = ScreenGetDebugOverlayWidth;
 		api.Ragdoll_Start = RagdollStart;
 		api.Ragdoll_Stop = RagdollStop;
 		api.Ragdoll_IsActive = RagdollIsActive;

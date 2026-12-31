@@ -350,6 +350,14 @@ small picture never had: a wire thinner than its pixels stays broken.</p>
 <p class="meta">Measured in December 2026 on a GeForce RTX 3070 Ti at 2560 × 1369, High quality, at each scene's start, one run each.</p>
 <p>A quarter of the pixels doesn't make the frame four times as fast. Shadow maps, the bloom, the UI and the scaling itself cost the same as before, and so does the CPU. If the CPU is what the frame waits for, the render scale changes nothing (<a href="45-measuring-and-optimizing.html">chapter 45</a>).</p>
 <p>The textures need a hint too. The GPU chooses a smaller mip level when a surface covers fewer pixels (<a href="07-textures-and-samplers.html">chapter 7</a>), and for the small picture it would choose blurred ones. The shaders therefore ask for sharper levels than the small picture needs.</p>
+<h3 id="auto-render-scale">Automatic: like a driver on a mountain road</h3>
+<p>A GPU isn't always equally fast. In a laptop it gets hot and slows down, sometimes to a tenth, and a fight costs more than an empty road. A driver on a mountain road doesn't choose one gear for the whole trip: they shift down when the engine struggles, and up again when the road
+is flat. The engine does this with the render scale, while the player leaves it on Automatic.</p>
+<p>It looks at the GPU's time for a frame. For 60 frames a second there are 16.7 ms. If the frames of half a second take more, the scale goes down. How far? The time goes roughly with the pixels, and the pixels with the scale <i>squared</i>, hence the square root:</p>
+<pre data-source="src/Renderer/AutoRenderScale.cpp">Set(StepBelow(m_Scale, m_Scale * std::sqrt(budgetMs * AfterLowering / median)));</pre>
+<p>An example: at 100 % a frame takes 26 ms. 80 percent of 16.7 are 13.3 ms, and √(13.3 / 26) = 0.72. The next step below is 67 %.</p>
+<p>Going up is the harder part. A driver who shifts up too early has to shift down again at once, and does it at every bend. The engine waits until there has been room for 3 seconds. If the GPU can't hold the new step, it waits 6 seconds the next time, then 12, up to a minute. Control
+engineers call the gap between "too slow" and "fast enough to try" <i>hysteresis</i>. Without it, the picture would jump back and forth at the limit.</p>
 </section>
 
 <section>

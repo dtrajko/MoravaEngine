@@ -205,6 +205,13 @@ namespace FrameLimiter
 		return s_Reason;
 	}
 
+	int GetWantedFrameRate()
+	{
+		constexpr int Wanted = 60;
+		const int limit = GetActiveLimit();
+		return limit > 0 ? std::min(limit, Wanted) : Wanted;
+	}
+
 	void Wait()
 	{
 		const int limit = GetActiveLimit();

@@ -315,7 +315,8 @@ static void RenderScaleCombo()
 			"and Performance. With TAA the picture is built up over many frames and comes\n"
 			"close to the full one; with the others it is enlarged along its edges and sharpened.\n"
 			"The UI, the outlines and the debug drawings keep the Viewport's size.\n"
-			"Automatic: 100 %% in Edit, in Play the player's setting (Quality.RenderScale) or the quality level's.\n"
+			"Automatic: 100 %% in Edit, in Play the player's setting (Quality.RenderScale) or the quality level's,\n"
+			"and less while the GPU can't draw 60 frames a second (or the frame rate limit).\n"
 			"A view setting: not saved with the scene. The Debug Overlay (F3) shows it and its cost.");
 	}
 }

@@ -109,6 +109,9 @@ public:
 	// and height (0.5 to 1) and scaled up; the UI stays at the view's size. 0 (the start): the quality tier's. ViewOptions' wins
 	static void SetRenderScale(float scale);
 	static float GetRenderScale(); // in use: never 0
+	// While no render scale is chosen: lower than the quality tier's as long as the GPU can't draw this many frames a second, and
+	// back when it can (AutoRenderScale). 0 (the start): never. A running game's owner sets it each frame
+	static void SetAutoRenderScale(int framesPerSecond);
 	static glm::uvec2 GetRenderSize(); // the scene's size in the last frame (GetViewportWidth, GetViewportHeight: the view's)
 	// The game's clock for what moves on its own (the particles: Particles), each frame while a game runs: its
 	// time scale (0 while it is paused). Not running (the editor's Edit, the start): only the selected emitters emit, on

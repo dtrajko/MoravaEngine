@@ -598,11 +598,14 @@ void UpdatePlayMode(Camera* camera, float frameTime)
 	{
 		StopPlay();
 		Renderer::SetGameTime(false, 1.0f);
+		Renderer::SetAutoRenderScale(0);
 		UpdateViewModelView();
 		return;
 	}
 	// The particles' clock: the game's while it runs (Play or Simulate; still while paused), else the editor's preview
 	Renderer::SetGameTime(IsPlaying(), s_Paused ? 0.0f : s_GameLoop.GetTimeScale());
+	// In Play the render scale follows the GPU's speed while it is automatic, as in the player (not in a run that measures frames)
+	Renderer::SetAutoRenderScale(s_PlayState == PlayState::Play && Application::Get()->GetCommandLine().FrameStatsWarmup < 0.0f ? FrameLimiter::GetWantedFrameRate() : 0);
 	UpdateViewModelView();
 	if (!IsPlaying())
 	{

@@ -196,6 +196,14 @@ void PlayerLayer::UpdateFirstFrames()
 // A line each minute: a GPU that slows down as it gets hot, or loses its power, shows in the log of a player who has a problem
 void PlayerLayer::LogEachMinute(float frameTime)
 {
+	if (m_FramesAfterLoad < 3)
+	{
+		m_FramesAfterLoad++;
+		return;
+	}
+	const float scale = Renderer::GetRenderScale();
+	m_Minute.LowestScale = std::min(m_Minute.LowestScale, scale);
+	m_Minute.HighestScale = std::max(m_Minute.HighestScale, scale);
 	m_Minute.Seconds += frameTime;
 	m_Minute.Frames++;
 	m_Minute.Longest = std::max(m_Minute.Longest, frameTime);
@@ -222,11 +230,13 @@ void PlayerLayer::LogMinute()
 		return;
 	}
 	const std::string time = m_Minute.Seconds < 60.0f ? std::to_string((int)m_Minute.Seconds) + " s" : "minute";
+	const std::string scale = m_Minute.LowestScale < m_Minute.HighestScale ? fmt::format("{0:.0f} to {1:.0f}", m_Minute.LowestScale * 100.0f, m_Minute.HighestScale * 100.0f) :
+		fmt::format("{0:.0f}", m_Minute.HighestScale * 100.0f);
 	const int limit = FrameLimiter::GetActiveLimit();
 	const std::string reason = FrameLimiter::GetActiveReason();
-	Log::GetLogger()->info("The last {8}: {0:.0f} fps, the longest frame {1:.0f} ms, GPU {2:.1f} ms a frame; {3}, render scale {4:.0f} %, frame rate limit {5}{6}{7}",
+	Log::GetLogger()->info("The last {8}: {0:.0f} fps, the longest frame {1:.0f} ms, GPU {2:.1f} ms a frame; {3}, render scale {4} %, frame rate limit {5}{6}{7}",
 		(double)m_Minute.Frames / m_Minute.Seconds, m_Minute.Longest * 1000.0f, m_Minute.GpuFrames ? m_Minute.GpuMs / m_Minute.GpuFrames : 0.0,
-		GetQualityTierName(Renderer::GetQualityTier()), Renderer::GetRenderScale() * 100.0f, limit > 0 ? std::to_string(limit) : std::string("off"),
+		GetQualityTierName(Renderer::GetQualityTier()), scale, limit > 0 ? std::to_string(limit) : std::string("off"),
 		reason.empty() ? "" : " (" + reason + ")", FrameLimiter::IsOnBattery() ? ", on battery" : "", time);
 	if (!health.empty())
 	{
@@ -576,6 +586,8 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	// Menus and a paused game need no more than 60 frames a second (not in a run that measures frames, or with --fps-limit)
 	const ApplicationCommandLine& options = Application::Get()->GetCommandLine();
 	FrameLimiter::SetMenuShown((m_GameLoop.GetTimeScale() == 0.0f || m_Systems.IsMenuShown()) && options.FrameRateLimit < 0 && options.FrameStatsWarmup < 0.0f);
+	// The render scale, while automatic, follows the GPU's speed (not in a run that measures frames, unless it measures this)
+	Renderer::SetAutoRenderScale(options.FrameStatsWarmup < 0.0f || options.SlowGpu > 1.0f ? FrameLimiter::GetWantedFrameRate() : 0);
 	Renderer::SetGameTime(true, m_GameLoop.GetTimeScale()); // the particles move on the game's time
 	bool fullscreen = false;
 	if (m_Systems.TakeFullscreenRequest(fullscreen) && fullscreen != (glfwGetWindowMonitor(window) != nullptr))
@@ -650,6 +662,7 @@ void PlayerLayer::LoadScene(const std::string& path)
 	m_ScenePath = ProjectPaths::Normalize(path);
 	m_SceneName = name;
 	LogMinute(); // (a minute of one scene)
+	m_FramesAfterLoad = 0;
 	Renderer::OnSceneReplaced(); // what the probes gathered belongs to the scene that went
 	m_Systems.SetSceneInfo(name, m_ScenePath);
 	m_Systems.Restart();

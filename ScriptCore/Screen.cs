@@ -19,6 +19,12 @@ namespace Morava
             }
         }
 
+        /// <summary>
+        /// How many pixels the debug overlay (F3) covers from the right edge, 0 while it is hidden: a HUD can move what it
+        /// shows there aside.
+        /// </summary>
+        public static float DebugOverlayWidth => Interop.Game->Screen_GetDebugOverlayWidth();
+
         /// <summary>Its width over its height (16/9 before it has a size).</summary>
         public static float Aspect
         {
