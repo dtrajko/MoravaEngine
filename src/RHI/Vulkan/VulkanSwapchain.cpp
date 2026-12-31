@@ -351,6 +351,7 @@ namespace RHI::Vulkan
 		else if (result != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: present failed: VkResult {0}", (int)result);
+			VulkanDevice::ReportIfLost(result, "Vulkan, a present");
 		}
 	}
 }

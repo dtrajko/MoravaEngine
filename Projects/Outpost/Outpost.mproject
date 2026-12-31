@@ -13,7 +13,7 @@ Project:
     ProductName: Outpost
     Company: Morava Games
     Version: 0.1.0
-    DefaultQuality: Medium
+    DefaultQuality: Auto
     Scenes:
       - {File: Scenes/MainMenu.mscene, FileID: 2410631777388087355}
       - {File: Scenes/Greybox.mscene, FileID: 7435559385999161479}

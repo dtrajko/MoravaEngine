@@ -1,4 +1,5 @@
 #include "RHI/D3D12/D3D12CommandList.h"
+#include "RHI/DeviceLost.h"
 #include "RHI/GpuSpeed.h"
 
 #include "RHI/D3D12/D3D12BuiltinShaders.h"
@@ -211,6 +212,14 @@ namespace RHI::D3D12
 				Log::GetLogger()->warn("RHI DirectX 12: no debug layer (Windows' optional feature \"Graphics Tools\"): nothing is checked");
 			}
 		}
+		// DirectX's record of what the GPU was doing when it is lost (LogLostWork): a setting for the devices made after it
+		ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> record;
+		if ((desc.EnableValidation || desc.RecordLostWork) && SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&record))))
+		{
+			record->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+			record->SetBreadcrumbContextEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+			record->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+		}
 		const std::unique_ptr<FoundGpus> found = GetKeptGpus() ? std::move(GetKeptGpus()) : std::make_unique<FoundGpus>(LookForGpus());
 		std::vector<GpuDescription> gpus = found->Descriptions;
 		AddGpuSpeeds(gpus);
@@ -360,6 +369,79 @@ namespace RHI::D3D12
 		}
 	}
 
+	// Why the device is gone, as DirectX says it
+	static const char* GetRemovedReason(HRESULT reason)
+	{
+		switch (reason)
+		{
+			case DXGI_ERROR_DEVICE_HUNG:           return "hung: work that never ended or took longer than Windows allows (2 s)";
+			case DXGI_ERROR_DEVICE_REMOVED:        return "removed: the GPU is gone, or its driver was updated or turned off";
+			case DXGI_ERROR_DEVICE_RESET:          return "reset: a command was wrong";
+			case DXGI_ERROR_DRIVER_INTERNAL_ERROR: return "a fault in the driver";
+			case DXGI_ERROR_INVALID_CALL:          return "a call that isn't allowed";
+			default:                               return "no known reason";
+		}
+	}
+
+	// DirectX's record of a lost device (DRED): the command lists the GPU had begun and not finished, how far it came in each,
+	// and what was at the address it couldn't read. It is on for debug layer runs and for a game started again after a lost GPU
+	void D3D12Device::LogLostWork()
+	{
+		ComPtr<ID3D12DeviceRemovedExtendedData1> record;
+		D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT1 breadcrumbs = {};
+		D3D12_DRED_PAGE_FAULT_OUTPUT1 fault = {};
+		if (FAILED(m_Device.As(&record)) || FAILED(record->GetAutoBreadcrumbsOutput1(&breadcrumbs)))
+		{
+			Log::GetLogger()->info("RHI DirectX 12: no record of what the GPU was doing");
+			return;
+		}
+		int lists = 0;
+		for (const D3D12_AUTO_BREADCRUMB_NODE1* node = breadcrumbs.pHeadAutoBreadcrumbNode; node && lists < 16; node = node->pNext)
+		{
+			const UINT32 done = node->pLastBreadcrumbValue ? *node->pLastBreadcrumbValue : 0;
+			if (done == 0 || done >= node->BreadcrumbCount)
+			{
+				continue; // (not begun, or finished)
+			}
+			lists++;
+			// The engine's passes around the place (BeginMarker): the last one begun
+			std::string pass;
+			for (UINT32 i = 0; i < node->BreadcrumbContextsCount; i++)
+			{
+				const D3D12_DRED_BREADCRUMB_CONTEXT& context = node->pBreadcrumbContexts[i];
+				if (context.BreadcrumbIndex <= done && context.pContextString)
+				{
+					pass = ToUtf8(context.pContextString);
+				}
+			}
+			Log::GetLogger()->critical("RHI DirectX 12: the GPU had begun '{0}': {1} of {2} commands done, the next one of kind {3} (D3D12_AUTO_BREADCRUMB_OP){4}",
+				node->pCommandListDebugNameW ? ToUtf8(node->pCommandListDebugNameW) : std::string("a command list"), done, node->BreadcrumbCount,
+				(int)node->pCommandHistory[done], pass.empty() ? std::string() : ", in '" + pass + "'");
+		}
+		if (SUCCEEDED(record->GetPageFaultAllocationOutput1(&fault)) && fault.PageFaultVA != 0)
+		{
+			Log::GetLogger()->critical("RHI DirectX 12: the GPU read or wrote at 0x{0:x}, where nothing is (any more)", fault.PageFaultVA);
+			const auto list = [](const D3D12_DRED_ALLOCATION_NODE1* node, const char* what)
+			{
+				for (int count = 0; node && count < 16; node = node->pNext, count++)
+				{
+					Log::GetLogger()->critical("  {0}: '{1}' (kind {2})", what, node->ObjectNameW ? ToUtf8(node->ObjectNameW) : std::string("no name"), (int)node->AllocationType);
+				}
+			};
+			list(fault.pHeadExistingAllocationNode, "there now");
+			list(fault.pHeadRecentFreedAllocationNode, "freed not long ago");
+		}
+	}
+
+	void D3D12Device::LoseForTest()
+	{
+		ComPtr<ID3D12Device5> device;
+		if (SUCCEEDED(m_Device.As(&device)))
+		{
+			device->RemoveDevice();
+		}
+	}
+
 	bool D3D12Device::CheckResult(HRESULT result, const char* what)
 	{
 		if (SUCCEEDED(result) || m_IsLost)
@@ -371,7 +453,10 @@ namespace RHI::D3D12
 		if (FAILED(reason))
 		{
 			m_IsLost = true;
-			Log::GetLogger()->critical("RHI DirectX 12: the device is lost ({0}): 0x{1:08x}", what, (uint32_t)reason);
+			char text[160];
+			snprintf(text, sizeof(text), "DirectX 12, %s: 0x%08x, %s", what, (uint32_t)reason, GetRemovedReason(reason));
+			ReportDeviceLost(text);
+			LogLostWork();
 		}
 		else
 		{

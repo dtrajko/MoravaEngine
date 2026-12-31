@@ -56,7 +56,7 @@ namespace Outpost
         public Entity? DisplayDropdown;
         public Entity? ResolutionDropdown;
         public Entity? VSyncDropdown;
-        /// <summary>The frame rate limit: Off, 60, 120, 144, 240 (FrameRateOptions).</summary>
+        /// <summary>The frame rate limit: Off, 30, 60, 120, 144, 240 (FrameRateOptions).</summary>
         public Entity? FrameRateDropdown;
         /// <summary>On a laptop's battery: 60 fps (0), As plugged in (1).</summary>
         public Entity? BatteryDropdown;
@@ -76,7 +76,7 @@ namespace Outpost
         GameDifficulty levelDifficulty; // the difficulty the level started on (InLevel)
 
         // The frame rate limit's choices (0: none), and the battery's limit when it has one
-        static readonly int[] FrameRateOptions = { 0, 60, 120, 144, 240 };
+        static readonly int[] FrameRateOptions = { 0, 30, 60, 120, 144, 240 };
         const int BatteryLimit = 60;
 
         // The quality list's options in order: automatic (the GPU's), then the levels

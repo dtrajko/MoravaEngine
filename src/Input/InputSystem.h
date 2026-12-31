@@ -86,6 +86,13 @@ public:
 	// which takes it (UI/SceneUI). Set before Update, each frame
 	void SetBlockedMouseButtons(uint32_t buttons) { m_BlockedMouseButtons = buttons; }
 	bool IsMouseButtonBlocked(int button) const { return button >= 0 && button < 32 && (m_BlockedMouseButtons >> button) & 1u; }
+	// Held down now, or pressed and released again since the last frame: at a low frame rate a quick click fits between two
+	// frames, and asking only whether it is held would lose it. It counts as held for one frame
+	static bool IsKeyDown(GLFWwindow* window, int key);
+	static bool IsMouseButtonDown(GLFWwindow* window, int button);
+	// The window's: before it takes the events, and at each press among them
+	static void BeginEvents();
+	static void NotePress(GLFWwindow* window, int code, bool mouse);
 	// The mouse buttons held down in the window now (bit i: GLFW_MOUSE_BUTTON_1 + i)
 	static uint32_t ReadMouseButtons(GLFWwindow* window);
 

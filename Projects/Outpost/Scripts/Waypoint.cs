@@ -46,6 +46,8 @@ namespace Outpost
         UIRect? rect;
         UIImage? image;
         UIText? label;
+        UIRect? labelRect;
+        const float LabelMargin = 12.0f; // between the text and the screen's edge, in the canvas's units
         float pulse;
 
         protected override void OnCreate()
@@ -55,6 +57,7 @@ namespace Outpost
             rect = GetComponent<UIRect>();
             image = GetComponent<UIImage>();
             label = Label?.GetComponent<UIText>();
+            labelRect = Label?.GetComponent<UIRect>();
             if (player == null || camera == null || rect == null)
                 Log.Warn($"{Name}: parts missing (the Player, the Camera, its UI Rect): no waypoint");
             Show(false);
@@ -114,6 +117,14 @@ namespace Outpost
             if (far > limit)
                 ndc *= limit / far;
             ndc.Y = MathF.Min(ndc.Y, 1.0f - TopMargin); // (over the top band: just under it)
+            // The canvas's size in its own units (1920 x 1080, its scale halfway between the width's and the height's)
+            float canvasWidth = MathF.Sqrt(1920.0f * 1080.0f * Screen.Aspect), canvasHeight = canvasWidth / Screen.Aspect;
+            if (labelRect != null)
+            {
+                // The text is under the mark: room for both at the bottom
+                float below = rect.Size.Y * 0.5f + labelRect.Position.Y + labelRect.Size.Y + LabelMargin;
+                ndc.Y = MathF.Max(ndc.Y, 2.0f * below / canvasHeight - 1.0f);
+            }
             Vector2 at = new Vector2(0.5f + 0.5f * ndc.X, 0.5f - 0.5f * ndc.Y); // (the UI's y down from the top)
             if (rect.AnchorMin != at)
             {
@@ -128,6 +139,14 @@ namespace Outpost
                 floors < 0 ? $"   {-floors} FLOOR{(floors < -1 ? "S" : "")} DOWN" : "");
             if (label != null && label.Text != text)
                 label.Text = text;
+            if (label != null && labelRect != null)
+            {
+                // At a side of the screen the text moves in, so that it is never cut off (its width: about 0.6 of its size a letter)
+                float half = text.Length * label.Size * 0.3f + LabelMargin, center = at.X * canvasWidth;
+                float moved = half * 2.0f < canvasWidth ? MathF.Round(Math.Clamp(center, half, canvasWidth - half) - center) : 0.0f;
+                if (labelRect.Position.X != moved)
+                    labelRect.Position = labelRect.Position with { X = moved };
+            }
             pulse += dt;
             float near = Math.Clamp((distance - HideWithin) / MathF.Max(0.01f, FadeFrom - HideWithin), 0.0f, 1.0f);
             float alpha = (Dimmed + (1.0f - Dimmed) * near) * (0.8f + 0.2f * MathF.Sin(pulse * 4.0f));

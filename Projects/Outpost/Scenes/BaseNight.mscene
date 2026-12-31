@@ -19986,7 +19986,7 @@ Entities:
     UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 202], Size: [560, 44], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIDropdown:
-      Options: [Off, 60, 120, 144, 240]
+      Options: [Off, 30, 60, 120, 144, 240]
       Value: 0
       Interactable: true
       ListColor: [0.05, 0.055, 0.05, 0.97]

@@ -8,9 +8,21 @@
 
 #include <algorithm>
 #include <set>
+#include <vector>
 
 
 static float s_MouseWheel = 0.0f; // notches since the last Update
+// The keys and buttons pressed among the last events: released again before the frame looked, glfwGetKey knows nothing of them
+namespace
+{
+	struct Press
+	{
+		GLFWwindow* Window;
+		int Code;
+		bool Mouse;
+	};
+}
+static std::vector<Press> s_PressedNow;
 static GLFWwindow* s_MouseCapturedWindow = nullptr; // the window the game's mouse is captured in
 
 void InputSystem::AddMouseWheel(float notches)
@@ -18,12 +30,40 @@ void InputSystem::AddMouseWheel(float notches)
 	s_MouseWheel += notches;
 }
 
+void InputSystem::BeginEvents()
+{
+	s_PressedNow.clear();
+}
+
+void InputSystem::NotePress(GLFWwindow* window, int code, bool mouse)
+{
+	s_PressedNow.push_back({ window, code, mouse });
+}
+
+static bool WasPressedNow(GLFWwindow* window, int code, bool mouse)
+{
+	return std::any_of(s_PressedNow.begin(), s_PressedNow.end(), [&](const Press& press)
+	{
+		return press.Window == window && press.Code == code && press.Mouse == mouse;
+	});
+}
+
+bool InputSystem::IsKeyDown(GLFWwindow* window, int key)
+{
+	return window && key >= 0 && (glfwGetKey(window, key) == GLFW_PRESS || WasPressedNow(window, key, false));
+}
+
+bool InputSystem::IsMouseButtonDown(GLFWwindow* window, int button)
+{
+	return window && button >= 0 && (glfwGetMouseButton(window, button) == GLFW_PRESS || WasPressedNow(window, button, true));
+}
+
 uint32_t InputSystem::ReadMouseButtons(GLFWwindow* window)
 {
 	uint32_t buttons = 0;
 	for (int button = 0; window && button <= GLFW_MOUSE_BUTTON_LAST && button < 32; button++)
 	{
-		if (glfwGetMouseButton(window, button) == GLFW_PRESS)
+		if (InputSystem::IsMouseButtonDown(window, button))
 		{
 			buttons |= 1u << button;
 		}
@@ -57,11 +97,6 @@ static float ApplyDeadZone(float value, float deadZone)
 	return ApplyDeadZone(glm::vec2(value, 0.0f), deadZone).x;
 }
 
-static bool IsKeyDown(GLFWwindow* window, int key)
-{
-	return key >= 0 && glfwGetKey(window, key) == GLFW_PRESS;
-}
-
 glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& binding, InputActionType type) const
 {
 	glm::vec2 value(0.0f);
@@ -80,7 +115,7 @@ glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& bindi
 			break;
 		case InputBindingSource::MouseButton:
 			// A press that began over the game's UI is the UI's (a click on a button doesn't also fire the gun)
-			value.x = glfwGetMouseButton(window, binding.Code) == GLFW_PRESS && !IsMouseButtonBlocked(binding.Code) ? 1.0f : 0.0f;
+			value.x = InputSystem::IsMouseButtonDown(window, binding.Code) && !IsMouseButtonBlocked(binding.Code) ? 1.0f : 0.0f;
 			break;
 		case InputBindingSource::MouseDelta:
 			value = m_MouseRate;
@@ -156,7 +191,7 @@ void InputSystem::Update(GLFWwindow* window, bool enabled, float frameTime)
 	// motion, as a rate, and the wheel's notches
 	auto clicked = [&](int button)
 	{
-		return glfwGetMouseButton(window, button) == GLFW_PRESS && !IsMouseButtonBlocked(button); // a click on the UI is the UI's
+		return InputSystem::IsMouseButtonDown(window, button) && !IsMouseButtonBlocked(button); // a click on the UI is the UI's
 	};
 	if (m_MouseHeldBack && (!m_MouseCaptureWanted || (m_Enabled && (clicked(GLFW_MOUSE_BUTTON_LEFT) || clicked(GLFW_MOUSE_BUTTON_RIGHT)))))
 	{
@@ -331,7 +366,7 @@ static bool IsAnythingHeld(GLFWwindow* window)
 {
 	for (int key = GLFW_KEY_SPACE; key <= GLFW_KEY_LAST; key++)
 	{
-		if ((key == GLFW_KEY_ESCAPE || IsRebindableKey(key)) && glfwGetKey(window, key) == GLFW_PRESS)
+		if ((key == GLFW_KEY_ESCAPE || IsRebindableKey(key)) && InputSystem::IsKeyDown(window, key))
 		{
 			return true;
 		}
@@ -422,7 +457,7 @@ void InputSystem::UpdateRebind(GLFWwindow* window)
 
 	InputBinding& binding = m_Map.Actions[m_Rebind.Action].Bindings[m_Rebind.Binding];
 	const int gamepadButton = FindGamepadButtonDown();
-	if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS || gamepadButton == GLFW_GAMEPAD_BUTTON_BACK)
+	if (InputSystem::IsKeyDown(window, GLFW_KEY_ESCAPE) || gamepadButton == GLFW_GAMEPAD_BUTTON_BACK)
 	{
 		CancelRebind();
 		return;
@@ -444,7 +479,7 @@ void InputSystem::UpdateRebind(GLFWwindow* window)
 	{
 		for (int key = GLFW_KEY_SPACE; key <= GLFW_KEY_LAST && !found; key++)
 		{
-			if (IsRebindableKey(key) && glfwGetKey(window, key) == GLFW_PRESS)
+			if (IsRebindableKey(key) && InputSystem::IsKeyDown(window, key))
 			{
 				if (int* part = InputMap::GetCompositeKey(pressed, m_Rebind.Part))
 				{
@@ -460,7 +495,7 @@ void InputSystem::UpdateRebind(GLFWwindow* window)
 		}
 		for (int button = GLFW_MOUSE_BUTTON_LEFT; button <= GLFW_MOUSE_BUTTON_MIDDLE && !found && m_Rebind.Part == InputBindingPart::Whole; button++)
 		{
-			if (glfwGetMouseButton(window, button) == GLFW_PRESS)
+			if (InputSystem::IsMouseButtonDown(window, button))
 			{
 				pressed.Source = InputBindingSource::MouseButton;
 				pressed.Code = button;

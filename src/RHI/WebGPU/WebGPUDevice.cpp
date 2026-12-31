@@ -1,4 +1,5 @@
 #include "RHI/WebGPU/WebGPUCommandList.h"
+#include "RHI/DeviceLost.h"
 #include "RHI/GpuSpeed.h"
 #include "RHI/GpuFeatures.h"
 
@@ -353,7 +354,7 @@ namespace RHI::WebGPU
 		{
 			if (reason != wgpu::DeviceLostReason::Destroyed && reason != wgpu::DeviceLostReason::CallbackCancelled)
 			{
-				Log::GetLogger()->critical("WebGPU: the device is lost: {0}", ToString(message));
+				ReportDeviceLost("WebGPU: " + std::string(ToString(message)));
 			}
 		});
 		Wait(m_Adapter.RequestDevice(&deviceDesc, wgpu::CallbackMode::AllowProcessEvents,
@@ -448,6 +449,15 @@ namespace RHI::WebGPU
 		m_FrameDone[GetFrameIndex()] = {};
 		Poll();
 		return waitedMs;
+	}
+
+	void WebGPUDevice::LoseForTest()
+	{
+#if defined(__EMSCRIPTEN__)
+		ReportDeviceLost("a test"); // (a browser can't be asked for it)
+#else
+		m_Device.ForceLoss(wgpu::DeviceLostReason::Unknown, "a test");
+#endif
 	}
 
 	void WebGPUDevice::WaitForIdle()

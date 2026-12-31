@@ -93,6 +93,7 @@ namespace RHI::WebGPU
 		CommandListHandle CreateCommandList(const CommandListParameters& params) override;
 		uint64_t ExecuteCommandLists(CommandList* const* commandLists, size_t numCommandLists, CommandQueue executionQueue) override;
 		void WaitForIdle() override;
+		void LoseForTest() override;
 
 		// ---- For the backend
 		const wgpu::Device& Get() const { return m_Device; }

@@ -151,6 +151,9 @@ namespace Outpost
         UIText? bannerTitle, bannerText;
         Entity? alarmText;
         Vector4? alarmColor; // (ALARM's, the scene's)
+        UIRect? alarmRect;
+        Vector2? alarmPlace; // (its place, the scene's)
+        const float AlarmOverMeter = -196.0f; // from the screen's bottom, in the canvas's units
         readonly HashSet<ulong> failedSeen = new(); // (objectives whose failure the banner told)
         bool callHeard;
         PlayerWeapon? lastChosen;
@@ -392,6 +395,15 @@ namespace Outpost
             Show(alarmText, alarm);
             if (alarm && alarmLine != null)
             {
+                // By night the light meter is at the bottom's middle: the alarm goes over it (and over the message's line)
+                alarmRect ??= alarmText?.GetComponent<UIRect>();
+                if (alarmRect != null)
+                {
+                    alarmPlace ??= alarmRect.Position;
+                    Vector2 at = player.ByNight ? new Vector2(alarmPlace.Value.X, AlarmOverMeter) : alarmPlace.Value;
+                    if (alarmRect.Position != at)
+                        alarmRect.Position = at;
+                }
                 SetText(alarmLine, Alarm.IsRaised ? "ALARM" : calling ? "GUARD CALLING FOR BACKUP" : "A GUARD FOUND A BODY");
                 float time = (float)Time.UnscaledTime;
                 float pulse = Alarm.IsRaised ? (Alarm.SirenOn ? 0.55f + 0.45f * MathF.Abs(MathF.Sin(time * 3.0f)) : 0.8f)

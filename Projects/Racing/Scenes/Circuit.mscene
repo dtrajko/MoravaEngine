@@ -4060,7 +4060,7 @@ Entities:
       LineSpacing: 1
     UIImage: {Texture: "", Color: [0.86, 0.1, 0.14, 1]}
     UIDropdown:
-      Options: [Off, 60, 120, 144, 240]
+      Options: [Off, 30, 60, 120, 144, 240]
       Value: 0
       Interactable: true
       ListColor: [0.05, 0.055, 0.07, 0.97]

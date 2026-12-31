@@ -27,6 +27,8 @@ namespace FrameLimiter
 		std::atomic<int> s_Limit{ 0 };
 		std::atomic<int> s_BatteryLimit{ 0 };
 		std::atomic<int> s_VSyncRate{ 0 };
+		std::atomic<bool> s_MenuShown{ false };
+		constexpr int MenuLimit = 60;
 		bool s_ForcedBattery = false;
 
 		bool s_OnBattery = false;
@@ -162,6 +164,11 @@ namespace FrameLimiter
 		s_ForcedBattery = onBattery;
 	}
 
+	void SetMenuShown(bool shown)
+	{
+		s_MenuShown.store(shown);
+	}
+
 	void SetVSyncRate(int hertz)
 	{
 		s_VSyncRate.store(std::max(hertz, 0));
@@ -177,8 +184,14 @@ namespace FrameLimiter
 			limit = battery;
 			s_Reason = "on battery";
 		}
-		// VSync already stops at the display's rate: a limit at or above it would only make the frames uneven
 		const int vsync = s_VSyncRate.load();
+		const int menu = vsync >= MenuLimit * 2 ? vsync / (vsync / MenuLimit) : MenuLimit;
+		if (s_MenuShown.load() && (limit == 0 || menu < limit))
+		{
+			limit = menu;
+			s_Reason = "a menu";
+		}
+		// VSync already stops at the display's rate: a limit at or above it would only make the frames uneven
 		if (limit > 0 && vsync > 0 && limit >= vsync - 1)
 		{
 			s_Reason = "VSync holds it";

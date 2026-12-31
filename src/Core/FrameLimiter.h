@@ -17,6 +17,10 @@ namespace FrameLimiter
 	void SetBatteryLimit(int framesPerSecond);
 	int GetBatteryLimit();
 
+	// A menu is on the screen or the game is paused: 60 frames a second at most (with VSync on a faster display: an even part
+	// of its rate, 72 of 144), as nobody needs more there and the GPU can cool down
+	void SetMenuShown(bool shown);
+
 	// The computer runs on its battery (asked of the system every two seconds; false when it can't tell). --on-battery
 	// pretends it does (ForceOnBattery), to see the battery limit on a desktop
 	bool IsOnBattery();
@@ -25,7 +29,7 @@ namespace FrameLimiter
 	// VSync's refresh rate (0: VSync off): a limit at or above it is left to VSync, which keeps the frames even
 	void SetVSyncRate(int hertz);
 
-	// The limit in force now (0: none), and why ("on battery", "VSync holds it"): the debug overlay's row
+	// The limit in force now (0: none), and why ("on battery", "a menu", "VSync holds it"): the debug overlay's row
 	int GetActiveLimit();
 	const char* GetActiveReason();
 

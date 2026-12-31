@@ -261,9 +261,13 @@ Shift+F1 always gives it back. When you capture the mouse, keep one key that no 
 <p>When the capture starts or ends, the coordinates of the cursor change. If you take the difference to the last frame at that moment, the camera whips around. The engine
 throws the old position away at each change and starts measuring from the next one.</p></div>
 <div class="box warn"><b>A tap between two frames</b>
-<p>Our engine asks for the state of the keys once per frame. A key that goes down <i>and</i> up between two of these questions is not seen, not by the second set of flags
-either. At 144 frames per second that takes a tap shorter than 7 ms, which a finger hardly manages; at 20 frames per second, 50 ms are enough. The remedy is to listen to the
-events of the window instead of asking, or GLFW's <i>sticky keys</i>, which keep a press until it has been read. We use neither.</p></div>
+<p>You look out of the window once a minute. Somebody who rings and walks away in between was never there for you, unless the bell leaves a note. Our engine only asked for the
+state of the keys once per frame. A key that went down <i>and</i> up between two of these questions was not seen, not by the second set of flags either. At 144 frames per second that takes a tap
+shorter than 7 ms, which a finger hardly manages; at 20 frames per second, 50 ms are enough. On a slow laptop, clicks in the menu were lost.</p>
+<p>Now the window's events leave the note: each press is written down, and a key counts as down if it is held <i>or</i> was pressed since the last frame.</p>
+<pre data-source="src/Input/InputSystem.cpp">return window &amp;&amp; key &gt;= 0 &amp;&amp; (glfwGetKey(window, key) == GLFW_PRESS || WasPressedNow(window, key, false));</pre>
+<p>The notes are thrown away before the next events are taken, so a tap lasts one frame. A test pressed a key ten times at 5 frames per second, each time for less than a frame: before, the game
+saw none of the ten, now all. GLFW has <i>sticky keys</i> for this, which keep a press until it has been read. But here several places read the same key, and the first one would take it away from the others.</p></div>
 <div class="box warn"><b>The key isn't called that here</b>
 <p>GLFW names a key by its place on an American keyboard. WASD is therefore the same shape under the hand everywhere. But the names shown to the player are the American ones too:
 on a German keyboard, where Y and Z have changed places, our Controls screen says "Y" for the key labeled Z. GLFW can tell the local name; the engine doesn't ask for it yet.</p></div>

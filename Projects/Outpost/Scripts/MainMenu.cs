@@ -45,6 +45,7 @@ namespace Outpost
             GameOptions.ApplyAtStart();
             Input.CursorLocked = false;
             Time.TimeScale = 1;
+            Application.MenuShown = true; // 60 frames a second are enough here: the graphics card can cool down
             if (Button(PlayButton) is UIButton play) play.Clicked += Play;
             if (Button(SettingsButton) is UIButton settings) settings.Clicked += OpenSettings;
             if (Button(QuitButton) is UIButton quit) quit.Clicked += Quit;

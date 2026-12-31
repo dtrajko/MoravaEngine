@@ -2,7 +2,9 @@
 
 #include "Assets/AssetFiles.h"
 
+#include "Core/Application.h"
 #include "Core/Log.h"
+#include "Core/MessageDialog.h"
 #include "Core/Process.h"
 
 #include "Game/GameSettings.h"
@@ -57,49 +59,20 @@ namespace PlayerProduct
 		s_Folder = GameSettings::GetUserDataFolder(project);
 	}
 
-	static void ShowDialog(const std::string& message)
+	// The title of a message: the game's name, or before it is known the executable's
+	static void FindTitle()
 	{
 		if (s_Title.empty())
 		{
 			s_Title = Process::GetExecutablePath().stem().u8string();
 			std::replace(s_Title.begin(), s_Title.end(), '_', ' '); // Build Game's Coin_Collector is the product Coin Collector
 		}
-#if defined(_WIN32)
-		const auto toWide = [](const std::string& text)
-		{
-			std::wstring wide(MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, nullptr, 0), L'\0');
-			MultiByteToWideChar(CP_UTF8, 0, text.c_str(), -1, wide.data(), (int)wide.size());
-			return wide;
-		};
-		// A window in full screen would stay in front of the message. Async: the window's thread may be the one that crashed
-		DWORD process = 0;
-		HWND foreground = GetForegroundWindow();
-		GetWindowThreadProcessId(foreground, &process);
-		if (foreground && process == GetCurrentProcessId())
-		{
-			ShowWindowAsync(foreground, SW_HIDE);
-		}
-		MessageBoxW(nullptr, toWide(message).c_str(), toWide(s_Title).c_str(), MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND);
-#else
-		std::string error;
-		const auto ignore = [](const std::string&) {};
-#if defined(__APPLE__)
-		// The texts go in as arguments of the script: nothing in them can be read as AppleScript
-		Process::Run("/usr/bin/osascript", { "-e", "on run {title, message}", "-e", "display alert title message message as critical", "-e", "end run", s_Title, message },
-			std::string(), ignore, error);
-#else
-		// Linux has no dialog of its own: what the desktop brings, else the log has it
-		std::string program = Process::FindOnPath("zenity");
-		if (!program.empty())
-		{
-			Process::Run(program, { "--error", "--no-markup", "--title", s_Title, "--text", message }, std::string(), ignore, error);
-		}
-		else if (!(program = Process::FindOnPath("kdialog")).empty())
-		{
-			Process::Run(program, { "--title", s_Title, "--error", message }, std::string(), ignore, error);
-		}
-#endif
-#endif
+	}
+
+	static void ShowDialog(const std::string& message)
+	{
+		FindTitle();
+		MessageDialog::ShowError(s_Title, message);
 	}
 
 	// The log file: spdlog's file sink, and while durable (SetDurableLog) each flush also put on the disk by a thread of its
@@ -123,13 +96,27 @@ namespace PlayerProduct
 
 		~LogFileSink() override
 		{
+			CloseFile();
+		}
+
+		// The last line is written: another run of the game may take the file over (what is logged later is dropped)
+		void CloseFile()
+		{
+			if (m_Syncer.joinable())
 			{
-				std::lock_guard<std::mutex> lock(m_SyncMutex);
-				m_Stop = true;
+				{
+					std::lock_guard<std::mutex> lock(m_SyncMutex);
+					m_Stop = true;
+				}
+				m_SyncWanted.notify_one();
+				m_Syncer.join();
 			}
-			m_SyncWanted.notify_one();
-			m_Syncer.join();
-			std::fclose(m_File);
+			std::lock_guard<std::mutex> lock(mutex_);
+			if (m_File)
+			{
+				std::fclose(m_File);
+				m_File = nullptr;
+			}
 		}
 
 		void SetDurable(bool durable)
@@ -140,6 +127,10 @@ namespace PlayerProduct
 	protected:
 		void sink_it_(const spdlog::details::log_msg& message) override
 		{
+			if (!m_File)
+			{
+				return;
+			}
 			spdlog::memory_buf_t formatted;
 			formatter_->format(message, formatted);
 			std::fwrite(formatted.data(), 1, formatted.size(), m_File);
@@ -147,6 +138,10 @@ namespace PlayerProduct
 
 		void flush_() override
 		{
+			if (!m_File)
+			{
+				return;
+			}
 			std::fflush(m_File);
 			if (m_Durable.load())
 			{
@@ -205,6 +200,77 @@ namespace PlayerProduct
 		if (s_MessagesShown)
 		{
 			ShowDialog(message);
+		}
+	}
+
+	bool AskPlayer(const std::string& message)
+	{
+		Log::GetLogger()->info("{0}", message);
+		FlushLog();
+		if (!s_MessagesShown)
+		{
+			return false;
+		}
+		FindTitle();
+		const bool yes = MessageDialog::Ask(s_Title, message);
+		Log::GetLogger()->info("The player's answer: {0}", yes ? "yes" : "no");
+		return yes;
+	}
+
+	static std::string s_LostGpuScene;
+
+	void SetLostGpuScene(const std::string& scene)
+	{
+		s_LostGpuScene = scene;
+	}
+
+	void RestartAfterLostGpu(const std::vector<std::string>& arguments)
+	{
+		const ApplicationCommandLine& commandLine = Application::Get()->GetCommandLine();
+		std::string message = "The graphics card stopped responding, so the game had to close. Your settings and your saved progress are kept.\n\n"
+			"This can happen when the card gets too hot or too little power, or when its driver has a fault.";
+		if (!commandLine.AfterLostGpu.empty())
+		{
+			message += " It has now happened more than once: a lower quality or a frame rate limit (Settings) makes the card's work easier, and a "
+				"newer driver may help.";
+		}
+		message += "\n\nStart the game again?";
+		// (--crash-test gpu-restart: a test, nobody there to answer)
+		if (!AskPlayer(message) && commandLine.CrashTest != "gpu-restart")
+		{
+			return;
+		}
+		// As this run was started, but in the scene it was in
+		std::vector<std::string> again;
+		for (size_t i = 0; i < arguments.size(); i++)
+		{
+			if (arguments[i] == "--scene" || arguments[i] == "--after-lost-gpu" || arguments[i] == "--crash-test")
+			{
+				i++; // (and its value)
+				continue;
+			}
+			again.push_back(arguments[i]);
+		}
+		if (!s_LostGpuScene.empty())
+		{
+			again.push_back("--after-lost-gpu");
+			again.push_back(s_LostGpuScene);
+		}
+		Log::GetLogger()->info("Starting the game again, in '{0}'", s_LostGpuScene);
+		CloseLogFile(); // (the new run keeps it as Player-previous.log)
+		std::string error;
+		if (!Process::Start(Process::GetExecutablePath().u8string(), again, error))
+		{
+			ShowFatalMessage("The game could not be started again: " + error);
+		}
+	}
+
+	void CloseLogFile()
+	{
+		FlushLog();
+		if (s_LogSink)
+		{
+			s_LogSink->CloseFile();
 		}
 	}
 

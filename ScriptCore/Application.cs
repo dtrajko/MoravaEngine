@@ -88,6 +88,17 @@ namespace Morava
         }
 
         /// <summary>
+        /// A menu is on the screen: a finished game draws no more than about 60 frames a second, whatever the frame rate limit,
+        /// so the graphics card can cool down. It holds until it is set to false or another scene is loaded. A paused game
+        /// (Time.TimeScale 0) has this limit without it. The editor's Play has no such limit.
+        /// </summary>
+        public static bool MenuShown
+        {
+            get => Interop.Game->Application_GetMenuShown() != 0;
+            set => Interop.Game->Application_SetMenuShown(value ? 1 : 0);
+        }
+
+        /// <summary>
         /// The computer's GPUs that can run the game, by name. Many laptops have two: one in the processor, and a faster
         /// graphics card. One name only: a settings menu has nothing to offer.
         /// </summary>

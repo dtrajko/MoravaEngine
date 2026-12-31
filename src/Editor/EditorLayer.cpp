@@ -13,6 +13,7 @@ void EditorLayer::OnAttach()
 {
 	Log::GetLogger()->debug("EditorLayer::OnAttach");
 
+	Application::Get()->SetLostGpuHandler([]() { Editor::OnLostGpu(); });
 	Editor::Init(); // the renderer is initialized: the editor's scene can be made and handed to it
 
 	// The editor's windows over the scene: built before the frame is drawn (OnImGuiRender below), recorded here, while the

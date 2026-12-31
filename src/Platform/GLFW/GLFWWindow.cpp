@@ -265,6 +265,7 @@ void GLFWWindow::ProcessEvents()
 	xChange = 0.0f;
 	yChange = 0.0f;
 
+	InputSystem::BeginEvents();
 	glfwPollEvents();
 	KeepBelowDebugger();
 
@@ -564,6 +565,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 			{
 			case GLFW_PRESS:
 			{
+				InputSystem::NotePress(window, key, false); // the game's keys
 				KeyPressedEvent event(key, 0);
 				data.EventCallback(event);
 				break;
@@ -605,6 +607,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 			{
 			case GLFW_PRESS:
 			{
+				InputSystem::NotePress(window, button, true); // the game's buttons
 				MouseButtonPressedEvent event(button);
 				data.EventCallback(event);
 				break;

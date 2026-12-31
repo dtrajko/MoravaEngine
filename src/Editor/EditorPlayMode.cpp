@@ -98,6 +98,11 @@ static std::string s_PlayedSceneName; // the scene the game plays: the edited on
 // The game's view: the editor's view options without the grid and the selection's overlays
 static ViewOptions s_GameViewOptions;
 
+const std::string& GetEditedSceneText()
+{
+	return s_EditedSceneText;
+}
+
 bool IsPlaying()
 {
 	return s_PlayState != PlayState::Edit;

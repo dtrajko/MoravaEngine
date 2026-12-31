@@ -87,6 +87,7 @@ namespace Outpost
         Hud? hud;
         float briefingIn, screenIn;
         bool briefed, cursorWasLocked;
+        bool leaving; // another scene is asked for: it loads at the end of this frame, and the screen must not come up again
         Action? firstAction, restartAction;
         GameDifficulty difficulty; // (the level's, from its start: Settings may change it later, the guards' number not)
         string missionId = "";
@@ -129,7 +130,7 @@ namespace Outpost
                 Log.Info($"Mission: briefing: {Briefing}");
             }
 
-            if (!Watching)
+            if (!Watching || leaving)
                 return;
             if (State == MissionState.Playing)
                 CheckEnd();
@@ -296,6 +297,7 @@ namespace Outpost
         void Restart()
         {
             Log.Info($"Mission: restart ({MissionScene})");
+            leaving = true;
             Close();
             Scene.Load(MissionScene);
         }
@@ -303,6 +305,7 @@ namespace Outpost
         void ToMainMenu()
         {
             Log.Info("Mission: main menu");
+            leaving = true;
             Close();
             Scene.Load(MainMenuScene);
         }

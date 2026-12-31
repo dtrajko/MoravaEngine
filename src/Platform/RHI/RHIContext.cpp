@@ -305,6 +305,7 @@ void RHIContext::CreateDevice()
 	desc.Swapchain.VSyncEnabled = m_Window->IsVSync();
 	desc.FramesInFlight = (uint32_t)std::clamp(commandLine.FramesInFlight, 1, (int)RHI::MaxFramesInFlight);
 	desc.EnableValidation = commandLine.Validation;
+	desc.RecordLostWork = !commandLine.AfterLostGpu.empty(); // (it happened a moment ago: if it does again, the log says where)
 	// (As Vulkan's validation layer: VulkanContext)
 	desc.SkipValidation = !commandLine.Validation && (commandLine.NoValidation || (Project::GetOpen() && Project::GetOpen()->Shipped));
 	const std::string cacheFolder = GetCacheFolder();

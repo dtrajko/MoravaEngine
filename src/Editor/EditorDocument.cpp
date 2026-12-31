@@ -14,6 +14,7 @@
 #include "Core/FileDialogs.h"
 #include "Core/Process.h"
 #include "Core/Input.h"
+#include "Core/MessageDialog.h"
 #include "Core/ResourceManager.h"
 #include "Core/SafeFile.h"
 #include "Core/Util.h"
@@ -228,6 +229,57 @@ void SaveSceneOnExit()
 	if (SaveSceneTo(s_SceneFilePath))
 	{
 		Log::GetLogger()->info("--save-scene: '{0}' saved", ProjectPaths::ToStored(s_SceneFilePath));
+	}
+}
+
+// Nothing can be drawn any more, so nothing can be asked in the editor's windows: the scene's file stays as it is, and what
+// isn't in it goes beside it. The same for the materials that have a file of their own
+void SaveRecoveredScene()
+{
+	// A name that no file has yet: <name>_Recovered, _Recovered_2, ...
+	const auto findFreePath = [](const std::filesystem::path& folder, const std::string& name, const std::string& extension)
+	{
+		std::error_code code;
+		std::filesystem::path path = folder / (name + "_Recovered" + extension);
+		for (int i = 2; std::filesystem::exists(path, code); i++)
+		{
+			path = folder / (name + "_Recovered_" + std::to_string(i) + extension);
+		}
+		return path;
+	};
+	std::string message = "The graphics card stopped responding, so the editor has to close.";
+	const std::string text = IsPlaying() ? GetEditedSceneText() : SerializeSceneForComparison();
+	if (!text.empty() && text != s_SavedSceneText) // (compared now: s_SceneHasUnsavedChanges follows a change a moment later)
+	{
+		const Project* project = Project::GetOpen();
+		const std::filesystem::path folder = !s_SceneFilePath.empty() ? std::filesystem::path(s_SceneFilePath).parent_path() :
+			std::filesystem::path(project ? project->GetScenesFolder() : std::string(SceneSerializer::ScenesFolder));
+		const std::filesystem::path path = findFreePath(folder, MaterialLibrary::MakeFileName(s_SceneName, "Scene"), SceneSerializer::FileExtension);
+		std::string error;
+		message += SafeFile::Write(path, text, SafeFile::Format::Text, error) ?
+			"\n\nThe scene's unsaved changes are in a new file; the scene itself is as you last saved it:\n" + path.generic_string() :
+			"\n\nThe scene's unsaved changes could not be saved: " + error;
+	}
+	uint32_t materials = 0;
+	const std::vector<Ref<Material>> library = MaterialLibrary::GetMaterials(); // (a copy: Save may change the list)
+	for (const Ref<Material>& material : library)
+	{
+		const std::filesystem::path file(material->GetFilePath());
+		if (!file.empty() && material->HasUnsavedChanges())
+		{
+			materials += MaterialLibrary::Save(material, findFreePath(file.parent_path(), file.stem().string(), file.extension().string()).string()) ? 1 : 0;
+		}
+	}
+	if (materials > 0)
+	{
+		message += "\n\nChanged materials saved in new files beside their own (..._Recovered): " + std::to_string(materials) + ".";
+	}
+	message += "\n\nThis can happen when the card gets too hot or too little power, or when its driver has a fault. The log has what is known.";
+	Log::GetLogger()->critical("{0}", message);
+	const ApplicationCommandLine& commandLine = Application::Get()->GetCommandLine();
+	if (!commandLine.Background && commandLine.ExitAfterSeconds <= 0.0f)
+	{
+		MessageDialog::ShowError("Morava Editor", message);
 	}
 }
 
@@ -871,6 +923,11 @@ void Editor::SaveScene()
 void Editor::SaveSceneAs()
 {
 	::SaveSceneAs();
+}
+
+void Editor::OnLostGpu()
+{
+	SaveRecoveredScene();
 }
 
 void Editor::RequestExit()

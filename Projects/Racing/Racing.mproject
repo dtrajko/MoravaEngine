@@ -14,7 +14,7 @@ Project:
     Company: Morava Games
     Version: 0.1.0
     Icon: Assets/Icon.png
-    DefaultQuality: Medium
+    DefaultQuality: Auto
     Scenes:
       - {File: Scenes/MainMenu.mscene, FileID: 16292005194375746811}
       - {File: Scenes/Circuit.mscene, FileID: 8575278329156684924}

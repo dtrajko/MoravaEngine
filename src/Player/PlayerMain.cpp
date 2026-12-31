@@ -165,7 +165,8 @@ int main(int argc, char** argv)
 			}
 		}
 	}
-	if (!commandLine.CrashTest.empty() && commandLine.CrashTest != "frame")
+	// (frame, gpu and gpu-restart: once the game runs, PlayerLayer)
+	if (!commandLine.CrashTest.empty() && commandLine.CrashTest != "frame" && commandLine.CrashTest != "gpu" && commandLine.CrashTest != "gpu-restart")
 	{
 		PlayerProduct::Crash(commandLine.CrashTest);
 	}
@@ -217,6 +218,11 @@ int main(int argc, char** argv)
 	Application::Get()->InitWindow(window);
 
 	Application::Get()->Run();
+	if (Application::Get()->GetExitCode() == Application::LostGpuExitCode)
+	{
+		// (Everything is saved and the GPU is free: the next run may start)
+		PlayerProduct::RestartAfterLostGpu(std::vector<std::string>(argv + 1, argv + argc));
+	}
 
 	PlayerProduct::FlushLog();
 	return Application::Get()->GetExitCode();

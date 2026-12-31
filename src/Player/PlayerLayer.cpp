@@ -46,6 +46,10 @@ void PlayerLayer::OnAttach()
 
 	// --scene, else the project's start scene
 	std::string scenePath = Application::Get()->GetCommandLine().ScenePath;
+	if (const std::string& lost = Application::Get()->GetCommandLine().AfterLostGpu; !lost.empty())
+	{
+		scenePath = ProjectPaths::Resolve(lost); // the game goes on where the GPU was lost
+	}
 	if (scenePath.empty() && Project::GetOpen())
 	{
 		scenePath = ProjectPaths::Resolve(Project::GetOpen()->StartScene);
@@ -91,6 +95,7 @@ void PlayerLayer::OnAttach()
 	// The project's scripts, then the game: the scripts' instances are made when it starts
 	m_ScenePath = ProjectPaths::Normalize(scenePath);
 	m_SceneName = name;
+	Application::Get()->SetLostGpuHandler([this]() { PlayerProduct::SetLostGpuScene(ProjectPaths::ToStored(m_ScenePath)); });
 	m_DebugOverlay = Application::Get()->GetCommandLine().DebugOverlay;
 	if (m_DebugOverlay)
 	{
@@ -185,6 +190,31 @@ void PlayerLayer::UpdateFirstFrames()
 		m_FirstFramesOn = false;
 		PlayerProduct::SetDurableLog(false);
 	}
+}
+
+// A line each minute: a GPU that slows down as it gets hot, or loses its power, shows in the log of a player who has a problem
+void PlayerLayer::LogEachMinute(float frameTime)
+{
+	m_Minute.Seconds += frameTime;
+	m_Minute.Frames++;
+	m_Minute.Longest = std::max(m_Minute.Longest, frameTime);
+	const Profiler::FrameResults& results = Profiler::GetResults();
+	if (results.Valid)
+	{
+		m_Minute.GpuMs += results.GpuMs;
+		m_Minute.GpuFrames++;
+	}
+	if (m_Minute.Seconds < 60.0f)
+	{
+		return;
+	}
+	const int limit = FrameLimiter::GetActiveLimit();
+	const std::string reason = FrameLimiter::GetActiveReason();
+	Log::GetLogger()->info("The last minute: {0:.0f} fps, the longest frame {1:.0f} ms, GPU {2:.1f} ms a frame; {3}, render scale {4:.0f} %, frame rate limit {5}{6}{7}",
+		(double)m_Minute.Frames / m_Minute.Seconds, m_Minute.Longest * 1000.0f, m_Minute.GpuFrames ? m_Minute.GpuMs / m_Minute.GpuFrames : 0.0,
+		GetQualityTierName(Renderer::GetQualityTier()), Renderer::GetRenderScale() * 100.0f, limit > 0 ? std::to_string(limit) : std::string("off"),
+		reason.empty() ? "" : " (" + reason + ")", FrameLimiter::IsOnBattery() ? ", on battery" : "");
+	m_Minute = MinuteStats();
 }
 
 void PlayerLayer::SetQuality(QualityTier tier, const char* why)
@@ -482,6 +512,13 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	{
 		PlayerProduct::Crash("frame");
 	}
+	if (const std::string& test = Application::Get()->GetCommandLine().CrashTest; !m_GpuLostForTest && (test == "gpu" || test == "gpu-restart") &&
+		m_GameLoop.GetFrameCount() > 120)
+	{
+		m_GpuLostForTest = true;
+		Log::GetLogger()->info("The GPU is lost now (--crash-test {0})", test);
+		RHI::GetDevice()->LoseForTest();
+	}
 	UpdateFirstFrames();
 
 	// Input (the window is the game: it has input while it has the focus), the game, then the camera where the game put the
@@ -517,6 +554,10 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	m_Systems.SetFullscreenState(glfwGetWindowMonitor(window) != nullptr);
 	UpdateDisplayState(window);
 	m_GameLoop.Frame(ts.GetSeconds(), &m_Systems);
+	LogEachMinute(ts.GetSeconds());
+	// Menus and a paused game need no more than 60 frames a second (not in a run that measures frames, or with --fps-limit)
+	const ApplicationCommandLine& options = Application::Get()->GetCommandLine();
+	FrameLimiter::SetMenuShown((m_GameLoop.GetTimeScale() == 0.0f || m_Systems.IsMenuShown()) && options.FrameRateLimit < 0 && options.FrameStatsWarmup < 0.0f);
 	Renderer::SetGameTime(true, m_GameLoop.GetTimeScale()); // the particles move on the game's time
 	bool fullscreen = false;
 	if (m_Systems.TakeFullscreenRequest(fullscreen) && fullscreen != (glfwGetWindowMonitor(window) != nullptr))
@@ -555,7 +596,7 @@ void PlayerLayer::OnUpdate(Timestep ts)
 
 void PlayerLayer::UpdateDebugOverlay(GLFWwindow* window)
 {
-	const bool f3 = glfwGetKey(window, GLFW_KEY_F3) == GLFW_PRESS;
+	const bool f3 = InputSystem::IsKeyDown(window, GLFW_KEY_F3);
 	if (f3 && !m_F3Down)
 	{
 		m_DebugOverlay = !m_DebugOverlay;
@@ -590,6 +631,7 @@ void PlayerLayer::LoadScene(const std::string& path)
 	m_RenderSettings = settings;
 	m_ScenePath = ProjectPaths::Normalize(path);
 	m_SceneName = name;
+	m_Minute = MinuteStats(); // (a minute of one scene)
 	Renderer::OnSceneReplaced(); // what the probes gathered belongs to the scene that went
 	m_Systems.SetSceneInfo(name, m_ScenePath);
 	m_Systems.Restart();
@@ -601,7 +643,7 @@ void PlayerLayer::LoadScene(const std::string& path)
 // A key's press: down now, up in the last frame
 static bool WasPressed(GLFWwindow* window, int key, bool& wasDown)
 {
-	const bool down = glfwGetKey(window, key) == GLFW_PRESS;
+	const bool down = InputSystem::IsKeyDown(window, key);
 	const bool pressed = down && !wasDown;
 	wasDown = down;
 	return pressed;
@@ -610,11 +652,11 @@ static bool WasPressed(GLFWwindow* window, int key, bool& wasDown)
 void PlayerLayer::UpdateFullscreenKeys(GLFWwindow* window)
 {
 	const bool fullscreen = glfwGetWindowMonitor(window) != nullptr;
-	const bool alt = glfwGetKey(window, GLFW_KEY_LEFT_ALT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_ALT) == GLFW_PRESS;
+	const bool alt = InputSystem::IsKeyDown(window, GLFW_KEY_LEFT_ALT) || InputSystem::IsKeyDown(window, GLFW_KEY_RIGHT_ALT);
 	const bool enter = WasPressed(window, GLFW_KEY_ENTER, m_EnterDown);
 	const bool f11 = WasPressed(window, GLFW_KEY_F11, m_F11Down);
 	const bool escape = WasPressed(window, GLFW_KEY_ESCAPE, m_EscapeDown);
-	const bool shift = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS || glfwGetKey(window, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS;
+	const bool shift = InputSystem::IsKeyDown(window, GLFW_KEY_LEFT_SHIFT) || InputSystem::IsKeyDown(window, GLFW_KEY_RIGHT_SHIFT);
 	const bool shiftF1 = WasPressed(window, GLFW_KEY_F1, m_F1Down) && shift;
 	if ((alt && enter) || f11)
 	{
