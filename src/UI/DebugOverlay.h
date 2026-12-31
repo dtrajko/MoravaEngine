@@ -71,6 +71,8 @@ struct DebugOverlayFrame
 	std::string Foliage;             // "1200 as models, 5400 as impostors (80 fading)" (empty: none in the scene)
 	uint32_t FramesInFlight = 0;     // 2: the CPU records the next frame while the GPU draws the last; 1: it waits (0: not shown)
 	std::string Antialiasing;        // the main view's mode, cost and share of the frame: "SMAA, 0.24 ms  1.1 %", "Off" (empty: not shown)
+	std::string GpuHealth;           // "1404 of 1911 MHz, 71 C, 58 W, slowed by heat" (empty: not known, not shown)
+	bool GpuIsSlowed = false;        // by heat or the power supply: GpuHealth in red
 	bool GpuValid = false;           // the GPU's timestamps are measured
 	double GpuMs = 0.0;              // smoothed
 	const float* History = nullptr;  // frame times (ms), HistorySize of them, the oldest at HistoryOffset

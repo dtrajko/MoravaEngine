@@ -107,16 +107,19 @@ const uint32_t irradianceMapSize = 32;</pre>
 <h3 id="irradiance">The irradiance map</h3>
 <p>32 × 32 pixels per face look like very little. They are enough because the sum over half the world blurs everything: turn a matte
 surface by two degrees and its light hardly changes. Ramamoorthi and Hanrahan showed that nine numbers per color can describe it with an average error of about 1 %.</p>
-<p>For each of the 6 × 32 × 32 = 6,144 pixels, the shader takes 65,536 directions, spread evenly over the half of the world in front of the
+<p>For each of the 6 × 32 × 32 = 6,144 pixels, the shader takes 4,096 directions, spread evenly over the half of the world in front of the
 normal, and averages what it sees there:</p>
 <pre data-source="Resources/Shaders/EnvironmentIrradiance.glsl">vec2 u  = sampleHammersley(i);
 vec3 Li = tangentToWorld(sampleHemisphere(u.x, u.y), N, S, T);
 float cosTheta = max(0.0, dot(Li, N));
 
 // PIs here cancel out because of division by pdf.
-irradiance += 2.0 * textureLod(samplerCube(u_RadianceMap, s_LinearRepeat), Li, 0).rgb * cosTheta;</pre>
+irradiance += 2.0 * textureLod(samplerCube(u_RadianceMap, s_LinearRepeat), Li, mipLevel).rgb * cosTheta;</pre>
 <p><code>tangentToWorld</code> is chapter 20's TBN matrix again, written as a sum. The sampling points come from the <i>Hammersley</i> sequence, which fills an area more evenly than random
-numbers. In all it is about 400 million texture reads: far too many for a frame, fine for loading.</p>
+numbers. In all it is about 25 million texture reads: too many for every frame, fine for loading.</p>
+<p>The reads go to a small copy of the sky, the mip level with 32 × 32 pixels a face. Think of a poll: to learn how a country votes, you can ask one person in a thousand and hope nobody important was missed, or ask each town for its
+result. A pixel of the small copy is such a town: it already has the average of 1,024 pixels of the large one, so no small bright cloud is missed. For a long time we asked single people, 65,536 of them for each pixel.
+The picture was the same, the work took more than twenty times as long, and one day that was too long (<a href="12-synchronization.html#lost">chapter 12</a>).</p>
 <p>A quick check of the factor 2: if the environment is 1 everywhere, the average of the cosine over evenly spread directions is ½, and 2 × ½ = 1. A white surface in a uniformly white world is as white as the world, as it
 should be. The value stored is therefore the irradiance divided by π, ready to be multiplied by the albedo.</p>
 <p>An example to remember: the sky is 1 and the ground is 0. A floor sees only sky and gets 1. A ceiling gets 0. A wall sees half of each and gets ½.</p>
@@ -125,14 +128,18 @@ should be. The value stored is therefore the irradiance divided by π, ready to 
 <p>A texture's <i>mip levels</i> (chapter 7) are smaller and smaller copies of it. Here they hold something else: each level is the environment
 reflected by a rougher surface. It fits well, since a blurrier image needs fewer pixels.</p>
 <pre data-source="src/Renderer/Renderer.cpp">const float deltaRoughness = 1.0f / glm::max((float)s_Data.envFiltered-&gt;GetMipLevelCount() - 1.0f, 1.0f);
+work.Pipeline = s_EnvMapCompute.MipFilterPipeline.Get();
 for (uint32_t i = 0, size = filteredSize; i &lt; mipFilterLevels; i++, size /= 2)
 {
-	const float roughness = glm::max(i * deltaRoughness, 0.05f);
-	dispatch(s_EnvMapCompute.MipFilterPipeline.Get(), sets[1 + i].Get(), size, &amp;roughness, sizeof(roughness));
+	work.Set = sets[1 + i].Get();
+	work.Size = size;
+	work.Roughness = glm::max(i * deltaRoughness, 0.05f);
+	work.SamplesPerTexel = work.Roughness &lt; 0.15f ? 256 : 1024; // (the shader's NumSamples)
+	compute.Run(work);
 }</pre>
 <p>This cube has 1024 pixels too, or 512 at the lowest quality level (chapter 45), to save memory. 1024 pixels halve ten times down to 1, so there are 11 levels, for the roughnesses 0.05 (not 0, as in chapter 21), 0.1, 0.2 and so on up to 1.</p>
 <p>Here the directions are not spread evenly. With a smooth surface nearly all of them would miss the narrow cone that matters. The shader draws them from the GGX
-distribution of chapter 21 instead, most of them where most facets point: <i>importance sampling</i>. That way 1,024 samples per pixel do.</p>
+distribution of chapter 21 instead, most of them where most facets point: <i>importance sampling</i>. That way 1,024 samples per pixel do, and 256 for the two smoothest levels, whose cone is only a few pixels wide.</p>
 <p>A small bright lamp in the photo is still a problem: a few samples hit it by chance, others don't, and the blurred picture gets speckles. The remedy is to read an average instead of a single pixel, from
 the plain mip levels of the unfiltered cube. The rarer the samples are in some direction, the larger the area each has to stand for:</p>
 <pre data-source="Resources/Shaders/EnvironmentMipFilter.glsl">// Solid angle associated with this sample.

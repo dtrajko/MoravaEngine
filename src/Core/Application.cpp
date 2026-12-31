@@ -6,6 +6,7 @@
 #if defined(GRAPHICS_API_VULKAN)
 #include "Platform/Vulkan/VulkanFrameSync.h"
 #include "RHI/DeviceLost.h"
+#include "RHI/GpuHealth.h"
 #include "RHI/GpuMemory.h"
 #include "RHI/RHIDevice.h"
 #endif
@@ -985,6 +986,7 @@ void Application::OnShutdown()
 #if defined(GRAPHICS_API_VULKAN)
 	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
+		RHI::StopGpuHealth();
 		RHI::GetDevice()->WaitForIdle(); // the last frames may still use what is released below
 		if (m_CommandLine.GpuMemory)
 		{

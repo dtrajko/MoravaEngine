@@ -27,6 +27,7 @@
 #include "Probes.h"
 #include "RayTracing.h"
 #include "LightGrid.h"
+#include "LongCompute.h"
 #include "PathTracer.h"
 #include "Reflections.h"
 #include "SSAO.h"
@@ -74,6 +75,7 @@
 #include "stb_image.h"
 #include "RHI/GpuChoice.h"
 #include "RHI/GpuFeatures.h"
+#include "RHI/GpuHealth.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/component_wise.hpp>
@@ -1848,6 +1850,7 @@ void Renderer::Init()
 	TextureCook::SelfTest();
 	EyeAdaptation::SelfTest();
 	OcclusionCulling::SelfTest();
+	LongCompute::SelfTest();
 	RHI::SelfTestGpuChoice();
 	Quality::SelfTest();
 	RHI::SelfTestFeatures();
@@ -4390,6 +4393,11 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 	frame.RenderScale = DescribeRenderScale(results);
 	frame.Level = RHI::IsBasicLevel() ? RHI::GetBasicReason() == "--basic" ? "Basic (--basic)" : "Basic (the GPU has no more)" : "";
 	frame.SwitchedOff = RHI::DescribeSwitchedOff();
+	frame.GpuHealth = RHI::DescribeGpuHealth();
+	{
+		const std::string slowedBy = RHI::GetGpuHealth().SlowedBy;
+		frame.GpuIsSlowed = !slowedBy.empty() && slowedBy != "its power limit"; // (usual for a card with much to do)
+	}
 	frame.GpuValid = results.Valid;
 	frame.GpuMs = results.SmoothedGpuMs;
 	frame.History = Profiler::GetCpuHistory().data();
@@ -5481,11 +5489,11 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 	{
 		sets.push_back(createSet(filtered, i, unfiltered));
 	}
-	sets.push_back(createSet(irradiance, 0, filtered));
+	sets.push_back(createSet(irradiance, 0, unfiltered));
 
-	// On a command list of its own, before the frame's (automatic barriers: each set's cube in Storage while it is written,
-	// the cube it reads in ShaderResource)
-	Upload::Execute([&](RHI::CommandList* commandList)
+	// Before the frame's command list, in short parts (automatic barriers: each set's cube in Storage while it is written,
+	// the cube it reads in ShaderResource): billions of samples, too much for a slow GPU at once
+	const auto beginPart = [&](RHI::CommandList* commandList)
 	{
 		for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
 		{
@@ -5497,43 +5505,11 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 				tracked.push_back(RHI::TextureHandle(cube));
 			}
 		}
-		// A dispatch over the six faces of a mip of size x size, 8 x 8 threads a group
-		auto dispatch = [commandList](RHI::ComputePipeline* pipeline, RHI::BindingSet* set, uint32_t size, const void* constants, size_t constantsSize)
-		{
-			if (!pipeline || !set)
-			{
-				return;
-			}
-			RHI::ComputeState state;
-			state.Pipeline = pipeline;
-			state.Bindings = { set };
-			commandList->SetComputeState(state);
-			if (constants)
-			{
-				commandList->SetDrawConstants(constants, constantsSize);
-			}
-			const uint32_t groups = glm::max(1u, size / 8);
-			commandList->Dispatch(groups, groups, 6);
-		};
-
-		// The equirectangular map into the cube, then its mips
-		dispatch(s_EnvMapCompute.EquirectPipeline.Get(), sets[0].Get(), cubemapSize, nullptr, 0);
-		commandList->GenerateMips(unfiltered);
-
-		// Mip filtering (prefiltered radiance for PBR reflections: one roughness per mip level)
-		const float deltaRoughness = 1.0f / glm::max((float)s_Data.envFiltered->GetMipLevelCount() - 1.0f, 1.0f);
-		for (uint32_t i = 0, size = filteredSize; i < mipFilterLevels; i++, size /= 2)
-		{
-			const float roughness = glm::max(i * deltaRoughness, 0.05f);
-			dispatch(s_EnvMapCompute.MipFilterPipeline.Get(), sets[1 + i].Get(), size, &roughness, sizeof(roughness));
-		}
-
-		// The irradiance map (diffuse lighting), then its mips
-		dispatch(s_EnvMapCompute.IrradiancePipeline.Get(), sets.back().Get(), irradianceMapSize, nullptr, 0);
-		commandList->GenerateMips(irradiance);
-
-		// Sampled from here on, and they stay so: said to the RHI, for the passes whose automatic barriers ask (the frame set
-		// of a dispatch)
+	};
+	// Sampled between the parts and from here on, and they stay so: said to the RHI, for the passes whose automatic barriers
+	// ask (the frame set of a dispatch)
+	const auto endPart = [&](RHI::CommandList* commandList)
+	{
 		for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
 		{
 			commandList->SetTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
@@ -5543,7 +5519,42 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 		{
 			commandList->SetPermanentTextureState(cube, RHI::ResourceStates::ShaderResource);
 		}
-	});
+	};
+	LongCompute compute(beginPart, endPart);
+
+	// The equirectangular map into the cube, then its mips
+	LongCompute::Work work;
+	work.Pipeline = s_EnvMapCompute.EquirectPipeline.Get();
+	work.Set = sets[0].Get();
+	work.Size = cubemapSize;
+	compute.Run(work);
+	compute.Record([&](RHI::CommandList* commandList) { commandList->GenerateMips(unfiltered); });
+	const LongCompute::Result cube = compute.Finish();
+
+	// Mip filtering (prefiltered radiance for PBR reflections: one roughness per mip level)
+	const float deltaRoughness = 1.0f / glm::max((float)s_Data.envFiltered->GetMipLevelCount() - 1.0f, 1.0f);
+	work.Pipeline = s_EnvMapCompute.MipFilterPipeline.Get();
+	for (uint32_t i = 0, size = filteredSize; i < mipFilterLevels; i++, size /= 2)
+	{
+		work.Set = sets[1 + i].Get();
+		work.Size = size;
+		work.Roughness = glm::max(i * deltaRoughness, 0.05f);
+		work.SamplesPerTexel = work.Roughness < 0.15f ? 256 : 1024; // (the shader's NumSamples)
+		compute.Run(work);
+	}
+	const LongCompute::Result reflections = compute.Finish();
+
+	// The irradiance map (diffuse lighting), then its mips
+	work = LongCompute::Work();
+	work.Pipeline = s_EnvMapCompute.IrradiancePipeline.Get();
+	work.Set = sets.back().Get();
+	work.Size = irradianceMapSize;
+	work.SamplesPerTexel = 4096; // (the shader's NumSamples)
+	compute.Run(work);
+	compute.Record([&](RHI::CommandList* commandList) { commandList->GenerateMips(irradiance); });
+	const LongCompute::Result all = compute.Finish();
+	Log::GetLogger()->info("Environment map: its cubes made in {0:.0f} ms (the sky {1:.0f}, reflections of {2} x {2} {3:.0f}, ambient light {4:.0f}), in {5} parts, the longest {6:.0f} ms",
+		all.TotalMs, cube.TotalMs, filteredSize, reflections.TotalMs - cube.TotalMs, all.TotalMs - reflections.TotalMs, all.Parts, all.LongestMs);
 	// The map itself was only needed for the cubes (43 MB for one of 2048 x 1024). Its pixels stay, for the sun and the exposure
 	sets.clear();
 	if (Ref<RHITexture2D> map = s_Data.envEquirect.As<RHITexture2D>())
