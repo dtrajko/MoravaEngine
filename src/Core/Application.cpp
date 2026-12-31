@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -110,6 +111,10 @@ Application* Application::Get()
 //   --slow-gpu <factor>[:<seconds>]   the automatic render scale takes the GPU for this many times slower than it is, to see it work
 //                           on a fast one; with seconds: slow and as it is in turn, that long each (Renderer/AutoRenderScale.h)
 //   --no-vulkan             as on a computer without Vulkan: the engine goes on with WebGPU where it can (to test that)
+//   --vulkan 1.1|1.1-bare   the renderer as on a phone with this Vulkan version: no ray tracing; bare: also without the extensions
+//                           for timeline semaphores and query resets, as on an old one (RHI/Vulkan/VulkanTarget.h)
+//   --lose-window <seconds> after each such time the window has nothing to draw into for a second, as when an app leaves a
+//                           phone's screen and comes back (Vulkan only)
 //   --no-d3d12              as on a computer without a GPU for DirectX 12: a game built for it goes on with Vulkan
 //   --rhi vulkan|webgpu|d3d12   the graphics API of the editor or the player: Vulkan (default), DirectX 12 (a build with
 //                           MORAVA_D3D12), or WebGPU (Dawn; a build with MORAVA_WEBGPU), which has no ray tracing. A finished
@@ -299,6 +304,14 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--no-vulkan")
 		{
 			commandLine.NoVulkan = true;
+		}
+		else if (option == "--lose-window" && hasValue)
+		{
+			commandLine.LoseWindow = std::max(std::strtof(argv[++i], nullptr), 0.0f);
+		}
+		else if (option == "--vulkan" && hasValue)
+		{
+			commandLine.VulkanVersion = argv[++i];
 		}
 		else if (option == "--no-d3d12")
 		{
@@ -632,7 +645,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" || option == "--preview-animation" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
 			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api" ||
-			option == "--gpu" || option == "--texture-detail" || option == "--after-lost-gpu" || option == "--slow-gpu")
+			option == "--gpu" || option == "--texture-detail" || option == "--after-lost-gpu" || option == "--slow-gpu" || option == "--vulkan" || option == "--lose-window")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}
@@ -756,7 +769,7 @@ void Application::Run()
 		m_Window->ProcessEvents(); // the keys, the mouse, the window: what happened since the last frame
 		stages.Next(CpuStats::StageEvents);
 
-		if (!m_Minimized)
+		if (!m_Minimized && !m_WindowGone)
 		{
 			Update();
 			stages.Next(CpuStats::ParentUpdate);
@@ -802,6 +815,32 @@ void Application::Run()
 	}
 
 	OnShutdown();
+}
+
+void Application::SetWindowGone(bool gone)
+{
+#if defined(GRAPHICS_API_VULKAN)
+	RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+	if (gone == m_WindowGone || !swapchain)
+	{
+		return;
+	}
+	if (gone)
+	{
+		swapchain->ReleaseWindow();
+		m_WindowGone = true;
+	}
+	else
+	{
+		m_WindowGone = !swapchain->SetWindow(m_Window->GetHandle());
+	}
+#endif
+}
+
+void Application::UpdateWindowTest()
+{
+	const float running = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_LoopStart).count();
+	SetWindowGone(std::fmod(running, m_CommandLine.LoseWindow + 1.0f) >= m_CommandLine.LoseWindow);
 }
 
 // Everything moves on by the last frame's time: the layers (the editor or the player, with the game in it)
@@ -859,6 +898,10 @@ void Application::EndFrame()
 	const auto now = std::chrono::steady_clock::now();
 	m_TimeStep = Seconds(now - m_FrameStart).count();
 	m_FrameStart = now;
+	if (m_CommandLine.LoseWindow > 0.0f)
+	{
+		UpdateWindowTest();
+	}
 
 	const float running = Seconds(now - m_LoopStart).count();
 	const bool collecting = m_CommandLine.FrameStatsWarmup >= 0.0f && !m_Minimized && running >= m_CommandLine.FrameStatsWarmup;
@@ -1168,8 +1211,7 @@ void Application::CaptureScreenshot(const std::string& filePath)
 {
 	if (RendererAPI::Current() != RendererAPIType::OpenGL) return;
 
-	int width, height;
-	glfwGetFramebufferSize(m_Window->GetHandle(), &width, &height);
+	const auto [width, height] = m_Window->GetFramebufferSize();
 	uint8_t* ptr = (uint8_t*)malloc(width * height * 4);
 	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, ptr);
 	stbi_flip_vertically_on_write(1);

@@ -1,5 +1,7 @@
 #include "VulkanFrameSync.h"
 
+#include "RHI/Vulkan/VulkanTarget.h"
+
 // This file calls the Vulkan functions themselves, not the shim's waiting forms
 #include "VulkanSyncShimUndef.h"
 
@@ -62,7 +64,7 @@ namespace VulkanFrameSync
 			}
 			bool blocked = false;
 			uint64_t reached = 0;
-			vkGetSemaphoreCounterValue(s_Device, s_Timeline, &reached);
+			VulkanTarget::Get().GetSemaphoreCounterValue(s_Device, s_Timeline, &reached);
 			if (reached < s_InFlight)
 			{
 				const auto start = std::chrono::steady_clock::now();
@@ -71,7 +73,7 @@ namespace VulkanFrameSync
 				waitInfo.semaphoreCount = 1;
 				waitInfo.pSemaphores = &s_Timeline;
 				waitInfo.pValues = &s_InFlight;
-				vkWaitSemaphores(s_Device, &waitInfo, UINT64_MAX);
+				VulkanTarget::Get().WaitSemaphores(s_Device, &waitInfo, UINT64_MAX);
 				blockedMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 				blocked = true;
 			}

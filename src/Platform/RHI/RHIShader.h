@@ -52,6 +52,8 @@ public:
 	// and a second entry in a pack, named so
 	static bool HasBasicVariant(const std::string& path);
 	static std::string GetBasicPackName(const std::string& path);
+	// Whether the shader is only for GPUs with ray tracing, which have Vulkan 1.2: the others are compiled for 1.1
+	static bool NeedsVulkan12(const std::string& path);
 	// Puts the stages' WGSL (GetWGSL) or DXIL (GetDXIL) behind what Cook made: the pack of a game on WebGPU or DirectX 12, which
 	// needs both (the bindings are read from the SPIR-V)
 	static void CookCompiled(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes);

@@ -143,13 +143,14 @@ four you have. If it is the last one, you are done.</p>
 <figcaption>The CPU went on after each submission. It sleeps only once, when it really needs a result.</figcaption>
 </figure>
 <p>In our engine, with Vulkan's timeline semaphore, looking and waiting are these lines:</p>
-<pre data-source="src/Platform/Vulkan/VulkanFrameSync.cpp">vkGetSemaphoreCounterValue(s_Device, s_Timeline, &amp;reached);
+<pre data-source="src/Platform/Vulkan/VulkanFrameSync.cpp">VulkanTarget::Get().GetSemaphoreCounterValue(s_Device, s_Timeline, &amp;reached);
 if (reached &lt; s_InFlight)
 {
 	...
 	waitInfo.pSemaphores = &amp;s_Timeline;
 	waitInfo.pValues = &amp;s_InFlight;
-	vkWaitSemaphores(s_Device, &amp;waitInfo, UINT64_MAX);</pre>
+	VulkanTarget::Get().WaitSemaphores(s_Device, &amp;waitInfo, UINT64_MAX);</pre>
+<p><code>VulkanTarget::Get()</code> holds the functions that came with Vulkan 1.2. The engine asks the driver for them, because a phone with Vulkan 1.1 has them only as an extension, under another name.</p>
 <p>The same in our DirectX 12 backend. After each submission, the queue gets one more order: when you are done with everything before this, set the fence to the submission's number.</p>
 <pre data-source="src/RHI/D3D12/D3D12Device.cpp">m_LastSubmission++;
 CheckResult(m_Queue-&gt;Signal(m_Fence.Get(), m_LastSubmission), "a submission");</pre>

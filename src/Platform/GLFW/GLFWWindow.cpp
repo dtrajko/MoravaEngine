@@ -16,6 +16,7 @@
 #include "Renderer/Resources/RendererAPI.h"
 #include "Legacy/Renderer/RendererBasic.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -437,7 +438,7 @@ void GLFWWindow::SetFullscreen(bool fullscreen)
 	}
 	if (fullscreen)
 	{
-		// On the monitor under the window's center, at the monitor's own resolution
+		// On the monitor the window is on, at the monitor's own resolution
 		m_RestoreMaximized = glfwGetWindowAttrib(m_GLFW_Window, GLFW_MAXIMIZED) == GLFW_TRUE;
 		if (m_RestoreMaximized)
 		{
@@ -445,20 +446,7 @@ void GLFWWindow::SetFullscreen(bool fullscreen)
 		}
 		glfwGetWindowPos(m_GLFW_Window, &m_RestoreX, &m_RestoreY);
 		glfwGetWindowSize(m_GLFW_Window, &m_RestoreWidth, &m_RestoreHeight);
-		const int cx = m_RestoreX + m_RestoreWidth / 2, cy = m_RestoreY + m_RestoreHeight / 2;
-		int count = 0;
-		GLFWmonitor** monitors = glfwGetMonitors(&count);
-		GLFWmonitor* target = glfwGetPrimaryMonitor();
-		for (int i = 0; i < count; i++)
-		{
-			int mx = 0, my = 0;
-			glfwGetMonitorPos(monitors[i], &mx, &my);
-			const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
-			if (mode && cx >= mx && cx < mx + mode->width && cy >= my && cy < my + mode->height)
-			{
-				target = monitors[i];
-			}
-		}
+		GLFWmonitor* target = FindMonitor();
 		const GLFWvidmode* mode = glfwGetVideoMode(target);
 		if (!mode)
 		{
@@ -481,6 +469,117 @@ void GLFWWindow::SetFullscreen(bool fullscreen)
 bool GLFWWindow::IsFullscreen()
 {
 	return glfwGetWindowMonitor(m_GLFW_Window) != nullptr;
+}
+
+GLFWmonitor* GLFWWindow::FindMonitor()
+{
+	if (GLFWmonitor* monitor = glfwGetWindowMonitor(m_GLFW_Window))
+	{
+		return monitor;
+	}
+	int x = 0, y = 0, width = 0, height = 0;
+	glfwGetWindowPos(m_GLFW_Window, &x, &y);
+	glfwGetWindowSize(m_GLFW_Window, &width, &height);
+	int count = 0;
+	GLFWmonitor** monitors = glfwGetMonitors(&count);
+	GLFWmonitor* best = glfwGetPrimaryMonitor();
+	long long bestArea = 0;
+	for (int i = 0; i < count; i++)
+	{
+		const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
+		if (!mode)
+		{
+			continue;
+		}
+		int mx = 0, my = 0;
+		glfwGetMonitorPos(monitors[i], &mx, &my);
+		const long long overlapX = std::max(0, std::min(x + width, mx + mode->width) - std::max(x, mx));
+		const long long overlapY = std::max(0, std::min(y + height, my + mode->height) - std::max(y, my));
+		if (overlapX * overlapY > bestArea)
+		{
+			bestArea = overlapX * overlapY;
+			best = monitors[i];
+		}
+	}
+	return best;
+}
+
+const void* GLFWWindow::GetDisplay()
+{
+	return FindMonitor();
+}
+
+static DisplayMode ToDisplayMode(const GLFWvidmode* mode)
+{
+	return mode ? DisplayMode{ (uint32_t)mode->width, (uint32_t)mode->height, mode->refreshRate } : DisplayMode();
+}
+
+DisplayMode GLFWWindow::GetDisplayMode()
+{
+	GLFWmonitor* monitor = FindMonitor();
+	return ToDisplayMode(monitor ? glfwGetVideoMode(monitor) : nullptr);
+}
+
+std::vector<DisplayMode> GLFWWindow::GetDisplayModes()
+{
+	GLFWmonitor* monitor = FindMonitor();
+	int count = 0;
+	const GLFWvidmode* modes = monitor ? glfwGetVideoModes(monitor, &count) : nullptr;
+	std::vector<DisplayMode> result;
+	for (int i = 0; i < count; i++)
+	{
+		result.push_back(ToDisplayMode(&modes[i]));
+	}
+	return result;
+}
+
+WindowRect GLFWWindow::GetDisplayWorkArea()
+{
+	WindowRect area;
+	if (GLFWmonitor* monitor = FindMonitor())
+	{
+		glfwGetMonitorWorkarea(monitor, &area.X, &area.Y, &area.Width, &area.Height);
+	}
+	return area;
+}
+
+void GLFWWindow::SetFullscreenMode(const DisplayMode& mode)
+{
+	GLFWmonitor* monitor = FindMonitor();
+	if (monitor && !IsInBackground())
+	{
+		glfwSetWindowMonitor(m_GLFW_Window, monitor, 0, 0, (int)mode.Width, (int)mode.Height, mode.RefreshRate);
+	}
+}
+
+void GLFWWindow::SetWindowed(const WindowRect& rect)
+{
+	if (glfwGetWindowAttrib(m_GLFW_Window, GLFW_MAXIMIZED) == GLFW_TRUE)
+	{
+		glfwRestoreWindow(m_GLFW_Window);
+	}
+	glfwSetWindowMonitor(m_GLFW_Window, nullptr, rect.X, rect.Y, rect.Width, rect.Height, GLFW_DONT_CARE);
+}
+
+glm::ivec4 GLFWWindow::GetFrameSize()
+{
+	glm::ivec4 frame(0);
+	glfwGetWindowFrameSize(m_GLFW_Window, &frame.x, &frame.y, &frame.z, &frame.w);
+	return frame;
+}
+
+std::pair<uint32_t, uint32_t> GLFWWindow::GetFramebufferSize()
+{
+	int width = 0, height = 0;
+	glfwGetFramebufferSize(m_GLFW_Window, &width, &height);
+	return { (uint32_t)std::max(width, 0), (uint32_t)std::max(height, 0) };
+}
+
+float GLFWWindow::GetContentScale()
+{
+	float x = 1.0f, y = 1.0f;
+	glfwGetWindowContentScale(m_GLFW_Window, &x, &y);
+	return y;
 }
 
 bool GLFWWindow::GetShouldClose()

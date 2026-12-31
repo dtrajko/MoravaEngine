@@ -1,9 +1,5 @@
 #include "Core/Timer.h"
 
-#include "Renderer/Resources/RendererAPI.h"
-
-#include "Core/CommonValues.h"
-
 #include <stdio.h>
 
 
@@ -25,7 +21,7 @@ Timer::Timer()
 	m_TargetFPS = 60.0f;
 
 	m_DeltaTime = 0.0f;
-	m_LastFrameTimestamp = 0.0f;
+	m_LastFrameTimestamp = 0.0;
 
 	m_StartTimeChrono = std::chrono::steady_clock::now();
 }
@@ -43,33 +39,10 @@ Timer::Timer(float targetFPS, float targetUpdateRate) : Timer()
 
 void Timer::Update()
 {
-	switch (RendererAPI::Current())
-	{
-		case RendererAPIType::OpenGL:
-		case RendererAPIType::Vulkan:
-		{
-			m_CurrentTimestamp = (float)glfwGetTime(); // returns seconds, as a double
-			break;
-		}
-#if defined(GRAPHICS_API_DIRECTX11)
-		case RendererAPIType::DX11:
-		{
-			auto elapsedMilliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_StartTimeChrono);
-			float elapsedSeconds = (float)(elapsedMilliseconds.count() / 1000.0f);
-			m_CurrentTimestamp = elapsedSeconds;
-			break;
-		}
-#endif
-		default:
-		{
-			Log::GetLogger()->error("Unknown RendererAPI");
-			MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
-			break;
-		}
-	}
+	m_CurrentTimestamp = std::chrono::duration<double>(std::chrono::steady_clock::now() - m_StartTimeChrono).count();
 
 	// Render
-	m_DeltaTime = m_CurrentTimestamp - m_LastFrameTimestamp;
+	m_DeltaTime = (float)(m_CurrentTimestamp - m_LastFrameTimestamp);
 	m_CanRender = false;
 	m_RealFPS = 1.0f / m_DeltaTime;
 	if (m_RealFPS <= m_TargetFPS)
@@ -82,7 +55,7 @@ void Timer::Update()
 	// 	m_RealFPS, m_TargetFPS, m_DeltaTime, m_CanRender);
 
 	// Update
-	m_DeltaTimeUpdate = m_CurrentTimestamp - m_LastUpdateTimestamp;
+	m_DeltaTimeUpdate = (float)(m_CurrentTimestamp - m_LastUpdateTimestamp);
 	m_CanUpdate = false;
 	m_RealUpdateRate = 1.0f / m_DeltaTimeUpdate;
 	if (m_RealUpdateRate <= m_TargetUpdateRate)

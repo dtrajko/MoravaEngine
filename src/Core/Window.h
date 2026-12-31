@@ -7,9 +7,13 @@
 
 #include "Core/CommonValues.h"
 
+#include <glm/glm.hpp>
+
 #include <stdio.h>
 #include <functional>
 #include <string>
+#include <utility>
+#include <vector>
 
 
 struct WindowSpecification
@@ -27,6 +31,19 @@ struct WindowSpecification
 	WindowSpecification(std::string title = "Untitled", uint32_t width = 1280, uint32_t height = 720)
 	: Title(title), Width(width), Height(height) {}
 
+};
+
+// What a display shows: its size in pixels and its refresh rate in Hz (0: not known)
+struct DisplayMode
+{
+	uint32_t Width = 0, Height = 0;
+	int RefreshRate = 0;
+};
+
+// A place on the desktop, in the window system's units
+struct WindowRect
+{
+	int X = 0, Y = 0, Width = 0, Height = 0;
 };
 
 class Window
@@ -92,6 +109,21 @@ public:
 	// size before (maximized again if it was)
 	virtual void SetFullscreen(bool fullscreen) = 0;
 	virtual bool IsFullscreen() = 0;
+
+	// The display the window is on: its fullscreen one, else the one most of the window covers. What a window that always
+	// fills its display (a phone's) has are these defaults: one display with one mode, and no other place to be
+	virtual const void* GetDisplay() { return nullptr; } // which one, to notice when it changes
+	virtual DisplayMode GetDisplayMode() { return { GetWidth(), GetHeight(), 0 }; } // the one in use
+	virtual std::vector<DisplayMode> GetDisplayModes() { return { GetDisplayMode() }; } // (asks the system: not each frame)
+	virtual WindowRect GetDisplayWorkArea() { return { 0, 0, (int)GetWidth(), (int)GetHeight() }; } // the display without its taskbar
+	// Fullscreen on that display in one of its modes; out of fullscreen (or moved) to a place, not maximized
+	virtual void SetFullscreenMode(const DisplayMode& mode) {}
+	virtual void SetWindowed(const WindowRect& rect) {}
+	// The window's title bar and edges: left, top, right, bottom
+	virtual glm::ivec4 GetFrameSize() { return glm::ivec4(0); }
+	// Its size in pixels: more than GetSize's units on a Retina display
+	virtual std::pair<uint32_t, uint32_t> GetFramebufferSize() { return GetSize(); }
+	virtual float GetContentScale() { return 1.0f; } // pixels per point: 1.5 at Windows' 150%
 
 	virtual void SetEventLogging(bool enabled) = 0;
 	virtual const bool GetEventLogging() const = 0;

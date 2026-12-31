@@ -1,13 +1,12 @@
 #include "RHI/Vulkan/VulkanSwapchain.h"
 #include "RHI/Vulkan/VulkanDevice.h"
+#include "RHI/Vulkan/VulkanSurface.h"
 #include "RHI/Vulkan/VulkanTexture.h"
 
 #include "Platform/Vulkan/VulkanContext.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
 
 #include "Core/Log.h"
-
-#include <GLFW/glfw3.h>
 
 #include <algorithm>
 #include <string>
@@ -41,10 +40,28 @@ namespace RHI::Vulkan
 
 	bool VulkanSwapchain::Create()
 	{
-		const VkInstance instance = ::VulkanContext::GetInstance();
-		if (glfwCreateWindowSurface(instance, m_Window, nullptr, &m_Surface) != VK_SUCCESS)
+		if (!CreateSurface())
 		{
-			Log::GetLogger()->error("RHI Vulkan: the window's surface not made");
+			return false;
+		}
+		// The semaphores: an acquire one per frame slot (they don't depend on the size)
+		VkSemaphoreCreateInfo semaphoreInfo = {};
+		semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+		m_AcquireSemaphores.resize(::VulkanFrameSync::MaxFramesInFlight);
+		for (VkSemaphore& semaphore : m_AcquireSemaphores)
+		{
+			vkCreateSemaphore(m_Device.GetVkDevice(), &semaphoreInfo, nullptr, &semaphore);
+		}
+		return CreateSwapchain();
+	}
+
+	bool VulkanSwapchain::CreateSurface()
+	{
+		const VkResult result = Vulkan::CreateSurface(::VulkanContext::GetInstance(), m_Window, &m_Surface);
+		if (result != VK_SUCCESS)
+		{
+			m_Surface = VK_NULL_HANDLE;
+			Log::GetLogger()->error("RHI Vulkan: the window's surface not made: VkResult {0}", (int)result);
 			return false;
 		}
 		const VkPhysicalDevice physicalDevice = m_Device.GetVkPhysicalDevice();
@@ -87,16 +104,41 @@ namespace RHI::Vulkan
 		m_Format = chosen.format;
 		m_ColorSpace = chosen.colorSpace;
 		m_Desc.BackBufferFormat = ConvertFormat(m_Format);
+		return true;
+	}
 
-		// The semaphores: an acquire one per frame slot (they don't depend on the size)
-		VkSemaphoreCreateInfo semaphoreInfo = {};
-		semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-		m_AcquireSemaphores.resize(::VulkanFrameSync::MaxFramesInFlight);
-		for (VkSemaphore& semaphore : m_AcquireSemaphores)
+	void VulkanSwapchain::ReleaseWindow()
+	{
+		if (!m_Surface)
 		{
-			vkCreateSemaphore(m_Device.GetVkDevice(), &semaphoreInfo, nullptr, &semaphore);
+			return;
 		}
-		return CreateSwapchain();
+		const VkDevice device = m_Device.GetVkDevice();
+		vkDeviceWaitIdle(device);
+		m_Device.WaitForIdle(); // (what the submissions held goes)
+		DestroyBackBuffers();
+		if (m_Swapchain)
+		{
+			vkDestroySwapchainKHR(device, m_Swapchain, nullptr);
+			m_Swapchain = VK_NULL_HANDLE;
+		}
+		// (a presentation may never have taken its semaphore: another surface gets new ones)
+		for (VkSemaphore semaphore : m_RenderComplete)
+		{
+			vkDestroySemaphore(device, semaphore, nullptr);
+		}
+		m_RenderComplete.clear();
+		vkDestroySurfaceKHR(::VulkanContext::GetInstance(), m_Surface, nullptr);
+		m_Surface = VK_NULL_HANDLE;
+		m_FrameOpen = false;
+		Log::GetLogger()->info("RHI Vulkan: the window's surface released");
+	}
+
+	bool VulkanSwapchain::SetWindow(void* window)
+	{
+		ReleaseWindow();
+		m_Window = window;
+		return m_Window && CreateSurface() && CreateSwapchain();
 	}
 
 	bool VulkanSwapchain::CreateSwapchain()
@@ -104,7 +146,10 @@ namespace RHI::Vulkan
 		const VkDevice device = m_Device.GetVkDevice();
 		const VkPhysicalDevice physicalDevice = m_Device.GetVkPhysicalDevice();
 		VkSurfaceCapabilitiesKHR capabilities = {};
-		vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice, m_Surface, &capabilities);
+		if (!m_Surface || vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physicalDevice, m_Surface, &capabilities) != VK_SUCCESS)
+		{
+			return false; // (no window now, or it is going)
+		}
 
 		// The size: the surface's when it has one (else the one asked for)
 		if (capabilities.currentExtent.width != UINT32_MAX)
@@ -272,6 +317,7 @@ namespace RHI::Vulkan
 	{
 		if (!m_Swapchain && !CreateSwapchain())
 		{
+			m_FrameOpen = false;
 			return false;
 		}
 		// The frame slot's semaphore is free: the slot's last frame was waited for before this frame's slot came round
@@ -287,6 +333,13 @@ namespace RHI::Vulkan
 				return false;
 			}
 			result = vkAcquireNextImageKHR(m_Device.GetVkDevice(), m_Swapchain, UINT64_MAX, acquire, VK_NULL_HANDLE, &m_Image);
+		}
+		if (result == VK_ERROR_SURFACE_LOST_KHR)
+		{
+			// The window system took the surface away: a new one of the same window, drawn into from the next frame
+			Log::GetLogger()->warn("RHI Vulkan: the window's surface was lost");
+			SetWindow(m_Window);
+			return false;
 		}
 		if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
 		{
@@ -347,6 +400,11 @@ namespace RHI::Vulkan
 		if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
 		{
 			ResizeSwapchain(m_Desc.BackBufferWidth, m_Desc.BackBufferHeight);
+		}
+		else if (result == VK_ERROR_SURFACE_LOST_KHR)
+		{
+			Log::GetLogger()->warn("RHI Vulkan: the window's surface was lost");
+			SetWindow(m_Window);
 		}
 		else if (result != VK_SUCCESS)
 		{

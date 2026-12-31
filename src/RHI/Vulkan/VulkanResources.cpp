@@ -1,5 +1,6 @@
 #include "RHI/Vulkan/VulkanResources.h"
 #include "RHI/Vulkan/VulkanTexture.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 
 #include "Platform/Vulkan/VulkanAllocator.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
@@ -114,7 +115,7 @@ namespace RHI::Vulkan
 			VkBufferDeviceAddressInfo addressInfo = {};
 			addressInfo.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO;
 			addressInfo.buffer = m_Buffer;
-			m_Address = vkGetBufferDeviceAddress(device, &addressInfo);
+			m_Address = VulkanTarget::Get().GetBufferDeviceAddress(device, &addressInfo);
 		}
 		SetObjectName(device, VK_OBJECT_TYPE_BUFFER, (uint64_t)m_Buffer, m_Desc.DebugName);
 		m_Memory.Set(m_Desc, m_AllocationInfo.size);
@@ -310,7 +311,7 @@ namespace RHI::Vulkan
 
 	void VulkanTimerQuery::Reset()
 	{
-		vkResetQueryPool(m_Device, m_Pool, 0, 2);
+		VulkanTarget::Get().ResetQueryPool(m_Device, m_Pool, 0, 2);
 		Started = Ended = Resolved = false;
 		Seconds = 0.0f;
 	}
@@ -348,7 +349,7 @@ namespace RHI::Vulkan
 
 	void VulkanPipelineStatisticsQuery::Reset()
 	{
-		vkResetQueryPool(m_Device, m_Pool, 0, 1);
+		VulkanTarget::Get().ResetQueryPool(m_Device, m_Pool, 0, 1);
 		Started = Ended = Resolved = false;
 		Statistics = PipelineStatistics();
 	}

@@ -114,12 +114,11 @@ void PlayerLayer::OnAttach()
 	m_Systems.SetSceneInfo(name, m_ScenePath);
 	const PlayerSettings& player = m_Systems.GetSettings().GetPlayer();
 	m_Resolution = player.Resolution.value_or(PlayerResolution());
-	GLFWwindow* window = Application::Get()->GetWindow()->GetHandle();
-	if (m_Resolution.Width > 0 && !glfwGetWindowMonitor(window))
+	if (m_Resolution.Width > 0 && !Application::Get()->GetWindow()->IsFullscreen())
 	{
-		PlaceWindow(window); // the player's window size, fitted to the monitor
+		PlaceWindow(); // the player's window size, fitted to the monitor
 	}
-	UpdateDisplayState(Application::Get()->GetWindow()->GetHandle()); // the scripts' OnCreate may ask
+	UpdateDisplayState(); // the scripts' OnCreate may ask
 	m_Systems.Begin(&m_Scene, &m_Input);
 	m_Playing = true;
 	BeginFirstFrames();
@@ -304,59 +303,31 @@ void PlayerLayer::StartQualityTier()
 	SetQuality(project ? project->Build.DefaultQuality : QualityTier::Auto, "the project's default");
 }
 
-// The monitor's sizes for fullscreen, largest first, each once: those of its own shape (a 16:9 monitor's 16:9 sizes; the
-// others would be stretched or shown with black bars), at least 1024 wide
-static std::vector<PlayerResolution> GetMonitorResolutions(GLFWmonitor* monitor)
+// The sizes for fullscreen of the display the window is on, largest first, each once: those of its own shape (a 16:9 monitor's
+// 16:9 sizes; the others would be stretched or shown with black bars), at least 1024 wide
+static std::vector<PlayerResolution> GetDisplayResolutions(Window* window)
 {
 	std::vector<PlayerResolution> resolutions;
-	int count = 0;
-	const GLFWvidmode* modes = monitor ? glfwGetVideoModes(monitor, &count) : nullptr;
-	const GLFWvidmode* own = monitor ? glfwGetVideoMode(monitor) : nullptr;
-	const float aspect = own && own->height > 0 ? (float)own->width / (float)own->height : 0.0f;
-	for (int i = 0; i < count; i++)
+	const DisplayMode own = window->GetDisplayMode();
+	const float aspect = own.Height > 0 ? (float)own.Width / (float)own.Height : 0.0f;
+	for (const DisplayMode& mode : window->GetDisplayModes())
 	{
-		const PlayerResolution resolution{ (uint32_t)modes[i].width, (uint32_t)modes[i].height };
-		const bool shape = aspect <= 0.0f || std::abs((float)modes[i].width / (float)std::max(modes[i].height, 1) - aspect) < 0.02f;
-		if (shape && modes[i].width >= 1024 && std::find(resolutions.begin(), resolutions.end(), resolution) == resolutions.end())
+		const PlayerResolution resolution{ mode.Width, mode.Height };
+		const bool shape = aspect <= 0.0f || std::abs((float)mode.Width / (float)std::max(mode.Height, 1u) - aspect) < 0.02f;
+		if (shape && mode.Width >= 1024 && std::find(resolutions.begin(), resolutions.end(), resolution) == resolutions.end())
 		{
 			resolutions.push_back(resolution);
 		}
 	}
-	if (resolutions.empty() && own)
+	if (resolutions.empty() && own.Width > 0)
 	{
-		resolutions.push_back(PlayerResolution{ (uint32_t)own->width, (uint32_t)own->height });
+		resolutions.push_back(PlayerResolution{ own.Width, own.Height });
 	}
 	std::sort(resolutions.begin(), resolutions.end(), [](const PlayerResolution& a, const PlayerResolution& b)
 	{
 		return a.Width != b.Width ? a.Width > b.Width : a.Height > b.Height;
 	});
 	return resolutions;
-}
-
-// The monitor the window is on: its fullscreen monitor, else the one its center is on (the primary when none)
-static GLFWmonitor* FindWindowMonitor(GLFWwindow* window)
-{
-	if (GLFWmonitor* monitor = glfwGetWindowMonitor(window))
-	{
-		return monitor;
-	}
-	int x = 0, y = 0, width = 0, height = 0;
-	glfwGetWindowPos(window, &x, &y);
-	glfwGetWindowSize(window, &width, &height);
-	int count = 0;
-	GLFWmonitor** monitors = glfwGetMonitors(&count);
-	for (int i = 0; i < count; i++)
-	{
-		int mx = 0, my = 0;
-		glfwGetMonitorPos(monitors[i], &mx, &my);
-		const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
-		const int cx = x + width / 2, cy = y + height / 2;
-		if (mode && cx >= mx && cx < mx + mode->width && cy >= my && cy < my + mode->height)
-		{
-			return monitors[i];
-		}
-	}
-	return glfwGetPrimaryMonitor();
 }
 
 // The largest of the sizes (largest first) no larger than the one wanted; none: the smallest
@@ -372,18 +343,14 @@ static PlayerResolution FitResolution(const std::vector<PlayerResolution>& sizes
 	return sizes.empty() ? wanted : sizes.back();
 }
 
-std::vector<PlayerResolution> PlayerLayer::GetWindowResolutions(GLFWmonitor* monitor) const
+std::vector<PlayerResolution> PlayerLayer::GetWindowResolutions() const
 {
+	Window* window = Application::Get()->GetWindow();
 	std::vector<PlayerResolution> fitting;
-	if (!monitor)
+	const WindowRect area = window->GetDisplayWorkArea();
+	for (const PlayerResolution& size : GetDisplayResolutions(window))
 	{
-		return fitting;
-	}
-	int x = 0, y = 0, width = 0, height = 0;
-	glfwGetMonitorWorkarea(monitor, &x, &y, &width, &height);
-	for (const PlayerResolution& size : GetMonitorResolutions(monitor))
-	{
-		if ((int)size.Width + m_WindowFrame.x + m_WindowFrame.z <= width && (int)size.Height + m_WindowFrame.y + m_WindowFrame.w <= height)
+		if ((int)size.Width + m_WindowFrame.x + m_WindowFrame.z <= area.Width && (int)size.Height + m_WindowFrame.y + m_WindowFrame.w <= area.Height)
 		{
 			fitting.push_back(size);
 		}
@@ -391,97 +358,82 @@ std::vector<PlayerResolution> PlayerLayer::GetWindowResolutions(GLFWmonitor* mon
 	return fitting;
 }
 
-void PlayerLayer::PlaceWindow(GLFWwindow* window)
+void PlayerLayer::PlaceWindow()
 {
-	GLFWmonitor* monitor = glfwGetWindowMonitor(window);
-	if (!monitor)
-	{
-		monitor = FindWindowMonitor(window);
-	}
+	Window* window = Application::Get()->GetWindow();
 	const Project* project = Project::GetOpen();
 	PlayerResolution size{ project ? project->Window.Width : 1280u, project ? project->Window.Height : 720u };
 	if (m_Resolution.Width > 0)
 	{
-		size = FitResolution(GetWindowResolutions(monitor), m_Resolution);
-	}
-	if (glfwGetWindowAttrib(window, GLFW_MAXIMIZED) == GLFW_TRUE)
-	{
-		glfwRestoreWindow(window);
+		size = FitResolution(GetWindowResolutions(), m_Resolution);
 	}
 	// Centered in the work area (the screen without the taskbar), its title bar inside it
-	int wx = 0, wy = 0, ww = 0, wh = 0;
-	if (monitor)
-	{
-		glfwGetMonitorWorkarea(monitor, &wx, &wy, &ww, &wh);
-	}
+	const WindowRect area = window->GetDisplayWorkArea();
 	const int outerWidth = (int)size.Width + m_WindowFrame.x + m_WindowFrame.z;
 	const int outerHeight = (int)size.Height + m_WindowFrame.y + m_WindowFrame.w;
-	const int x = monitor ? wx + std::max(0, (ww - outerWidth) / 2) + m_WindowFrame.x : 100;
-	const int y = monitor ? wy + std::max(0, (wh - outerHeight) / 2) + m_WindowFrame.y : 100;
-	glfwSetWindowMonitor(window, nullptr, x, y, (int)size.Width, (int)size.Height, GLFW_DONT_CARE);
+	window->SetWindowed({ area.X + std::max(0, (area.Width - outerWidth) / 2) + m_WindowFrame.x,
+		area.Y + std::max(0, (area.Height - outerHeight) / 2) + m_WindowFrame.y, (int)size.Width, (int)size.Height });
 	Log::GetLogger()->info("Player: a window, {0}x{1}; Alt+Enter or F11: fullscreen", size.Width, size.Height);
 }
 
-void PlayerLayer::UpdateDisplayState(GLFWwindow* window)
+void PlayerLayer::UpdateDisplayState()
 {
-	GLFWmonitor* monitor = FindWindowMonitor(window);
-	const bool fullscreen = glfwGetWindowMonitor(window) != nullptr;
+	Window* window = Application::Get()->GetWindow();
+	const void* display = window->GetDisplay();
+	const bool fullscreen = window->IsFullscreen();
 	bool frameChanged = false;
 	if (!fullscreen)
 	{
-		glm::ivec4 frame(0);
-		glfwGetWindowFrameSize(window, &frame.x, &frame.y, &frame.z, &frame.w);
+		const glm::ivec4 frame = window->GetFrameSize();
 		frameChanged = frame.y > 0 && frame != m_WindowFrame;
 		if (frameChanged)
 		{
 			m_WindowFrame = frame;
 		}
 	}
-	if (monitor != m_ResolutionsMonitor || fullscreen != m_ResolutionsFullscreen || frameChanged)
+	if (display != m_ResolutionsDisplay || fullscreen != m_ResolutionsFullscreen || frameChanged || !m_HasResolutions)
 	{
-		m_ResolutionsMonitor = monitor;
+		m_HasResolutions = true;
+		m_ResolutionsDisplay = display;
 		m_ResolutionsFullscreen = fullscreen;
-		m_Resolutions = fullscreen ? GetMonitorResolutions(monitor) : GetWindowResolutions(monitor);
+		m_Resolutions = fullscreen ? GetDisplayResolutions(window) : GetWindowResolutions();
 	}
 	// The size in use: fullscreen's video mode; a window's own size when it is one of the list, else the player's choice as
 	// the window would have it
 	PlayerResolution resolution = m_Resolution;
-	const GLFWvidmode* mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
-	if (fullscreen && mode)
+	const DisplayMode mode = window->GetDisplayMode();
+	if (fullscreen && mode.Width > 0)
 	{
-		resolution = PlayerResolution{ (uint32_t)mode->width, (uint32_t)mode->height };
+		resolution = PlayerResolution{ mode.Width, mode.Height };
 	}
 	else if (!fullscreen)
 	{
-		int width = 0, height = 0;
-		glfwGetWindowSize(window, &width, &height);
-		const PlayerResolution own{ (uint32_t)std::max(width, 0), (uint32_t)std::max(height, 0) };
+		const PlayerResolution own{ window->GetWidth(), window->GetHeight() };
 		resolution = std::find(m_Resolutions.begin(), m_Resolutions.end(), own) != m_Resolutions.end() || resolution.Width == 0 ? own :
 			FitResolution(m_Resolutions, resolution);
 	}
 	// VSync stops at the display's refresh rate: a frame rate limit at or above it is left to VSync
-	const GLFWvidmode* displayMode = monitor ? glfwGetVideoMode(monitor) : nullptr;
 	// (the mode in use: a script may have chosen another one than the setting's, see DisplayTest)
 	const RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
 	const bool waitsForDisplay = swapchain && (swapchain->GetPresentMode() == RHI::PresentMode::VSync || swapchain->GetPresentMode() == RHI::PresentMode::VSyncRelaxed);
-	FrameLimiter::SetVSyncRate(waitsForDisplay && displayMode ? displayMode->refreshRate : 0);
-	m_Systems.SetDisplayState(m_Resolutions, resolution, Application::Get()->GetWindow()->IsVSync(), Renderer::GetQualityTier(),
+	FrameLimiter::SetVSyncRate(waitsForDisplay ? mode.RefreshRate : 0);
+	m_Systems.SetDisplayState(m_Resolutions, resolution, window->IsVSync(), Renderer::GetQualityTier(),
 		Renderer::GetRenderScale(), Renderer::IsRayTracingSupported());
 }
 
-void PlayerLayer::ApplyPlayerRequests(GLFWwindow* window)
+void PlayerLayer::ApplyPlayerRequests()
 {
 	PlayerResolution resolution;
 	if (m_Systems.TakeResolutionRequest(resolution) && resolution != m_Resolution)
 	{
 		m_Resolution = resolution;
-		if (glfwGetWindowMonitor(window))
+		if (Application::Get()->GetWindow()->IsFullscreen())
 		{
-			SetFullscreen(window, true); // at the new size now
+			SetFullscreen(true); // at the new size now
 		}
 		else
 		{
-			PlaceWindow(window); // the window at the new size
+			PlaceWindow(); // the window at the new size
 		}
 	}
 	bool vsync = false;
@@ -579,8 +531,8 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	pointer.Buttons = InputSystem::ReadMouseButtons(window);
 	m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, viewSize));
 	m_Input.Update(window, focused, ts.GetSeconds());
-	m_Systems.SetFullscreenState(glfwGetWindowMonitor(window) != nullptr);
-	UpdateDisplayState(window);
+	m_Systems.SetFullscreenState(Application::Get()->GetWindow()->IsFullscreen());
+	UpdateDisplayState();
 	m_GameLoop.Frame(ts.GetSeconds(), &m_Systems);
 	LogEachMinute(ts.GetSeconds());
 	// Menus and a paused game need no more than 60 frames a second (not in a run that measures frames, or with --fps-limit)
@@ -590,11 +542,11 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	Renderer::SetAutoRenderScale(options.FrameStatsWarmup < 0.0f || options.SlowGpu > 1.0f ? FrameLimiter::GetWantedFrameRate() : 0);
 	Renderer::SetGameTime(true, m_GameLoop.GetTimeScale()); // the particles move on the game's time
 	bool fullscreen = false;
-	if (m_Systems.TakeFullscreenRequest(fullscreen) && fullscreen != (glfwGetWindowMonitor(window) != nullptr))
+	if (m_Systems.TakeFullscreenRequest(fullscreen) && fullscreen != Application::Get()->GetWindow()->IsFullscreen())
 	{
-		SetFullscreen(window, fullscreen); // Application.Fullscreen (a Settings menu)
+		SetFullscreen(fullscreen); // Application.Fullscreen (a Settings menu)
 	}
-	ApplyPlayerRequests(window);
+	ApplyPlayerRequests();
 	if (m_Systems.TakeQuit())
 	{
 		Application::Get()->GetWindow()->SetShouldClose(true); // as if the window was closed: this frame is the last
@@ -604,7 +556,7 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	std::string load;
 	if (m_Systems.TakeSceneLoad(load))
 	{
-		UpdateDisplayState(window);
+		UpdateDisplayState();
 		LoadScene(load.empty() ? m_ScenePath : load);
 	}
 
@@ -639,11 +591,10 @@ void PlayerLayer::UpdateDebugOverlay(GLFWwindow* window)
 		return;
 	}
 	// Pixels per point of the display the window is on (2 on a Retina display, 1.5 at 150% scaling on Windows)
-	float scaleX = 1.0f, scaleY = 1.0f;
-	glfwGetWindowContentScale(window, &scaleX, &scaleY);
+	const float scale = Application::Get()->GetWindow()->GetContentScale();
 	const DebugOverlayGame game = DebugOverlayGame::Gather(m_GameLoop, m_Systems, m_Scene, m_SceneName);
 	const Project* project = Project::GetOpen(); // (a game's scenes are its project's)
-	Renderer::SetDebugOverlay(true, &game, scaleY, "", project ? project->Name : std::string());
+	Renderer::SetDebugOverlay(true, &game, scale, "", project ? project->Name : std::string());
 }
 
 void PlayerLayer::LoadScene(const std::string& path)
@@ -682,7 +633,7 @@ static bool WasPressed(GLFWwindow* window, int key, bool& wasDown)
 
 void PlayerLayer::UpdateFullscreenKeys(GLFWwindow* window)
 {
-	const bool fullscreen = glfwGetWindowMonitor(window) != nullptr;
+	const bool fullscreen = Application::Get()->GetWindow()->IsFullscreen();
 	const bool alt = InputSystem::IsKeyDown(window, GLFW_KEY_LEFT_ALT) || InputSystem::IsKeyDown(window, GLFW_KEY_RIGHT_ALT);
 	const bool enter = WasPressed(window, GLFW_KEY_ENTER, m_EnterDown);
 	const bool f11 = WasPressed(window, GLFW_KEY_F11, m_F11Down);
@@ -691,7 +642,7 @@ void PlayerLayer::UpdateFullscreenKeys(GLFWwindow* window)
 	const bool shiftF1 = WasPressed(window, GLFW_KEY_F1, m_F1Down) && shift;
 	if ((alt && enter) || f11)
 	{
-		SetFullscreen(window, !fullscreen);
+		SetFullscreen(!fullscreen);
 	}
 	else if (shiftF1)
 	{
@@ -711,12 +662,12 @@ void PlayerLayer::UpdateFullscreenKeys(GLFWwindow* window)
 		}
 		else if (fullscreen)
 		{
-			SetFullscreen(window, false);
+			SetFullscreen(false);
 		}
 	}
 }
 
-void PlayerLayer::SetFullscreen(GLFWwindow* window, bool fullscreen)
+void PlayerLayer::SetFullscreen(bool fullscreen)
 {
 	if (fullscreen && Application::Get()->GetCommandLine().Background)
 	{
@@ -727,30 +678,27 @@ void PlayerLayer::SetFullscreen(GLFWwindow* window, bool fullscreen)
 	{
 		// On the monitor the window is on, at the player's resolution when the monitor has it (the highest refresh rate of
 		// that size), else at the monitor's own
-		GLFWmonitor* target = FindWindowMonitor(window);
-		const GLFWvidmode* mode = glfwGetVideoMode(target);
-		int count = 0;
-		const GLFWvidmode* modes = m_Resolution.Width > 0 ? glfwGetVideoModes(target, &count) : nullptr;
-		const GLFWvidmode* chosen = nullptr;
-		for (int i = 0; i < count; i++)
+		Window* window = Application::Get()->GetWindow();
+		DisplayMode mode = window->GetDisplayMode();
+		if (m_Resolution.Width > 0)
 		{
-			if ((uint32_t)modes[i].width == m_Resolution.Width && (uint32_t)modes[i].height == m_Resolution.Height &&
-				(!chosen || modes[i].refreshRate > chosen->refreshRate))
+			bool found = false;
+			for (const DisplayMode& other : window->GetDisplayModes())
 			{
-				chosen = &modes[i];
+				if (other.Width == m_Resolution.Width && other.Height == m_Resolution.Height && (!found || other.RefreshRate > mode.RefreshRate))
+				{
+					mode = other;
+					found = true;
+				}
 			}
 		}
-		if (chosen)
-		{
-			mode = chosen;
-		}
-		glfwSetWindowMonitor(window, target, 0, 0, mode->width, mode->height, mode->refreshRate);
-		Log::GetLogger()->info("Player: fullscreen, {0}x{1} at {2} Hz", mode->width, mode->height, mode->refreshRate);
+		window->SetFullscreenMode(mode);
+		Log::GetLogger()->info("Player: fullscreen, {0}x{1} at {2} Hz", mode.Width, mode.Height, mode.RefreshRate);
 	}
 	else
 	{
 		// The player's window size (or the project's), centered on the monitor it was on
-		PlaceWindow(window);
+		PlaceWindow();
 	}
 }
 

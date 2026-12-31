@@ -134,6 +134,10 @@ namespace RHI
 		virtual uint32_t GetBackBufferCount() const = 0;
 		virtual uint32_t GetCurrentBackBufferIndex() const = 0;  // the back buffer wants ResourceStates::Present at Present
 		virtual void Present() = 0;
+		// The window goes (an app that leaves the screen on Android; between two frames): what is made of it is freed, and
+		// BeginFrame returns false until it, or another one, is back. A desktop's window stays: only the Vulkan backend has these
+		virtual void ReleaseWindow() {}
+		virtual bool SetWindow(void* window) { return true; }
 	};
 
 	// ---- Dear ImGui (Vulkan: ImGui's own backend for it; WebGPU, DirectX 12: drawn through the RHI, Editor/RHIImGuiRenderer)

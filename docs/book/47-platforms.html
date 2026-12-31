@@ -79,7 +79,7 @@ info.ppEnabledExtensionNames = portability ? &amp;portabilityExtension : nullptr
   <tr><th>Highest version</th><td>none</td><td>1.0</td><td>1.1</td><td>1.3</td><td>1.4</td></tr>
   <tr><th>Share</th><td>7.37%</td><td>3.86%</td><td>62.09%</td><td>26.01%</td><td>0.67%</td></tr>
 </table></div>
-<p>Our engine demands Vulkan 1.2. That would leave 26.7% of these devices. With 1.1 it would be 88.8%. The shaders are compiled for 1.2, but apart from ray tracing the renderer seems to need little of it. So the plan is to accept 1.1, without ray tracing, after a test has shown what really is missing. Lowering one number in a requirement can matter more than any optimization.</p>
+<p>Our engine once demanded Vulkan 1.2. That would have left 26.7% of these devices. With 1.1 it is 88.8%. A look at the compiled shaders showed that only ray tracing needed 1.2. So now the engine accepts 1.1, without ray tracing, and uses 1.2 where it is there. Lowering one number in a requirement can matter more than any optimization.</p>
 
 <h3 id="cpu">The processor</h3>
 <p>PCs mostly have <b>x64</b> processors from Intel or AMD. Phones, tablets and today's Macs have <b>arm64</b> ones. The two don't understand each other's programs. C++ code is compiled once for each. Code that uses the processor's special instructions directly must exist twice, which is one more reason to leave that to libraries.</p>

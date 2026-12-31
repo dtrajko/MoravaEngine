@@ -153,12 +153,13 @@ jobs:
             exit 1
           fi
 
-      # And at the renderer's Basic level (src/RHI/GpuFeatures.h, for GPUs with 16 textures in a shader): its own shaders and sets
+      # And at the renderer's Basic level (src/RHI/GpuFeatures.h, for GPUs with 16 textures in a shader): its own shaders and sets.
+      # On Vulkan 1.1 without extensions, as on an old phone: the validation layer reports whatever needs more
       - name: Smoke test at the renderer's Basic level
         if: matrix.weak-gpu-smoke-test
         run: |
           set -o pipefail
-          xvfb-run -a -s '-screen 0 1920x1080x24' timeout 600 build/MoravaEngine --scene Scenes/GI_Cube.mscene --exit-after 10 --basic 2>&1 | tee basic-smoke-test.log
+          xvfb-run -a -s '-screen 0 1920x1080x24' timeout 600 build/MoravaEngine --scene Scenes/GI_Cube.mscene --exit-after 10 --basic --vulkan 1.1-bare 2>&1 | tee basic-smoke-test.log
           if ! grep -q "Renderer: the Basic level" basic-smoke-test.log; then
             echo "::error::--basic: the renderer drew at its normal level (see the log)"
             exit 1

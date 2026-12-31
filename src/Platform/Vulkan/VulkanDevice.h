@@ -39,6 +39,9 @@ public:
 	// submissions signal, and timer queries reset by the CPU
 	bool IsTimelineSemaphoreSupported() const { return m_TimelineSemaphoreSupported; }
 	bool IsHostQueryResetSupported() const { return m_HostQueryResetSupported; }
+	// Vulkan 1.1: whether the GPU has them as extensions (and --vulkan 1.1-bare doesn't say no)
+	bool HasTimelineExtension() const;
+	bool HasQueryResetExtension() const;
 	uint32_t GetMemoryTypeIndex(uint32_t typeBits, VkMemoryPropertyFlags properties) const;
 
 	VkPhysicalDevice GetVulkanPhysicalDevice() const { return m_PhysicalDevice; }

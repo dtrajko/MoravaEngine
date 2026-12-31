@@ -133,6 +133,24 @@ bool RHIShader::HasBasicVariant(const std::string& path)
 	return ShaderSource::Mentions(path, "RENDERER_BASIC");
 }
 
+bool RHIShader::NeedsVulkan12(const std::string& path)
+{
+	return ShaderSource::Mentions(path, "GL_EXT_ray_query") || ShaderSource::Mentions(path, "GL_EXT_scalar_block_layout");
+}
+
+// SPIR-V of a newer version than the shader is compiled to: made before the renderer ran on Vulkan 1.1
+static bool IsForNewerVulkan(const std::string& path, const std::string& bytes)
+{
+	constexpr uint32_t SpirV13 = 0x00010300; // Vulkan 1.1's
+	uint32_t header[2] = {}; // the magic number, the version
+	if (bytes.size() < sizeof(header))
+	{
+		return false;
+	}
+	std::memcpy(header, bytes.data(), sizeof(header));
+	return header[1] > SpirV13 && !RHIShader::NeedsVulkan12(path);
+}
+
 std::string RHIShader::GetBasicPackName(const std::string& path)
 {
 	return path + ".basic";
@@ -167,9 +185,11 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + "." + cachedAs + GetCacheExtension(stage));
 		std::vector<uint32_t>& words = stages[stage];
 
-		// A cached file older than the shader or a file it includes is ignored, so shader edits take effect
+		// A cached file older than the shader or a file it includes is ignored, so shader edits take effect; so is one for a
+		// newer Vulkan, by whoever can compile it again
 		std::string bytes;
-		if (!forceCompile && !ShaderSource::IsOlderThanSource(cached, file) && ShaderSource::ReadTextFile(cached, bytes) && !bytes.empty() && bytes.size() % sizeof(uint32_t) == 0)
+		if (!forceCompile && !ShaderSource::IsOlderThanSource(cached, file) && ShaderSource::ReadTextFile(cached, bytes) && !bytes.empty() &&
+			bytes.size() % sizeof(uint32_t) == 0 && !(s_SPIRVCompiler && IsForNewerVulkan(path, bytes)))
 		{
 			words.resize(bytes.size() / sizeof(uint32_t));
 			std::memcpy(words.data(), bytes.data(), bytes.size());

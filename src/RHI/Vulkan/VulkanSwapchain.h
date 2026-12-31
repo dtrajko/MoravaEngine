@@ -4,8 +4,6 @@
 
 #include <vector>
 
-struct GLFWwindow;
-
 
 namespace RHI::Vulkan
 {
@@ -16,12 +14,13 @@ namespace RHI::Vulkan
 	 * textures (the images are the swapchain's). A frame: BeginFrame acquires the next image; the submission that uses its
 	 * back buffer waits for the acquire (Device::ExecuteCommandLists asks TakeAcquireWait); Present signals that the
 	 * frame is done with the image and presents it. An image out of date (a resize the window hasn't told yet, a monitor
-	 * change): the swapchain is made again at the surface's size.
+	 * change): the swapchain is made again at the surface's size. The surface itself may go too, and come back (Android
+	 * takes an app's window away when it leaves the screen): ReleaseWindow and SetWindow, or a lost surface found by a frame.
 	 */
 	class VulkanSwapchain final : public Swapchain
 	{
 	public:
-		VulkanSwapchain(VulkanDevice& device, GLFWwindow* window, const SwapchainDesc& desc) : m_Device(device), m_Window(window), m_Desc(desc) {}
+		VulkanSwapchain(VulkanDevice& device, void* window, const SwapchainDesc& desc) : m_Device(device), m_Window(window), m_Desc(desc) {}
 		~VulkanSwapchain() override;
 
 		bool Create();
@@ -37,6 +36,8 @@ namespace RHI::Vulkan
 		uint32_t GetBackBufferCount() const override { return (uint32_t)m_BackBuffers.size(); }
 		uint32_t GetCurrentBackBufferIndex() const override { return m_Image; }
 		void Present() override;
+		void ReleaseWindow() override;
+		bool SetWindow(void* window) override;
 
 		// For the device's submissions: the acquired image's semaphore, once (VK_NULL_HANDLE: none waiting, or it was
 		// taken), when the submission uses the current back buffer
@@ -44,11 +45,12 @@ namespace RHI::Vulkan
 		bool IsFrameOpen() const { return m_FrameOpen; }
 
 	private:
+		bool CreateSurface(); // of m_Window, with its format
 		bool CreateSwapchain();
 		void DestroyBackBuffers();
 
 		VulkanDevice& m_Device;
-		GLFWwindow* m_Window = nullptr;
+		void* m_Window = nullptr;
 		SwapchainDesc m_Desc;
 		VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
 		VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
