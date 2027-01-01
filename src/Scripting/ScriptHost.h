@@ -38,7 +38,7 @@ class ScriptHost
 public:
 	// Once per process, at startup (Application::OnInit); false when scripting isn't available
 	// gameLibrary: a native library with the game's scripts in it; empty: .NET from its private folder
-	static bool Initialize(const std::filesystem::path& gameLibrary = {});
+	static bool Initialize(const std::filesystem::path& askedLibrary = {});
 	static void Shutdown();
 
 	static bool IsAvailable();

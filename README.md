@@ -42,7 +42,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 **Platforms**: Windows 10 and 11 (Vulkan, DirectX 12, WebGPU), and Linux (Vulkan; built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
 
-**Android** is in the making: the player runs on a phone and draws the Sample game's main menu and first level with Vulkan, as on the desktop. Touch, gamepads and C# scripts don't work there yet, and it is slow: 3 to 4 frames per second on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
+**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts and a gamepad: the main menu, the settings and the first level were tried. Touch doesn't work yet, and it is slow: 4 to 6 frames per second in the first level on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
 
 **Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
 
@@ -70,9 +70,9 @@ Outpost by night: the floodlights' beams show in the air:
 
 ![A floodlight's beam in the night's yard, with crates and the moon](Screenshots/2026-12-28_08-00-00.png)
 
-The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), the first pictures there; the scripts, which count the coins, don't run on it yet:
+The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scripts running: the first coin collected there:
 
-![Level 1 of the Sample game on an Android phone](Screenshots/2027-01-01_05-18-55.png)
+![Level 1 of the Sample game on an Android phone, with one coin of 12 collected](Screenshots/2027-01-01_17-00-22.png)
 
 The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
 
@@ -217,7 +217,7 @@ In WSL2 the window opens on the Windows desktop (WSLg). There the engine uses X1
 
 ### Building for Android
 
-Work in progress (see [Platforms](#about)): an app with a game's assets in it, which shows the scenes but can't be played yet. It needs a phone with Android 10 or newer, a 64-bit ARM processor and Vulkan 1.1. Besides the requirements above, install with Android Studio's SDK Manager:
+Work in progress (see [Platforms](#about)): an app with a game's assets and its C# scripts, for now played with a gamepad only. It needs a phone with Android 10 or newer, a 64-bit ARM processor and Vulkan 1.1. Besides the requirements above, install with Android Studio's SDK Manager:
 
 * the Android SDK with a platform, the build tools and CMake (tested: Android 36, build tools 36.1.0)
 * the NDK (tested: 28.2.13676358)
@@ -230,6 +230,8 @@ Gradle isn't used: a PowerShell script calls the SDK's tools. Its first run down
 build\Release\MoravaEngine.exe --build-pack Projects/Sample/Sample.mproject --pack-output build/SamplePack --background
 Tools\Android\Build-App.ps1 -Config Release -Pack build\SamplePack\Game.mpak
 ```
+
+The game's scripts, which `--build-pack` puts beside the pack, are compiled ahead into the app, since a phone has no .NET. The first time this downloads .NET's compiler for it (NuGet).
 
 The app is then `build\Android\arm64-v8a-Release\app\MoravaPlayer.apk`. To install and run it on a phone connected by USB, with USB debugging turned on:
 

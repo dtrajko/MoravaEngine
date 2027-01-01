@@ -1045,6 +1045,13 @@ if(MORAVA_SCRIPTING)
     # The projects' scripts (Projects/<Name>/Scripts/<Name>.csproj: Sample, Racing, Outpost), which their scenes use: built after
     # ScriptCore into the project's Scripts/bin (where <Name>.mproject's ScriptAssembly points) when a .cs or the .csproj
     # changed. Target Morava<Name>Scripts. The smoke tests play the sample with them
+    # (NativeAOT asks Visual Studio's vswhere for the linker, which is on the PATH only in its own command prompts)
+    set(MORAVA_AOT_ENVIRONMENT "")
+    if(WIN32 AND NOT CMAKE_VERSION VERSION_LESS 3.25)
+        set(MORAVA_PROGRAM_FILES "ProgramFiles(x86)")
+        file(TO_CMAKE_PATH "$ENV{${MORAVA_PROGRAM_FILES}}" MORAVA_PROGRAM_FILES)
+        set(MORAVA_AOT_ENVIRONMENT "${CMAKE_COMMAND}" -E env --modify "PATH=path_list_append:${MORAVA_PROGRAM_FILES}/Microsoft Visual Studio/Installer" --)
+    endif()
     foreach(MORAVA_SCRIPT_PROJECT Sample Racing Outpost)
         set(MORAVA_PROJECT_SCRIPTS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Projects/${MORAVA_SCRIPT_PROJECT}/Scripts")
         if(NOT EXISTS "${MORAVA_PROJECT_SCRIPTS_DIR}/${MORAVA_SCRIPT_PROJECT}.csproj")
@@ -1072,7 +1079,7 @@ if(MORAVA_SCRIPTING)
         # (cmake --build build --target Morava<Name>ScriptLibrary), into ScriptLibrary/<Name> beside the executables, for
         # MoravaPlayer --script-library. The first time it downloads the NativeAOT compiler (NuGet) and needs this system's linker
         add_custom_target(Morava${MORAVA_SCRIPT_PROJECT}ScriptLibrary
-            COMMAND "${MORAVA_DOTNET_EXE}" publish "${CMAKE_CURRENT_SOURCE_DIR}/ScriptCore/Aot/MoravaGameAot.csproj"
+            COMMAND ${MORAVA_AOT_ENVIRONMENT} "${MORAVA_DOTNET_EXE}" publish "${CMAKE_CURRENT_SOURCE_DIR}/ScriptCore/Aot/MoravaGameAot.csproj"
                 -c Release -r ${MORAVA_DOTNET_RID} --nologo -v q
                 --artifacts-path "${CMAKE_BINARY_DIR}/ScriptLibrary/${MORAVA_SCRIPT_PROJECT}"
                 -o "${MORAVA_OUTPUT_DIR}/ScriptLibrary/${MORAVA_SCRIPT_PROJECT}"

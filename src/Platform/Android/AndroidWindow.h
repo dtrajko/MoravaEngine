@@ -12,6 +12,9 @@ struct ANativeWindow;
  * The application's window on Android: the app's one surface, which always fills the display. The system takes it away when the app
  * leaves the screen and gives another one when it is back; the app's life reaches the application as AppLifecycle events, in
  * ProcessEvents. Its display is Window's default: one, with one mode.
+ *
+ * VSync is always on: a phone's system shows whole pictures only, at the display's rate, so more of them would only warm it up
+ * (--no-vsync: off for a measurement).
  */
 class AndroidWindow final : public Window
 {
@@ -29,7 +32,7 @@ public:
 	std::pair<int, int> GetWindowPos() const override { return { 0, 0 }; }
 
 	void SetEventCallback(const EventCallbackFn& callback) override { m_EventCallback = callback; }
-	void SetVSync(bool enabled) override;
+	void SetVSync(bool) override {}
 	bool IsVSync() const override { return m_VSync; }
 
 	const std::string& GetTitle() const override { return m_Title; }
@@ -42,6 +45,7 @@ public:
 	void SetFullscreen(bool) override {}
 	bool IsFullscreen() override { return true; }
 	float GetContentScale() override;
+	DisplayMode GetDisplayMode() override { return { m_Width, m_Height, m_RefreshRate }; }
 
 	Ref<RendererContext> GetRenderContext() override { return m_RendererContext; }
 
@@ -84,6 +88,7 @@ private:
 	Ref<RendererContext> m_RendererContext;
 	std::string m_Title;
 	uint32_t m_Width = 0, m_Height = 0;
+	int m_RefreshRate = 0; // Hz, when the surface came
 	bool m_HasWindow = false;
 	// The application is told of the events (else the window only keeps what they say: while the application starts, and when the
 	// system is answered in the middle of long work, SystemEvents.h)

@@ -645,7 +645,7 @@ jobs:
           if-no-files-found: error
 
   # The Android player (docs/android/Android_Export_Plan.html, 2.3), as Tools/Android/Build-App.ps1 makes it on a PC: compiled with
-  # warnings as errors, an app of it (no game in it), and the player template. No phone here: it runs on one with
+  # warnings as errors, an app of it (with Sample's scripts, but no pack), and the player template. No phone here: it runs on one with
   # Tools/Testing/Run-Android.ps1
   android:
     name: Android player template
@@ -669,6 +669,16 @@ jobs:
           max-size: 1G
           evict-old-files: job
 
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # Sample's scripts, which the app gets as a library compiled ahead (3.1). The template has none: they are the game's
+      - name: Build Sample's scripts
+        run: |
+          dotnet build ScriptCore/Morava.ScriptCore.csproj -c Release --nologo -v q --artifacts-path "$RUNNER_TEMP/artifacts" -o "$RUNNER_TEMP/ScriptCore"
+          dotnet build Projects/Sample/Scripts/Sample.csproj -c Release --nologo -v q "-p:MoravaScriptCoreDir=$RUNNER_TEMP/ScriptCore/"
+
       # (-fno-pch-timestamp: as for Clang on Linux)
       - name: Build the app and the player template
         shell: pwsh
@@ -678,6 +688,7 @@ jobs:
           CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
         run: >
           ./Tools/Android/Build-App.ps1 -Config Release -BuildFolder build -Output MoravaPlayer.apk -Template player-template
+          -Scripts Projects/Sample/Scripts/bin/Sample.dll -ScriptCore "$env:RUNNER_TEMP/ScriptCore"
           -CMakeOptions '-DMORAVA_WARNINGS_AS_ERRORS=ON', '-DCMAKE_CXX_FLAGS=-Xclang -fno-pch-timestamp'
 
       # Phones with 16 KB pages refuse libraries that aren't aligned to them, in the app and in themselves
@@ -686,7 +697,10 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.1.0"
           "$tools/zipalign" -c -P 16 4 MoravaPlayer.apk
           "$tools/apksigner" verify MoravaPlayer.apk
-          for library in player-template/lib/arm64-v8a/*.so; do
+          [ ! -e player-template/lib/arm64-v8a/libMoravaGame.so ]
+          unzip -q MoravaPlayer.apk 'lib/*' -d app
+          ls -l app/lib/arm64-v8a/libMoravaGame.so
+          for library in app/lib/arm64-v8a/*.so; do
             alignments=$(readelf -lW "$library" | awk '$1 == "LOAD" { print $NF }' | sort -u)
             echo "$library: segments aligned to" $alignments
             [ "$alignments" = "0x4000" ]

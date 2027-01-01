@@ -134,6 +134,8 @@ Tools\Android\Build-App.ps1 -Config Release -Pack C:\Workspace\Temp\SamplePack\G
 Tools\Testing\Run-Android.ps1 -Apk build\Android\arm64-v8a-Release\app\MoravaPlayer.apk -Scene Scenes/Level1.mscene -Seconds 10 -Capture level1.png -Extra "--quality Low --debug-overlay"
 # The app's life: Home and back every 4 seconds; and Home during a first start, which takes longest
 Tools\Testing\Run-Android.ps1 -Seconds 16 -HomeEvery 4
+# a controller that isn't there: walks forward for three seconds, jumps, and opens the pause menu
+Tools\Testing\Run-Android.ps1 -Scene Scenes/Level1.mscene -Seconds 16 -Gamepad "3:LeftY=-1 6:LeftY=0 8:A 10:Start"
 Tools\Testing\Run-Android.ps1 -Seconds 6 -FirstStart -HomeWhileLoading
 # The phone turned all the way round, and from one side to the other (an app made with -Orientation Both)
 Tools\Testing\Run-Android.ps1 -Seconds 20 -Rotate

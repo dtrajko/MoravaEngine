@@ -188,7 +188,9 @@ namespace RHI::Vulkan
 		m_PresentMode = ChoosePresentMode(m_PresentModes, m_Desc.VSyncEnabled, m_AskedPresentMode);
 		const VkPresentModeKHR mode = Modes[(size_t)m_PresentMode].second;
 
-		uint32_t imageCount = capabilities.minImageCount + 1;
+		// One more than the system needs, so the GPU always has one to draw into. Android's own minimum (7 on a Redmi Note 13 Pro) has the
+		// spare ones in it
+		uint32_t imageCount = capabilities.minImageCount + (capabilities.minImageCount < 4 ? 1 : 0);
 		if (capabilities.maxImageCount > 0)
 		{
 			imageCount = std::min(imageCount, capabilities.maxImageCount);
@@ -277,9 +279,9 @@ namespace RHI::Vulkan
 		{
 			vkCreateSemaphore(device, &semaphoreInfo, nullptr, &m_RenderComplete.emplace_back());
 		}
-		Log::GetLogger()->info("RHI Vulkan: swapchain {0} x {1}, {2} images, {3}{4}", m_Desc.BackBufferWidth, m_Desc.BackBufferHeight, count,
+		Log::GetLogger()->info("RHI Vulkan: swapchain {0} x {1}, {2} images (at least {5}), {3}{4}", m_Desc.BackBufferWidth, m_Desc.BackBufferHeight, count,
 			mode == VK_PRESENT_MODE_FIFO_KHR ? "VSync" : mode == VK_PRESENT_MODE_FIFO_RELAXED_KHR ? "VSync relaxed" : mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : "immediate",
-			m_QuarterTurns > 0 ? ", drawn turned by " + std::to_string(m_QuarterTurns * 90) + " degrees" : std::string());
+			m_QuarterTurns > 0 ? ", drawn turned by " + std::to_string(m_QuarterTurns * 90) + " degrees" : std::string(), capabilities.minImageCount);
 		return true;
 	}
 

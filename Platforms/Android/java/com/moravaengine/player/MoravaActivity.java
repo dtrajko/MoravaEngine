@@ -3,8 +3,11 @@ package com.moravaengine.player;
 import android.app.AlertDialog;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,8 +23,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * The player's activity. The game is native (src/Platform/Android): this fills the whole screen, tells the surface's size and shows
- * the player's messages.
+ * The player's activity. The game is native (src/Platform/Android): this fills the whole screen, tells the surface's size and the
+ * gamepads, and shows the player's messages.
  */
 public class MoravaActivity extends GameActivity {
     static {
@@ -29,8 +32,26 @@ public class MoravaActivity extends GameActivity {
     }
 
     private static native void setSurfaceSize(int width, int height);
+    private static native void gamepadsChanged();
 
     private View loading; // over the game's surface until its first picture
+
+    private final InputManager.InputDeviceListener devices = new InputManager.InputDeviceListener() {
+        @Override
+        public void onInputDeviceAdded(int device) {
+            gamepadsChanged();
+        }
+
+        @Override
+        public void onInputDeviceRemoved(int device) {
+            gamepadsChanged();
+        }
+
+        @Override
+        public void onInputDeviceChanged(int device) {
+            gamepadsChanged();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -40,7 +61,14 @@ public class MoravaActivity extends GameActivity {
             setTurnScreenOn(true);
             setShowWhenLocked(true);
         }
+        getSystemService(InputManager.class).registerInputDeviceListener(devices, null);
         showLoading();
+    }
+
+    @Override
+    protected void onDestroy() {
+        getSystemService(InputManager.class).unregisterInputDeviceListener(devices);
+        super.onDestroy();
     }
 
     // The app's icon and a turning circle. The system's own thread draws them, so they move while the game loads
@@ -112,6 +140,25 @@ public class MoravaActivity extends GameActivity {
         final boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         final String arguments = debuggable ? getIntent().getStringExtra("args") : null;
         return arguments != null ? arguments : "";
+    }
+
+    @SuppressWarnings("deprecation") // (its successor came with Android 11)
+    public float getRefreshRate() {
+        return getWindowManager().getDefaultDisplay().getRefreshRate();
+    }
+
+    // A line for each: its number and its name. Some phones call their fingerprint reader a gamepad: a real one has a stick or a hat too
+    public String getGamepads() {
+        final StringBuilder lines = new StringBuilder();
+        for (int id : InputDevice.getDeviceIds()) {
+            final InputDevice device = InputDevice.getDevice(id);
+            if (device != null && !device.isVirtual() && device.supportsSource(InputDevice.SOURCE_GAMEPAD)
+                && device.supportsSource(InputDevice.SOURCE_JOYSTICK)
+                && (device.getMotionRange(MotionEvent.AXIS_X) != null || device.getMotionRange(MotionEvent.AXIS_HAT_X) != null)) {
+                lines.append(id).append(' ').append(device.getName().replace('\n', ' ')).append('\n');
+            }
+        }
+        return lines.toString();
     }
 
     // Waits for the answer: true for Yes. The texts are UTF-8

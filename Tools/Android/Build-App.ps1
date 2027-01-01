@@ -6,9 +6,11 @@
 
 .DESCRIPTION
     Needs the Android SDK (ANDROID_HOME, else Android Studio's default folder) with an NDK, build tools, a platform and CMake's
-    Ninja, and a JDK (JAVA_HOME, else Android Studio's own).
+    Ninja, and a JDK (JAVA_HOME, else Android Studio's own). For a game with C# scripts also the .NET SDK, 10 or newer.
 
-    The pack is made by the editor: MoravaEngine --build-pack <file.mproject> --pack-output <folder>.
+    The pack is made by the editor: MoravaEngine --build-pack <file.mproject> --pack-output <folder>. It puts the game's scripts (a .dll)
+    beside the pack: they are compiled ahead into libMoravaGame.so with ScriptCore/Aot/MoravaGameAot.csproj, since nothing may be
+    compiled on a phone. The first time that downloads .NET's compiler for it (NuGet, about 100 MB).
 
     The app is signed with the debug key Android Studio uses (%USERPROFILE%\.android\debug.keystore, made when it is missing): good for
     a phone on a cable, not for a store.
@@ -24,6 +26,8 @@
 #>
 param(
     [string]$Pack,                            # the game's Game.mpak (none: an app that finds no game, or takes one with --pack)
+    [string]$Scripts,                         # the game's scripts, a .dll (default: the one beside the pack; "none": an app without)
+    [string]$ScriptCore,                      # the folder of the engine's Morava.ScriptCore.dll (default: the newest in build\<configuration>, Debug last)
     [string]$Config = "Debug",                # Debug, Release or RelWithDebInfo: of the native code
     [ValidateSet("arm64-v8a", "x86_64")]
     [string]$Abi = "arm64-v8a",               # x86_64: the emulator
@@ -104,6 +108,35 @@ Copy-Item "$toolchain/sysroot/usr/lib/$target/libc++_shared.so" $libraries
 if ($Validation) { Copy-Item (Join-Path $Validation "libVkLayer_khronos_validation.so") $libraries }
 if ($Pack) { Copy-Item $Pack "$app/assets/Game.mpak" }
 
+# ---- The game's scripts, compiled ahead. (The NDK's linker is found by its name, on the PATH)
+if (-not $Scripts -and $Pack)
+{
+    $found = @(Get-ChildItem (Split-Path (Resolve-Path $Pack).Path) -Filter *.deps.json | ForEach-Object { $_.FullName -replace "\.deps\.json$", ".dll" } | Where-Object { Test-Path $_ })
+    if ($found.Count -gt 1) { throw "More than one game's scripts beside the pack: name one with -Scripts ($($found -join ', '))" }
+    if ($found.Count -eq 1) { $Scripts = $found[0] }
+}
+if ($Scripts -and $Scripts -ne "none")
+{
+    if (-not $ScriptCore)
+    {
+        $newest = Get-ChildItem (Join-Path $repo "build/*/Morava.ScriptCore.dll") |
+            Sort-Object { $_.Directory.Name -ne "Debug" }, LastWriteTime | Select-Object -Last 1
+        if (-not $newest) { throw "No Morava.ScriptCore.dll in build: build the engine first, or name its folder with -ScriptCore" }
+        $ScriptCore = $newest.DirectoryName
+    }
+    $runtime = if ($Abi -eq "x86_64") { "linux-bionic-x64" } else { "linux-bionic-arm64" }
+    $path = $env:PATH
+    $env:PATH = "$toolchain/bin" + [System.IO.Path]::PathSeparator + $path
+    try
+    {
+        Invoke-Tool "dotnet" @("publish", "$repo/ScriptCore/Aot/MoravaGameAot.csproj", "-c", "Release", "-r", $runtime, "--nologo", "-v", "q",
+            "--artifacts-path", "$BuildFolder/scripts", "-o", "$app/scripts", "-p:GameAssembly=$((Resolve-Path $Scripts).Path)", "-p:MoravaScriptCoreDir=$((Resolve-Path $ScriptCore).Path)/")
+    }
+    finally { $env:PATH = $path }
+    Invoke-Tool "$toolchain/bin/llvm-strip$exe" @("--strip-unneeded", "-o", "$libraries/libMoravaGame.so", "$app/scripts/libMoravaGame.so")
+    "Scripts: {0} -> libMoravaGame.so ({1:N1} MB)" -f $Scripts, ((Get-Item "$libraries/libMoravaGame.so").Length / 1MB)
+}
+
 $source = Join-Path $repo "Platforms/Android"
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $manifest = [System.IO.File]::ReadAllText("$source/AndroidManifest.xml")
@@ -156,6 +189,7 @@ if ($Template)
     if (Test-Path $Template) { Remove-Item -Recurse -Force $Template }
     New-Item -ItemType Directory -Force $Template | Out-Null
     Copy-Item -Recurse "$app/lib", "$app/libraries", "$app/ids.txt", "$app/dex/classes.dex", "$source/AndroidManifest.xml", "$source/res" $Template
+    Remove-Item "$Template/lib/$Abi/libMoravaGame.so" -ErrorAction SilentlyContinue # (a game's, which the template hasn't got)
     Invoke-Tool "cmake" @("-DSOURCE_DIR=$($repo.Replace('\', '/'))", "-DANDROID_LIBRARIES=$((Split-Path $gameActivity).Replace('\', '/'))",
         "-DANDROID_NDK=$($ndk.Replace('\', '/'))", "-DOUTPUT=$((Resolve-Path $Template).Path.Replace('\', '/'))/THIRD_PARTY_NOTICES.txt",
         "-P", "$repo/cmake/ThirdPartyNotices.cmake")

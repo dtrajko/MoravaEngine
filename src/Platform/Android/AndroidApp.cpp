@@ -11,6 +11,14 @@
 static android_app* s_App = nullptr;
 static std::atomic<uint64_t> s_SurfaceSize{ 0 }; // width << 32 | height: written by the system's thread
 
+static std::atomic<bool> s_GamepadsChanged{ true }; // (the first look finds those that were there at the start)
+
+// MoravaActivity's listener
+extern "C" JNIEXPORT void JNICALL Java_com_moravaengine_player_MoravaActivity_gamepadsChanged(JNIEnv*, jclass)
+{
+	s_GamepadsChanged.store(true);
+}
+
 // MoravaActivity.surfaceChanged
 extern "C" JNIEXPORT void JNICALL Java_com_moravaengine_player_MoravaActivity_setSurfaceSize(JNIEnv*, jclass, jint width, jint height)
 {
@@ -68,6 +76,17 @@ namespace AndroidApp
 			return bytes;
 		}
 
+		std::string ToString(jstring text) const // (nullptr: an empty one)
+		{
+			const char* characters = text ? m_Env->GetStringUTFChars(text, nullptr) : nullptr;
+			const std::string result = characters ? characters : "";
+			if (characters)
+			{
+				m_Env->ReleaseStringUTFChars(text, characters);
+			}
+			return result;
+		}
+
 	private:
 		JNIEnv* m_Env = nullptr;
 		bool m_Attached = false;
@@ -88,15 +107,13 @@ namespace AndroidApp
 		std::vector<std::string> arguments;
 		Java java;
 		const jmethodID method = java ? java.Find("getArguments", "()Ljava/lang/String;") : nullptr;
-		const jstring text = method ? static_cast<jstring>(java->CallObjectMethod(java.Activity(), method)) : nullptr;
-		if (const char* characters = text ? java->GetStringUTFChars(text, nullptr) : nullptr)
+		if (method)
 		{
-			std::istringstream words(characters);
+			std::istringstream words(java.ToString(static_cast<jstring>(java->CallObjectMethod(java.Activity(), method))));
 			for (std::string word; words >> word;)
 			{
 				arguments.push_back(word);
 			}
-			java->ReleaseStringUTFChars(text, characters);
 		}
 		return arguments;
 	}
@@ -126,5 +143,34 @@ namespace AndroidApp
 		const uint64_t size = s_SurfaceSize.load();
 		width = (int)(size >> 32);
 		height = (int)(size & 0xFFFFFFFFu);
+	}
+
+	float GetRefreshRate()
+	{
+		Java java;
+		const jmethodID method = java ? java.Find("getRefreshRate", "()F") : nullptr;
+		return method ? java->CallFloatMethod(java.Activity(), method) : 0.0f;
+	}
+
+	std::vector<Gamepad> GetGamepads()
+	{
+		std::vector<Gamepad> gamepads;
+		Java java;
+		if (const jmethodID method = java ? java.Find("getGamepads", "()Ljava/lang/String;") : nullptr)
+		{
+			// A line for each: its number, a space, its name
+			std::istringstream lines(java.ToString(static_cast<jstring>(java->CallObjectMethod(java.Activity(), method))));
+			Gamepad gamepad;
+			while (lines >> gamepad.Device && std::getline(lines >> std::ws, gamepad.Name))
+			{
+				gamepads.push_back(gamepad);
+			}
+		}
+		return gamepads;
+	}
+
+	bool TakeGamepadsChanged()
+	{
+		return s_GamepadsChanged.exchange(false);
 	}
 }

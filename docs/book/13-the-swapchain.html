@@ -203,9 +203,9 @@ info.presentMode = mode;</pre>
 <p>Five questions are answered here:</p>
 <ol>
   <li><b>For which window?</b> <code>surface</code> is Vulkan's name for the place in the window where the pictures appear.</li>
-  <li><b>How many images?</b> The driver names the smallest number it can work with, and the engine asks for one more:
-    <pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">uint32_t imageCount = capabilities.minImageCount + 1;</pre>
-    That usually makes three. It is a wish for <i>at least</i> so many. The driver may make more, so the engine asks afterwards how many there really are.</li>
+  <li><b>How many images?</b> The driver names the smallest number it can work with, and the engine asks for one more, unless that number is already large, as on a phone (<a href="48-android.html#swapchain">chapter 48</a>):
+    <pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">uint32_t imageCount = capabilities.minImageCount + (capabilities.minImageCount &lt; 4 ? 1 : 0);</pre>
+    On a PC that usually makes three. It is a wish for <i>at least</i> so many. The driver may make more, so the engine asks afterwards how many there really are.</li>
   <li><b>What does a pixel look like?</b> The engine takes 8 bits each for red, green, blue and alpha: 4 bytes per pixel. The window says which formats it can show, and the engine
     chooses one of them.</li>
   <li><b>How large?</b> Exactly as large as the inside of the window. Only on a phone that is held sideways do width and height change places (<a href="48-android.html#prerotation">chapter 48</a>).</li>
@@ -460,7 +460,8 @@ the screen's rate: a sign that the screen set the pace. More images, measured in
   <tr><td>6</td><td>392</td></tr>
   <tr><td>8</td><td>396</td></tr>
 </table></div>
-<p>So the backend takes six without VSync. At 2560 × 1440 each costs 14 MB. With VSync it stays at three: there, more images would only make the line longer, and the answer to a key later.</p></div>
+<p>So the backend takes six without VSync. At 2560 × 1440 each costs 14 MB. With VSync it stays at three: there, more images would only make the line longer, and the answer to a key later.</p>
+<p>Is six the right number, then? It doesn't depend on the frame rate alone, but on how many frames the GPU finishes between two refreshes of the screen. At 180 Hz and 400 frames per second that is a little more than two. The same 400 on a screen with 60 Hz would be nearly seven, and six images would hold the game back again. That is no loss: the screen shows 60 of them, whatever the game does.</p></div>
 <div class="box warn"><b>What belongs to an image, and what to a slot?</b>
 <p>If a program keeps its camera buffers "per image" because there happen to be three, it wastes memory, and it may still overwrite something that is in use. The rule: what the CPU writes for a frame belongs to the slot. Only what the screen touches belongs to the image.</p></div>
 </section>

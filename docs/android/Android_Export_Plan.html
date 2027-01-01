@@ -134,7 +134,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#phase-0">Phase 0: spikes</a></li>
       <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
-      <li><a href="#phase-3">Phase 3: scripts and input</a></li>
+      <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a> as built)</li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a></li>
       <li><a href="#phase-5">Phase 5: touch controls and the app's life</a></li>
       <li><a href="#phase-6">Phase 6: Build Game for Android</a></li>
@@ -422,7 +422,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>CI</b>: the job <code>Android player template</code> in <code>build.yml</code> runs <code>Build-App.ps1</code> on Linux, with warnings as errors, and checks that the app is signed and aligned to 16 KB pages.</li>
       <li><b>The player template</b> (<code>Build-App.ps1 -Template</code>, CI's artifact <code>player-template-android-arm64</code>): the native libraries, <code>classes.dex</code>, the manifest, the app's resources and the libraries' compiled ones, <code>ids.txt</code> and the license notices. The Java classes know each resource by a number, so an app made of the template has to be linked with the same ones: <code>aapt2 link --stable-ids ids.txt</code>. Tried out: an app put together from the template alone, without compiling anything, runs on the Redmi.</li>
       <li><b>CI's caches</b>: the builds had become slow. GitHub's Windows machines have a ccache that can't keep files made with MSVC's precompiled headers, so all of the engine was compiled in every run and stored once more, until the repository's 10 GB were full and other caches were deleted. Now they use ccache 4.14.4, assimp is compiled so that ccache can keep it, and what a run didn't use is left out of its cache. On the PC a second build from nothing found all 1186 files: 34 seconds instead of 6 minutes.</li>
-      <li><b>For Phase 4</b>: Sample runs with VSync off, for which this phone's driver wants 8 or 9 images in the swapchain: about 90 MB. With VSync on it should be fewer, and no phone can show more frames than its screen does.</li>
+      <li><b>For Phase 4</b>: Sample runs with VSync off, for which this phone's driver wants 8 or 9 images in the swapchain: about 90 MB. With VSync on it should be fewer, and no phone can show more frames than its screen does. (Done in <a href="#phase-3-1-built">3.1</a>: 7, the fewest Android allows there.)</li>
     </ul>
   </div>
 </section>
@@ -430,7 +430,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
 <section id="phase-3">
   <h2>Phase 3: scripts and input <span class="tag">engine</span> <span class="tag">android</span></h2>
   <ul>
-    <li><b>Scripts:</b> <code>ScriptHostAot</code> on Android loads <code>libMoravaGame.so</code> with <code>dlopen</code> (it sits beside <code>libMoravaPlayer.so</code> in <code>lib/arm64-v8a</code>). For now it is built by hand with <code>ScriptCore/Aot/MoravaGameAot.csproj</code> (<a href="#phase-1-3-built">1.3</a>). The engine side doesn't change: the same <code>ScriptNativeApi</code> table, the same <code>InvokeMethod</code> entries.</li>
+    <li><b>Scripts:</b> <code>ScriptHostAot</code> on Android loads <code>libMoravaGame.so</code> with <code>dlopen</code> (it sits beside <code>libMoravaPlayer.so</code> in <code>lib/arm64-v8a</code>). <code>Build-App.ps1</code> builds it with <code>ScriptCore/Aot/MoravaGameAot.csproj</code> (<a href="#phase-1-3-built">1.3</a>). The engine side doesn't change: the same <code>ScriptNativeApi</code> table, the same <code>InvokeMethod</code> entries.</li>
     <li><b>Gamepad:</b> GameActivity's key and motion events go into <code>AndroidInput</code>, mapped to the same gamepad buttons and axes the GLFW backend reports. The existing <code>.minput</code> bindings work unchanged.</li>
     <li><b>Back button:</b> reported as the <code>Escape</code> key and the gamepad's <code>Start</code>, so the games' existing Pause bindings open the pause menu. A Back press in the main menu asks to quit.</li>
     <li><b>Touch for C#:</b> new entries appended at the end of <code>ScriptNativeApi</code> and <code>NativeApi</code>, in the same order (<code>Input_GetTouchCount</code>, <code>Input_GetTouch</code>). In <code>ScriptCore/Input.cs</code>:
@@ -442,6 +442,18 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
     <li><b>UI:</b> a touch on a UI button counts as a click, so the menus work with a finger.</li>
   </ul>
   <div class="box note"><b>Done when</b>Coin Collector plays on the phone with a Bluetooth gamepad, its menus work by touch, and a test script logs touches with their phases.</div>
+  <p>In two PRs: 3.1 scripts and the gamepad, 3.2 touch, the menus by touch and the Back button.</p>
+  <div class="box note" id="phase-3-1-built"><b>3.1, scripts and the gamepad: as built (2027-01-01)</b>
+    <ul>
+      <li><b>Scripts</b>: <code>Build-App.ps1</code> compiles the game's scripts into <code>libMoravaGame.so</code>. It takes the <code>.dll</code> that lies beside the pack, where <code>--build-pack</code> puts it (or <code>-Scripts</code>). The engine loads it by its name. Sample's has 2.2 MB and starts in 10 to 36 ms on the Redmi. An app without scripts says so in the log and shows its scenes as before.</li>
+      <li><b>Gamepad</b>: <code>AndroidInputBackend.cpp</code> keeps the state of up to 16 controllers from GameActivity's events; <code>MoravaActivity</code> says which ones there are, and when one comes or goes. Sticks, triggers (axes or buttons), the D-pad (axes or keys) and all buttons of the engine's layout. A press shorter than a frame isn't lost, which at 4 fps is nearly every press. Everything is released when the app leaves the screen. The games' <code>.minput</code> files are unchanged.</li>
+      <li><b>VSync is always on</b>, whatever the game's setting says: Android shows whole pictures at the display's rate only. The swapchain takes the smallest number of images Android allows, 7 on the Redmi (before: 8 or 9), which is about 73 MB. Fewer aren't to be had.</li>
+      <li><b>A controller for tests</b>: <code>Run-Android.ps1 -Gamepad "3:LeftY=-1 6:LeftY=0 8:Start"</code> plays on one that the phone takes for real.</li>
+      <li><b>Checked on the Redmi</b> with Vulkan's validation layer (no messages): the main menu and its settings by D-pad and A, Play, walking, the camera on the right stick, the first coin, pause and resume by Start, Home twice with the stick held. Not checked: a real controller, its triggers, a second one, and an app without scripts.</li>
+      <li><b>CI</b> compiles Sample's scripts for Android too and checks the library's 16 KB pages.</li>
+      <li><b>For 3.2</b>: the settings still offer what a phone doesn't have (Display, Resolution, VSync, Mouse sensitivity), and the menus' hints speak of keys: both can ask <code>Application.IsMobile</code>. <b>The emulator</b> is no help so far: its Vulkan driver crashes while the renderer loads.</li>
+    </ul>
+  </div>
 </section>
 
 <section id="phase-4">
