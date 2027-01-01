@@ -1,0 +1,261 @@
+Scene:
+  Version: 1
+  Name: Touch
+EditorCamera:
+  Translation: [0, 2, 6]
+  Rotation: [10, 0, 0]
+  FieldOfView: 60
+RenderSettings:
+  RayTracing:
+    Enabled: false
+  Reflections:
+    Enabled: false
+  AmbientOcclusion:
+    Enabled: false
+  Antialiasing: Off
+  Bloom:
+    Enabled: false
+Entities:
+  - ID: 7310000000000009101
+    Name: Camera
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Camera:
+      Primary: true
+      FieldOfView: 60
+      NearClip: 0.01
+      FarClip: 100
+    AudioListener: {Active: true}
+  - ID: 7310000000000009102
+    Name: Touch Test
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Sample.TouchTest
+      Fields:
+        CountText: {Entity: 7310000000000009104}
+        TapText: {Entity: 7310000000000009106}
+        Finger1: {Entity: 7310000000000009111}
+        Finger2: {Entity: 7310000000000009112}
+        Finger3: {Entity: 7310000000000009113}
+        Finger4: {Entity: 7310000000000009114}
+        Finger5: {Entity: 7310000000000009115}
+    UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 0}
+  - ID: 7310000000000009103
+    Name: Title
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0], AnchorMax: [0.5, 0], Pivot: [0.5, 0.5], Position: [0, 70], Size: [1200, 100], Visible: true}
+    UIText:
+      Text: Fingers
+      Font: ""
+      Size: 72
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009104
+    Name: Count
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0], AnchorMax: [0.5, 0], Pivot: [0.5, 0.5], Position: [0, 160], Size: [1700, 60], Visible: true}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 36
+      Color: [1, 1, 1, 0.8]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009105
+    Name: Tap Button
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0.5], Position: [-480, -120], Size: [360, 100], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnClick: {Target: 0, Method: Tap}
+  - ID: 7310000000000009106
+    Name: Label
+    Parent: 7310000000000009105
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UIText:
+      Text: Tap me
+      Font: ""
+      Size: 44
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009107
+    Name: Slider
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0.5], Position: [0, -120], Size: [460, 28], Visible: true}
+    UIImage: {Texture: "", Color: [0.12, 0.13, 0.17, 0.9]}
+    UISlider:
+      Value: 0.6
+      Min: 0
+      Max: 1
+      WholeNumbers: false
+      Step: 0.05
+      Interactable: true
+      FillColor: [0.16, 0.42, 0.78, 1]
+      HandleColor: [1, 1, 1, 1]
+      HandleSize: [32, 52]
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 0.85, 0.3, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnValueChanged: {Target: 0, Method: ""}
+  - ID: 7310000000000009108
+    Name: Main Menu Button
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0.5], Position: [480, -120], Size: [360, 100], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnClick: {Target: 0, Method: MainMenu}
+  - ID: 7310000000000009109
+    Name: Label
+    Parent: 7310000000000009108
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UIText:
+      Text: Main Menu
+      Font: ""
+      Size: 44
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009111
+    Name: Finger 1
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0.5, 0.5], Position: [0, 0], Size: [700, 500], Visible: false}
+    UIText:
+      Text: O
+      Font: ""
+      Size: 40
+      Color: [1, 0.82, 0.3, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009112
+    Name: Finger 2
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0.5, 0.5], Position: [0, 0], Size: [700, 500], Visible: false}
+    UIText:
+      Text: O
+      Font: ""
+      Size: 40
+      Color: [0.4, 0.85, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009113
+    Name: Finger 3
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0.5, 0.5], Position: [0, 0], Size: [700, 500], Visible: false}
+    UIText:
+      Text: O
+      Font: ""
+      Size: 40
+      Color: [0.55, 1, 0.5, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009114
+    Name: Finger 4
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0.5, 0.5], Position: [0, 0], Size: [700, 500], Visible: false}
+    UIText:
+      Text: O
+      Font: ""
+      Size: 40
+      Color: [1, 0.5, 0.5, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1
+  - ID: 7310000000000009115
+    Name: Finger 5
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0.5, 0.5], Position: [0, 0], Size: [700, 500], Visible: false}
+    UIText:
+      Text: O
+      Font: ""
+      Size: 40
+      Color: [0.85, 0.6, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.1

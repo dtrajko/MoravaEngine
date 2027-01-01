@@ -210,6 +210,7 @@ void GameSystems::Start(bool keepClock)
 	m_ScriptContext.Quality = previous.Quality;
 	m_ScriptContext.RenderScale = previous.RenderScale;
 	m_ScriptContext.RayTracingSupported = previous.RayTracingSupported;
+	m_ScriptContext.OnPhone = m_OnPhone;
 	m_ScriptContext.Drawings.Shown = previous.Drawings.Shown; // (the editor's view, not the scene's)
 	if (keepClock)
 	{
@@ -229,6 +230,10 @@ void GameSystems::Start(bool keepClock)
 	m_ScriptContext.Ragdolls = &m_Ragdolls;
 	m_ScriptContext.Scripts = &m_Scripts;
 	m_ScriptContext.Input = m_Input;
+	if (m_Input)
+	{
+		m_Input->SetMouseUsed(!m_OnPhone);
+	}
 	m_ScriptContext.UI = &m_UI;
 	m_ScriptContext.Settings = &m_Settings;
 	m_ScriptContext.SaveData = &m_SaveData;
@@ -295,16 +300,47 @@ void GameSystems::Start(bool keepClock)
 	}
 }
 
-uint32_t GameSystems::UpdateUIPointer(const UIPointer& pointer, const glm::vec2& viewSize)
+uint32_t GameSystems::UpdateUIPointer(const UIPointer& mouse, const std::vector<InputTouch>& touches, const glm::vec2& viewSize)
 {
-	if (m_Input && m_Input->IsRebinding())
+	UIPointer pointer = mouse;
+	std::vector<InputTouch> fingers = touches;
+	if (m_OnPhone)
 	{
-		// A rebind listens: a click is the binding (or what gives up), not a button's
-		UIPointer still = pointer;
-		still.Buttons = 0;
-		return m_UI.UpdatePointer(still, viewSize);
+		// The left button down is a finger on the glass
+		const uint32_t down = mouse.Buttons & 1u;
+		m_MouseFinger.BeginFrame();
+		if (down && !m_MouseFingerDown && mouse.Inside)
+		{
+			m_MouseFinger.Press(0, mouse.Position);
+		}
+		else if (down && mouse.Inside)
+		{
+			m_MouseFinger.Move(0, mouse.Position);
+		}
+		else if (!down && m_MouseFingerDown && mouse.Inside)
+		{
+			m_MouseFinger.Release(0, mouse.Position);
+		}
+		else if (!down)
+		{
+			m_MouseFinger.Cancel(); // (it left the view)
+		}
+		m_MouseFingerDown = down;
+		fingers.insert(fingers.end(), m_MouseFinger.Get().begin(), m_MouseFinger.Get().end());
+		pointer = UIPointer();
 	}
-	return m_UI.UpdatePointer(pointer, viewSize);
+	if (m_Input)
+	{
+		m_Input->SetTouches(fingers);
+		fingers = m_Input->GetTouches();
+		if (m_Input->IsRebinding())
+		{
+			// A rebind listens: a click is the binding (or what gives up), not a button's
+			pointer.Buttons = 0;
+			fingers.clear();
+		}
+	}
+	return m_UI.UpdatePointer(pointer, fingers, viewSize);
 }
 
 void GameSystems::LoadScripts()
@@ -559,6 +595,7 @@ void GameSystems::Update(float frameTime, float unscaledFrameTime, float alpha)
 
 	m_ScriptContext.Drawings.StartFrame(); // (a frame without a fixed step)
 	m_Scripts.Update(frameTime);
+	m_Input->NoteTouchesSeen();
 	m_ScriptContext.Drawings.ClearNext = true; // what this frame drew shows until the next one starts
 	stages.Next(CpuStats::StageScriptsUpdate);
 

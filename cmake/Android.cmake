@@ -43,6 +43,7 @@ function(morava_link_android core player)
     set_target_properties(game_activity PROPERTIES IMPORTED_LOCATION ${library} INTERFACE_INCLUDE_DIRECTORIES ${module}/include)
     target_link_libraries(${core} PUBLIC game_activity android log)
     target_link_options(${player} PRIVATE "-Wl,-u,Java_com_google_androidgamesdk_GameActivity_initializeNativeCode" "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_setSurfaceSize"
-        "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_gamepadsChanged")
+        "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_gamepadsChanged"
+        "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_backPressed")
     set_target_properties(${player} PROPERTIES DEBUG_POSTFIX "") # (a library's setting gives Debug libraries a d at the end: the app loads it by its name)
 endfunction()

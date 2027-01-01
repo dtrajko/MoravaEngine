@@ -108,6 +108,7 @@ void PlayerLayer::OnAttach()
 		return;
 	}
 	m_Input.SetMap(GameSystems::LoadInputMap());
+	m_Systems.SetOnPhone(Application::Get()->GetCommandLine().OnPhone);
 	m_Systems.SetSceneInfo(name, m_ScenePath);
 	const PlayerSettings& player = m_Systems.GetSettings().GetPlayer();
 	m_Resolution = player.Resolution.value_or(PlayerResolution());
@@ -518,21 +519,29 @@ void PlayerLayer::OnUpdate(Timestep ts)
 	const uint32_t viewHeight = swapchain ? swapchain->GetDesc().BackBufferHeight : (uint32_t)Application::Get()->GetWindow()->GetHeight();
 	const glm::vec2 viewSize((float)viewWidth, (float)viewHeight);
 
-	// The game UI gets the mouse first: the buttons it holds are released for the game's actions
+	// The game UI gets the mouse and the fingers first: the buttons it holds are released for the game's actions
 	UIPointer pointer;
-	if (focused && !m_Input.IsMouseCaptured())
+	std::vector<InputTouch> touches;
+	// The cursor and the fingers are in the window's units, the view in the framebuffer's pixels (more of them on a Retina display)
+	const glm::vec2 windowSize((float)Application::Get()->GetWindow()->GetWidth(), (float)Application::Get()->GetWindow()->GetHeight());
+	if (focused && windowSize.x > 0.0f && windowSize.y > 0.0f)
 	{
-		// The cursor is in the window's units, the view in the framebuffer's pixels (more of them on a Retina display)
-		const glm::vec2 windowSize((float)Application::Get()->GetWindow()->GetWidth(), (float)Application::Get()->GetWindow()->GetHeight());
-		if (windowSize.x > 0.0f && windowSize.y > 0.0f)
+		const glm::vec2 scale = viewSize / windowSize;
+		touches = InputBackend::Get().GetTouches();
+		for (InputTouch& touch : touches)
 		{
-			pointer.Position = glm::vec2(InputBackend::Get().GetMousePosition(window)) * viewSize / windowSize;
+			touch.Position *= scale;
+			touch.Delta *= scale;
+		}
+		if (!m_Input.IsMouseCaptured())
+		{
+			pointer.Position = glm::vec2(InputBackend::Get().GetMousePosition(window)) * scale;
 			pointer.Inside = pointer.Position.x >= 0.0f && pointer.Position.y >= 0.0f && pointer.Position.x < viewSize.x &&
 				pointer.Position.y < viewSize.y;
 		}
 	}
 	pointer.Buttons = InputBackend::Get().ReadMouseButtons(window);
-	m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, viewSize));
+	m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, touches, viewSize));
 	m_Input.Update(window, focused, ts.GetSeconds());
 	m_Systems.SetFullscreenState(Application::Get()->GetWindow()->IsFullscreen());
 	UpdateDisplayState();
@@ -665,6 +674,10 @@ void PlayerLayer::UpdateFullscreenKeys(void* window)
 		if (m_Input.IsMouseCaptured())
 		{
 			m_Input.ReleaseMouseUntilClick();
+		}
+		else if (m_Systems.IsOnPhone())
+		{
+			Application::Get()->GetWindow()->Minimize(); // (Back, in a game that doesn't ask for it)
 		}
 		else if (fullscreen)
 		{

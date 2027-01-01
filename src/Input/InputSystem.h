@@ -72,8 +72,17 @@ public:
 	void ReleaseMouseUntilClick() { m_MouseHeldBack = true; }
 	bool IsMouseHeldBack() const { return m_MouseHeldBack; }
 
-	// The fingers on the screen in this frame, while input is enabled (none on a desktop)
+	// The fingers on the game's view in this frame (positions in its pixels), set before Update each frame; none while input isn't enabled
+	// A touch that is missing without having ended (the app left the screen, the game lost the input) is there once more, as canceled:
+	// each one that began also ends, for whoever follows it
+	void SetTouches(const std::vector<InputTouch>& touches);
+	// After the scripts' frame: what they saw. Until then a canceled touch waits (a paused app samples the input without running the game)
+	void NoteTouchesSeen();
+	static bool SelfTestTouches();
 	const std::vector<InputTouch>& GetTouches() const { return m_Touches; }
+
+	// The game has no mouse (a phone): its bindings read released and it is never captured
+	void SetMouseUsed(bool used) { m_MouseUsed = used; }
 
 	// Mouse buttons (bit i: MouseCode i) whose bindings read released: their press began over the game's UI,
 	// which takes it (UI/SceneUI). Set before Update, each frame
@@ -117,6 +126,8 @@ private:
 	InputMap m_Map;
 	std::vector<InputActionState> m_States;
 	bool m_Enabled = false;
+	std::vector<InputTouch> m_OpenTouches; // those that go on in the last frame the scripts saw
+	bool m_MouseUsed = true;
 	bool m_MouseCaptureWanted = false;
 	bool m_MouseCaptured = false;
 	bool m_MouseHeldBack = false;

@@ -19,6 +19,13 @@ extern "C" JNIEXPORT void JNICALL Java_com_moravaengine_player_MoravaActivity_ga
 	s_GamepadsChanged.store(true);
 }
 
+static std::atomic<bool> s_Back{ false };
+
+extern "C" JNIEXPORT void JNICALL Java_com_moravaengine_player_MoravaActivity_backPressed(JNIEnv*, jclass)
+{
+	s_Back.store(true);
+}
+
 // MoravaActivity.surfaceChanged
 extern "C" JNIEXPORT void JNICALL Java_com_moravaengine_player_MoravaActivity_setSurfaceSize(JNIEnv*, jclass, jint width, jint height)
 {
@@ -129,13 +136,28 @@ namespace AndroidApp
 		return method && java->CallBooleanMethod(java.Activity(), method, java.ToBytes(title), java.ToBytes(message), (jboolean)question);
 	}
 
-	void HideLoading()
+	static void Call(const char* name)
 	{
 		Java java;
-		if (const jmethodID method = java ? java.Find("hideLoading", "()V") : nullptr)
+		if (const jmethodID method = java ? java.Find(name, "()V") : nullptr)
 		{
 			java->CallVoidMethod(java.Activity(), method);
 		}
+	}
+
+	void HideLoading()
+	{
+		Call("hideLoading");
+	}
+
+	void MoveToBack()
+	{
+		Call("moveToBack");
+	}
+
+	bool TakeBack()
+	{
+		return s_Back.exchange(false);
 	}
 
 	void GetSurfaceSize(int& width, int& height)

@@ -252,12 +252,38 @@ pad-&gt;Keys[button] = down;</pre>
   <li><b>Not everything that calls itself a gamepad is one.</b> On some phones the fingerprint reader does, as other developers report. So the engine asks for a stick or a directional pad as well.</li>
 </ul>
 <p>How does one test this without somebody who holds a controller? Linux, which is underneath Android, lets a program pretend to be a device. Our test script makes such a controller, and pushes its stick at the seconds we name. For the system and for the game it is a real one.</p>
+
+<h3 id="touch">A finger is not a mouse</h3>
+<figure>
+<img src="images/phone-settings.jpg" width="1200" height="540" alt="The settings on the phone: Music 75 %, Effects 100 %, Quality Automatic (Low), Render scale Automatic (50 %), and the buttons Apply and Back">
+<figcaption>The settings on the phone. The music was turned up with a finger. The rows for the mouse, the window and VSync are gone, and the others have more room.</figcaption>
+</figure>
+<p>Press an elevator button with a pencil, and then with your thumb in a winter glove. The pencil hits what you aim at. The glove hits something near it, and while it does, you can't see the button. And when you take your hand away, nothing is pointing at the panel any more.</p>
+<p>A mouse is the pencil, a finger is the glove. Our menus were made for the pencil, so three things had to be settled.</p>
+<ul>
+  <li><b>It may miss.</b> The slider's bar in our settings was only 16 units high on a canvas of 1080. So a finger that comes down beside a button, a slider or a list still gets it, if it is near enough: 4.5 % of the screen's shorter side, about 3 mm on this phone. But it can't reach through a menu's panel to a button behind it.</li>
+  <li><b>It doesn't hover.</b> A mouse pointer is always somewhere. A finger is nowhere until it comes down. So for the menus the pointer exists only as long as the touch does, and no button stays lit after it.</li>
+  <li><b>There can be ten of them.</b> A menu follows one finger, the first that came down on it. The others belong to the game. Each touch has a number, and a flag says whether it began on the menu. A script that turns the camera with a finger can leave those alone:</li>
+</ul>
+<pre>for (int i = 0; i &lt; Input.TouchCount; i++)
+{
+    Touch touch = Input.GetTouch(i);
+    if (!touch.IsOnUI &amp;&amp; touch.Phase == TouchPhase.Moved)
+        Turn(touch.Delta);
+}</pre>
+<p>Most of this can be tried without a phone. With <i>View &gt; Play as on a Phone</i> in the editor, the mouse becomes a finger: there is no pointer for the game until the button is held down. The scripts are told that they run on a phone, so the menus change too. A phone has no window to resize and no mouse to adjust, and the settings leave these rows out.</p>
+
+<p>One mistake was found only on the phone. A finger was moving when Home was pressed. The engine noted that the touch was canceled, but in the next frame the game was already paused and its scripts didn't run. When the player came back, the note was gone. For a script that follows fingers, that one would have stayed on the glass forever. Now the note waits until the scripts have read it, and a small test at every start makes sure of it.</p>
+
+<h3 id="back">The button that belongs to everyone</h3>
+<p>Android has a Back button, or a swipe from the edge of the screen that means the same. It was once an ordinary key. Every app got it, and could do with it what it wanted. That changed, because the system wants to show where Back leads while the finger is still swiping. For that it must know beforehand whether the app will use it. So an app built for Android 16 doesn't get the key any more on such a phone. It registers a callback instead, and is called when the swipe is done.</p>
+<p>We turn this call into a key that our games already know: Escape, held for one frame. In a level it opens the pause menu, and closes it again. In the main menu there is nothing to go back to, so Back asks to be pressed twice before the game ends. And in a game that has no use for Escape, it leads to the phone's home screen, as people expect.</p>
 </section>
 
 <section>
 <h2 id="state">How far we are</h2>
 <p>The first level takes 170 to 250 ms per frame on this phone, even at half the resolution in each direction. That is 4 to 6 frames per second. The PC's graphics card needs 1.4 ms for its picture of the same scene. It would be easy to blame the phone. But a small demo made for exactly this phone, without the engine, ran at 55 to 60 frames per second. So the phone can do it, but not in our way: many passes and many images that are read again, all built for a graphics card with a fast memory of its own. Chapter 47 said why tiles don't like this.</p>
-<p>So the first picture is a beginning, and a useful one. Everything that follows can be seen and measured on the real device: scripts and gamepads are done, touch comes next, and then smaller textures and a renderer that suits the phone.</p>
+<p>So the first picture is a beginning, and a useful one. Everything that follows can be seen and measured on the real device: scripts, gamepads and touch are done, and next come smaller textures and a renderer that suits the phone. Sticks drawn on the glass come after that, so for now walking still needs a gamepad.</p>
 </section>
 
 <section>

@@ -44,6 +44,7 @@ public:
 	bool GetShouldClose() override { return m_ShouldClose; }
 	void SetFullscreen(bool) override {}
 	bool IsFullscreen() override { return true; }
+	void Minimize() override;
 	float GetContentScale() override;
 	DisplayMode GetDisplayMode() override { return { m_Width, m_Height, m_RefreshRate }; }
 

@@ -155,6 +155,8 @@ Application* Application::Get()
 //   --nav-path x,y,z,x,y,z  the editor shows the navmesh's two-click path (the Nav Mesh's Test Path) from the first point to
 //                           the second, the Nav Mesh selected, once the startup scene is open; the log has its corners
 //                           and length (no spaces between the numbers)
+//   --as-phone              the game as on a phone: the mouse is a finger (no cursor, no mouse look), and the scripts'
+//                           Application.IsMobile is true; to try a phone's menus and touch controls on the computer
 //   --debug-overlay         start with the debug overlay shown (F3 shows and hides it)
 //   --frame-stats [seconds] at exit, log the frames' times: the average frame rate, the 1% low (the frame rate of the
 //                           slowest 1% of frames), the worst frame and how many frames were slower than 60 and 120 fps;
@@ -510,6 +512,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--show-model-lod")
 		{
 			commandLine.ShowModelLod = true;
+		}
+		else if (option == "--as-phone")
+		{
+			commandLine.OnPhone = true;
 		}
 		else if (option == "--debug-overlay")
 		{

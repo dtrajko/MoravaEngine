@@ -6,12 +6,16 @@
 
 #include "Input/InputSystem.h"
 
+#include <algorithm>
 #include <cmath>
 
 
 // UI_Navigate held: the selection moves again after this long, then at this interval (seconds of real time)
 static constexpr float s_NavigateRepeatDelay = 0.4f;
 static constexpr float s_NavigateRepeatInterval = 0.12f;
+
+// How far beside a button a finger still has it, as a part of the view's shorter side (on a phone held sideways about 3 mm)
+static constexpr float s_FingerReach = 0.045f;
 
 void SceneUI::Start(Scene& scene, const InputMap& map)
 {
@@ -36,6 +40,8 @@ void SceneUI::Stop()
 	m_Layout.Clear();
 	m_Pointer = UIPointer();
 	m_PointerMoved = false;
+	m_PointerTouch = 0;
+	m_TouchesOnUI.clear();
 	m_PreviousButtons = m_HeldButtons = 0;
 	m_LeftPressed = m_LeftReleased = false;
 	m_Hovered = m_HoveredButton = m_Selected = m_MousePressed = m_SubmitPressed = m_DraggedSlider = m_OpenDropdown = NoEntity;
@@ -48,7 +54,7 @@ void SceneUI::Stop()
 	m_DropdownChanges.clear();
 }
 
-uint32_t SceneUI::UpdatePointer(const UIPointer& pointer, const glm::vec2& viewSize)
+uint32_t SceneUI::UpdatePointer(const UIPointer& mouse, const std::vector<InputTouch>& touches, const glm::vec2& viewSize)
 {
 	if (!m_Scene)
 	{
@@ -57,9 +63,36 @@ uint32_t SceneUI::UpdatePointer(const UIPointer& pointer, const glm::vec2& viewS
 	m_ViewSize = viewSize;
 	UILayout::Build(*m_Scene, viewSize, m_Layout, true);
 
+	// The finger that is the pointer until it is lifted, else the first new one on the UI, else the mouse
+	const auto find = [&](int id)
+	{
+		return std::find_if(touches.begin(), touches.end(), [id](const InputTouch& touch) { return touch.Id == id; });
+	};
+	m_TouchesOnUI.erase(std::remove_if(m_TouchesOnUI.begin(), m_TouchesOnUI.end(), [&](int id) { return find(id) == touches.end(); }), m_TouchesOnUI.end());
+	if (find(m_PointerTouch) == touches.end())
+	{
+		m_PointerTouch = 0;
+	}
+	for (const InputTouch& touch : touches)
+	{
+		if (touch.Phase == InputTouchPhase::Began && (m_OpenDropdown != NoEntity || HitTestFinger(touch.Position)))
+		{
+			m_TouchesOnUI.push_back(touch.Id);
+			m_PointerTouch = m_PointerTouch == 0 ? touch.Id : m_PointerTouch;
+		}
+	}
+	UIPointer pointer = mouse;
+	if (m_PointerTouch != 0)
+	{
+		const InputTouch& finger = *find(m_PointerTouch);
+		pointer.Inside = finger.Phase != InputTouchPhase::Canceled;
+		pointer.Position = finger.Position;
+		pointer.Buttons = pointer.Inside && finger.Phase != InputTouchPhase::Ended ? 1u : 0u;
+	}
+
 	m_PointerMoved = pointer.Inside != m_Pointer.Inside || (pointer.Inside && pointer.Position != m_Pointer.Position);
 	// An open drop-down's list has every press (one outside it closes it)
-	const bool overUI = pointer.Inside && (m_OpenDropdown != NoEntity || HitTest(pointer.Position));
+	const bool overUI = pointer.Inside && (m_OpenDropdown != NoEntity || m_PointerTouch != 0 || HitTest(pointer.Position));
 	const uint32_t pressed = pointer.Buttons & ~m_PreviousButtons;
 	const uint32_t released = m_PreviousButtons & ~pointer.Buttons;
 	// A press that begins over the UI is the UI's until its release
@@ -69,6 +102,11 @@ uint32_t SceneUI::UpdatePointer(const UIPointer& pointer, const glm::vec2& viewS
 	m_PreviousButtons = pointer.Buttons;
 	m_Pointer = pointer;
 	return m_HeldButtons;
+}
+
+bool SceneUI::IsTouchOnUI(int touch) const
+{
+	return std::find(m_TouchesOnUI.begin(), m_TouchesOnUI.end(), touch) != m_TouchesOnUI.end();
 }
 
 void SceneUI::Update(const InputSystem* input, float unscaledFrameTime)
@@ -105,7 +143,7 @@ void SceneUI::Update(const InputSystem* input, float unscaledFrameTime)
 		}
 	};
 
-	const UIElementRect* hit = m_Pointer.Inside ? HitTest(m_Pointer.Position) : nullptr;
+	const UIElementRect* hit = !m_Pointer.Inside ? nullptr : m_PointerTouch != 0 ? HitTestFinger(m_Pointer.Position) : HitTest(m_Pointer.Position);
 	m_Hovered = hit ? hit->Entity : NoEntity;
 	m_HoveredButton = hit ? FindSelectable(hit->Entity) : NoEntity;
 	if (m_Selected != NoEntity && !IsSelectable(m_Selected))
@@ -384,6 +422,32 @@ const UIElementRect* SceneUI::HitTest(const glm::vec2& point) const
 		}
 	}
 	return nullptr;
+}
+
+const UIElementRect* SceneUI::HitTestFinger(const glm::vec2& point) const
+{
+	const UIElementRect* hit = HitTest(point);
+	if (hit && FindSelectable(hit->Entity) != NoEntity)
+	{
+		return hit;
+	}
+	// Only what is drawn over the element hit: a menu's panel covers the buttons behind it
+	float nearest = std::min(m_ViewSize.x, m_ViewSize.y) * s_FingerReach;
+	for (size_t i = hit ? (size_t)(hit - m_Layout.Elements.data()) + 1 : 0; i < m_Layout.Elements.size(); i++)
+	{
+		const UIElementRect& element = m_Layout.Elements[i];
+		if (FindSelectable(element.Entity) == element.Entity && IsSelectable(element.Entity))
+		{
+			const glm::vec2 local = element.Transform.ToLocal(point);
+			const float distance = glm::length(local - glm::clamp(local, element.Min, element.Max));
+			if (distance < nearest)
+			{
+				nearest = distance;
+				hit = &element;
+			}
+		}
+	}
+	return hit;
 }
 
 EntityID SceneUI::FindSelectable(EntityID element) const

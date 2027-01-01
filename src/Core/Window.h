@@ -109,6 +109,7 @@ public:
 	// size before (maximized again if it was)
 	virtual void SetFullscreen(bool fullscreen) = 0;
 	virtual bool IsFullscreen() = 0;
+	virtual void Minimize() {} // (a phone's: the home screen comes, the app stays in the background)
 
 	// The display the window is on: its fullscreen one, else the one most of the window covers. What a window that always
 	// fills its display (a phone's) has are these defaults: one display with one mode, and no other place to be

@@ -341,6 +341,12 @@ void Editor::OnImGuiRender()
 						ImGui::EndMenu();
 					}
 					PresentModeMenu();
+					ImGui::MenuItem("Play as on a Phone", nullptr, &s_PlayOnPhone);
+					if (ImGui::IsItemHovered())
+					{
+						ImGui::SetTooltip("From the next Play on the mouse is a finger: no cursor for the game and no mouse look, and the scripts'\n"
+							"Application.IsMobile is true. To try a phone's menus and touch controls here (not saved)");
+					}
 					ImGui::MenuItem("Input", nullptr, &s_ShowInputPanel);
 					ImGui::MenuItem("Physics", nullptr, &s_ShowPhysicsPanel);
 					ImGui::MenuItem("Audio", nullptr, &s_ShowAudioPanel);

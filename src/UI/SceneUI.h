@@ -13,6 +13,7 @@
 class Scene;
 class InputSystem;
 struct InputMap;
+struct InputTouch;
 
 // The mouse as the game's UI sees it: where it is in the view (pixels from the top-left corner, as the UI is laid out),
 // and its buttons. Inside false: not over the view, or captured by the game (no cursor), or the game has no input
@@ -29,6 +30,10 @@ struct UIPointer
  * The mouse first: a press that begins over an element that catches the mouse (one with an image or a button) belongs to
  * the UI until it is released; InputSystem reads that button as released for the game (UpdatePointer, before the input is
  * sampled), so a click on a button doesn't also fire the gun. A button clicks when it is pressed and released over it.
+ *
+ * Fingers: one at a time works as the mouse's left button does, the first that comes down on the UI; the others, and those that come
+ * down beside it, are the game's (IsTouchOnUI says which). A finger is less exact than a mouse: one that misses a button, a slider
+ * or a drop-down by a little still has it. Lifted, it points at nothing any more, so nothing stays highlighted under it.
  *
  * Keyboard and gamepad: UI_Navigate moves the selection to the nearest button or slider in its direction (the first push
  * selects the top-left one, held it repeats), UI_Submit presses the selected button. The mouse moving onto a button or a
@@ -69,9 +74,11 @@ public:
 	void Stop();
 	bool IsRunning() const { return m_Scene != nullptr; }
 
-	// Each frame, before the input is sampled: the mouse over a view of viewSize pixels. Returns the mouse buttons the UI
-	// holds (bit i: MouseCode i) for InputSystem::SetBlockedMouseButtons
-	uint32_t UpdatePointer(const UIPointer& pointer, const glm::vec2& viewSize);
+	// Each frame, before the input is sampled: the mouse over a view of viewSize pixels, and the fingers on it. Returns the mouse
+	// buttons the UI holds (bit i: MouseCode i) for InputSystem::SetBlockedMouseButtons
+	uint32_t UpdatePointer(const UIPointer& mouse, const std::vector<InputTouch>& touches, const glm::vec2& viewSize);
+	// The touch (InputTouch::Id) began on the UI, which has it until it ends
+	bool IsTouchOnUI(int touch) const;
 
 	// The frame's UI, before the scripts' OnUpdate: the selection, the presses, the clicks (GetClicks), the buttons' colors.
 	// input: the game's actions (nullptr: none); unscaledFrameTime: the frame's real time
@@ -101,6 +108,8 @@ private:
 	const UIElementRect* FindElement(EntityID entity) const;
 	// The topmost element under the point that catches the mouse
 	const UIElementRect* HitTest(const glm::vec2& point) const;
+	// The same for a finger: a button, slider or drop-down near it, when it is on none
+	const UIElementRect* HitTestFinger(const glm::vec2& point) const;
 	// The button, slider or drop-down an element belongs to: itself, else the nearest ancestor up to its canvas (NoEntity: none)
 	EntityID FindSelectable(EntityID element) const;
 	bool IsSelectable(EntityID entity) const;
@@ -123,6 +132,8 @@ private:
 	glm::vec2 m_ViewSize = glm::vec2(0.0f);
 
 	UIPointer m_Pointer;
+	int m_PointerTouch = 0;            // the finger it is (InputTouch::Id; 0: the mouse)
+	std::vector<int> m_TouchesOnUI;
 	bool m_PointerMoved = false;
 	uint32_t m_PreviousButtons = 0;
 	uint32_t m_HeldButtons = 0;      // presses that began over the UI

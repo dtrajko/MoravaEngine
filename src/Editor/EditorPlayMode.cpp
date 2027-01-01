@@ -77,6 +77,7 @@ static GameSystems s_GameSystems;
 static InputSystem s_GameInput;
 static bool s_GameViewportFocused = false; // the Viewport panel had the focus in the last frame: the game gets input
 static GLFWwindow* s_GameWindow = nullptr;  // the OS window the Viewport panel is in (the main one, or its own when dragged out)
+bool s_PlayOnPhone = false;
 static UIPointer s_GamePointer;             // the mouse over the Viewport panel's image, for the game's UI (SetGamePointer)
 static glm::vec2 s_GameViewSize = glm::vec2(1280.0f, 720.0f);
 static bool s_FocusViewport = false;       // Play: the Viewport panel gets the focus, so the game has input at once
@@ -354,6 +355,7 @@ static void StartPlay(Camera* camera, PlayState state)
 		Renderer::SetRenderScale(s_GameSystems.GetSettings().GetPlayer().RenderScale.value_or(0.0f));
 		KeepDisplay();
 		UpdatePlayDisplayState();
+		s_GameSystems.SetOnPhone(s_PlayOnPhone);
 		s_GameSystems.Begin(&s_Scene, &s_GameInput);
 		s_FocusViewport = true;
 		PlaceGameCamera(camera);
@@ -648,7 +650,7 @@ void UpdatePlayMode(Camera* camera, float frameTime)
 		UIPointer pointer = s_GamePointer;
 		pointer.Inside = pointer.Inside && gameInput && !s_GameInput.IsMouseCaptured();
 		pointer.Buttons = gameInput ? InputBackend::Get().ReadMouseButtons(window) : 0u;
-		s_GameInput.SetBlockedMouseButtons(s_GameSystems.UpdateUIPointer(pointer, s_GameViewSize));
+		s_GameInput.SetBlockedMouseButtons(s_GameSystems.UpdateUIPointer(pointer, {}, s_GameViewSize));
 		s_GameInput.Update(window, gameInput, frameTime);
 		UpdatePlayDisplayState();
 		s_GameLoop.Frame(frameTime, &s_GameSystems);
@@ -1111,7 +1113,8 @@ void DrawPlayModeOutline(const ImVec2& imageMin, const ImVec2& imageSize)
 	}
 	else
 	{
-		snprintf(text, sizeof(text), "The game has the input (%s: back to the editor)", GetReleaseKeyName());
+		snprintf(text, sizeof(text), s_GameSystems.IsOnPhone() ? "As on a phone: Escape is Back (%s: back to the editor)" :
+			"The game has the input (%s: back to the editor)", GetReleaseKeyName());
 	}
 	const ImVec2 textSize = ImGui::CalcTextSize(text);
 	const ImVec2 position(IM_ROUND(imageMin.x + (imageSize.x - textSize.x) * 0.5f), IM_ROUND(imageMin.y + imageSize.y - textSize.y - 12.0f));

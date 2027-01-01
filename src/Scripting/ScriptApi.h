@@ -25,6 +25,15 @@ struct ScriptInputAction
 	int32_t Gamepad = 0; // the value is a gamepad's (the binding that gave it)
 };
 
+struct ScriptTouch
+{
+	int32_t Id = 0;
+	int32_t Phase = 0; // InputTouchPhase
+	glm::vec2 Position = glm::vec2(0.0f);
+	glm::vec2 Delta = glm::vec2(0.0f);
+	int32_t OnUI = 0; // it began on the game's UI
+};
+
 struct ScriptCharacterState
 {
 	int32_t Ground = 0; // ScenePhysics::CharacterGround
@@ -639,6 +648,12 @@ struct ScriptNativeApi
 	int32_t (*Ragdoll_PassThrough)(uint64_t entity);
 	// The engine carries the agent along the Nav Links on its way, or its ways go over none; 0: it has no Nav Agent
 	int32_t (*NavAgent_SetTakesLinks)(uint64_t entity, int32_t takesLinks);
+
+	// The fingers on the game's view in this frame (docs/android/Android_Export_Plan.html, 3.2): how many, and one of them (0: no such
+	// one). IsMobile: 1 on a phone, or as on one (--as-phone, the editor's Play as on a Phone)
+	int32_t (*Input_GetTouchCount)();
+	int32_t (*Input_GetTouch)(int32_t index, ScriptTouch* out);
+	int32_t (*Application_IsMobile)();
 };
 
 // What C++ calls in C#; Interop.Initialize fills it in. A script instance is a GCHandle of the C# object. The Invoke

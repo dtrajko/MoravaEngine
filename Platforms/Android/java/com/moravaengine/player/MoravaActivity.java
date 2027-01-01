@@ -17,6 +17,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 
+import androidx.activity.OnBackPressedCallback;
+
 import com.google.androidgamesdk.GameActivity;
 
 import java.nio.charset.StandardCharsets;
@@ -24,7 +26,7 @@ import java.util.concurrent.CountDownLatch;
 
 /**
  * The player's activity. The game is native (src/Platform/Android): this fills the whole screen, tells the surface's size and the
- * gamepads, and shows the player's messages.
+ * gamepads and the Back button, and shows the player's messages.
  */
 public class MoravaActivity extends GameActivity {
     static {
@@ -33,6 +35,7 @@ public class MoravaActivity extends GameActivity {
 
     private static native void setSurfaceSize(int width, int height);
     private static native void gamepadsChanged();
+    private static native void backPressed();
 
     private View loading; // over the game's surface until its first picture
 
@@ -62,6 +65,13 @@ public class MoravaActivity extends GameActivity {
             setShowWhenLocked(true);
         }
         getSystemService(InputManager.class).registerInputDeviceListener(devices, null);
+        // Android 16 no longer sends the game a key for Back, only this; the library asks older versions in their own way
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                backPressed();
+            }
+        });
         showLoading();
     }
 
@@ -133,6 +143,10 @@ public class MoravaActivity extends GameActivity {
                 loading = null;
             }
         });
+    }
+
+    public void moveToBack() {
+        runOnUiThread(() -> moveTaskToBack(true));
     }
 
     // A test's options for the player; any app could send them, so only an app built for debugging takes them

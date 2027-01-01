@@ -1,5 +1,4 @@
-// Android's input (Input/InputBackend.h): the gamepads so far. The fingers and the Back button come with 3.2 of
-// docs/android/Android_Export_Plan.html
+// Android's input (Input/InputBackend.h): the gamepads, the fingers, and the Back button as the Escape key
 
 #include "AndroidInput.h"
 
@@ -19,7 +18,7 @@
 class AndroidInputBackend final : public InputBackend
 {
 public:
-	glm::dvec2 GetMousePosition(void*) const override { return glm::dvec2(0.0); }
+	glm::dvec2 GetMousePosition(void*) const override { return glm::dvec2(-1.0); } // (none)
 	void SetMouseCaptured(void*, bool captured) override { m_MouseCaptured = captured; } // (a game may ask for it; there is none)
 	bool IsMouseCaptured(void*) const override { return m_MouseCaptured; }
 
@@ -30,10 +29,11 @@ public:
 	void UpdateGamepads(); // those that came and went
 	void OnKey(const GameActivityKeyEvent& event);
 	void OnMotion(const GameActivityMotionEvent& event);
+	void OnTouch(const GameActivityMotionEvent& event);
 	void ReleaseAll();
 
 protected:
-	bool IsKeyHeld(void*, int) const override { return false; }
+	bool IsKeyHeld(void*, int key) const override { return m_Back && key == (int)KeyCode::Escape; }
 	bool IsMouseButtonHeld(void*, int) const override { return false; }
 
 private:
@@ -57,6 +57,7 @@ private:
 
 	std::array<Pad, MaxGamepads> m_Pads;
 	bool m_MouseCaptured = false;
+	bool m_Back = false; // for one frame
 };
 
 static AndroidInputBackend& GetBackend()
@@ -167,10 +168,12 @@ void AndroidInputBackend::BeginFrame()
 	{
 		pad.Pressed.fill(false);
 	}
+	m_Back = !m_Back && AndroidApp::TakeBack(); // (pressed twice: released for a frame in between)
 }
 
 void AndroidInputBackend::ReleaseAll()
 {
+	NoteTouches().Cancel();
 	for (Pad& pad : m_Pads)
 	{
 		pad.Release();
@@ -224,6 +227,42 @@ void AndroidInputBackend::OnMotion(const GameActivityMotionEvent& event)
 	push(GamepadButton::DPadDown, hatY > 0.5f);
 }
 
+void AndroidInputBackend::OnTouch(const GameActivityMotionEvent& event)
+{
+	// An event is about one finger that came or went, or about all that moved
+	const uint32_t index = (uint32_t)(event.action & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+	if (index >= event.pointerCount)
+	{
+		return;
+	}
+	const auto position = [&](uint32_t pointer)
+	{
+		return glm::vec2(GameActivityPointerAxes_getX(&event.pointers[pointer]), GameActivityPointerAxes_getY(&event.pointers[pointer]));
+	};
+	switch (event.action & AMOTION_EVENT_ACTION_MASK)
+	{
+		case AMOTION_EVENT_ACTION_DOWN:
+		case AMOTION_EVENT_ACTION_POINTER_DOWN:
+			NoteTouches().Press(event.pointers[index].id, position(index));
+			break;
+		case AMOTION_EVENT_ACTION_MOVE:
+			for (uint32_t pointer = 0; pointer < event.pointerCount; pointer++)
+			{
+				NoteTouches().Move(event.pointers[pointer].id, position(pointer));
+			}
+			break;
+		case AMOTION_EVENT_ACTION_UP:
+		case AMOTION_EVENT_ACTION_POINTER_UP:
+			NoteTouches().Release(event.pointers[index].id, position(index));
+			break;
+		case AMOTION_EVENT_ACTION_CANCEL:
+			NoteTouches().Cancel();
+			break;
+		default:
+			break;
+	}
+}
+
 bool AndroidInputBackend::ReadGamepad(int slot, InputGamepad& gamepad) const
 {
 	if (slot < 0 || slot >= (int)m_Pads.size() || !m_Pads[slot].IsConnected())
@@ -270,7 +309,10 @@ namespace AndroidInput
 		}
 		// (on the system's thread)
 		android_app_set_key_event_filter(app, [](const GameActivityKeyEvent* event) { return IsGamepadKey(*event); });
-		android_app_set_motion_event_filter(app, [](const GameActivityMotionEvent* event) { return IsFrom(event->source, AINPUT_SOURCE_JOYSTICK); });
+		android_app_set_motion_event_filter(app, [](const GameActivityMotionEvent* event)
+		{
+			return IsFrom(event->source, AINPUT_SOURCE_JOYSTICK) || (event->source & AINPUT_SOURCE_CLASS_POINTER) != 0;
+		});
 	}
 
 	void BeginFrame()
@@ -293,7 +335,15 @@ namespace AndroidInput
 		}
 		for (uint64_t i = 0; i < events->motionEventsCount; i++)
 		{
-			backend.OnMotion(events->motionEvents[i]);
+			const GameActivityMotionEvent& event = events->motionEvents[i];
+			if ((event.source & AINPUT_SOURCE_CLASS_POINTER) != 0) // (a finger, a pen, a mouse's button)
+			{
+				backend.OnTouch(event);
+			}
+			else
+			{
+				backend.OnMotion(event);
+			}
 		}
 		android_app_clear_key_events(events);
 		android_app_clear_motion_events(events);

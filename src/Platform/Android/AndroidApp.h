@@ -29,6 +29,12 @@ namespace AndroidApp
 	// The first picture is on the screen: the activity's loading picture goes
 	void HideLoading();
 
+	// The Back button or gesture was used since this was last asked
+	bool TakeBack();
+
+	// The phone's home screen comes, the app stays in the background
+	void MoveToBack();
+
 	// The size of the window's surface, which the activity tells (0 x 0: not yet). ANativeWindow's own answer is the swapchain's size
 	// once there is one, so it doesn't change when the phone is turned
 	void GetSurfaceSize(int& width, int& height);

@@ -525,6 +525,26 @@ static void InputSetCursorLocked(int32_t locked)
 	}
 }
 
+static int32_t InputGetTouchCount()
+{
+	return s_Context && s_Context->Input ? (int32_t)s_Context->Input->GetTouches().size() : 0;
+}
+
+static int32_t InputGetTouch(int32_t index, ScriptTouch* out)
+{
+	if (index < 0 || index >= InputGetTouchCount())
+	{
+		return 0;
+	}
+	const InputTouch& touch = s_Context->Input->GetTouches()[index];
+	out->Id = touch.Id;
+	out->Phase = (int32_t)touch.Phase;
+	out->Position = touch.Position;
+	out->Delta = touch.Delta;
+	out->OnUI = s_Context->UI && s_Context->UI->IsTouchOnUI(touch.Id) ? 1 : 0;
+	return 1;
+}
+
 static int32_t InputGetCursorState()
 {
 	if (!s_Context)
@@ -2443,6 +2463,11 @@ static void ApplicationSetMenuShown(int32_t shown)
 	}
 }
 
+static int32_t ApplicationIsMobile()
+{
+	return s_Context && s_Context->OnPhone ? 1 : 0;
+}
+
 static int32_t ApplicationIsOnBattery()
 {
 	return FrameLimiter::IsOnBattery() ? 1 : 0;
@@ -3066,6 +3091,9 @@ namespace ScriptBindings
 		api.Ragdoll_StartFalling = RagdollStartFalling;
 		api.Ragdoll_PassThrough = RagdollPassThrough;
 		api.NavAgent_SetTakesLinks = NavAgentSetTakesLinks;
+		api.Input_GetTouchCount = InputGetTouchCount;
+		api.Input_GetTouch = InputGetTouch;
+		api.Application_IsMobile = ApplicationIsMobile;
 	}
 
 	void SetContext(ScriptContext* context)

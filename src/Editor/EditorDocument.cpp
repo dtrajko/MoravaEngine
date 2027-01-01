@@ -742,6 +742,7 @@ void ProcessSceneOperations()
 			RequestOpenScene(startupScene);
 		}
 		// --play, --simulate: the game starts at the start of the next frame, after the scene opened below
+		s_PlayOnPhone |= Application::Get()->GetCommandLine().OnPhone;
 		if (Application::Get()->GetCommandLine().Play)
 		{
 			RequestPlay();

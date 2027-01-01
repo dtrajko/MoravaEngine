@@ -1784,6 +1784,7 @@ Entities:
         SettingsScreen: {Entity: 7310000000000008001}
         SettingsButton: {Entity: 7310000000000000320}
         MainMenuButton: {Entity: 7310000000000000322}
+        Hint: {Entity: 7310000000000000317}
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 10}
   - ID: 7310000000000000311
     Name: Pause Panel
@@ -2021,6 +2022,8 @@ Entities:
         ResolutionDropdown: {Entity: 7310000000000008061}
         VSyncDropdown: {Entity: 7310000000000008071}
         ApplyButton: {Entity: 7310000000000008093}
+        Hint: {Entity: 7310000000000008092}
+        Title: {Entity: 7310000000000008003}
         ControlsPanel: {Entity: 7310000000000008100}
         ForwardKey: {Entity: 7310000000000008111}
         BackKey: {Entity: 7310000000000008121}

@@ -87,6 +87,7 @@ struct ScriptContext
 	std::vector<PlayerResolution> Resolutions; // the monitor's, largest first
 	PlayerResolution Resolution;               // fullscreen's
 	bool VSync = false;
+	bool OnPhone = false; // Application.IsMobile
 	QualityTier Quality = QualityTier::High;
 	float RenderScale = 1.0f; // in use
 	bool RayTracingSupported = false;

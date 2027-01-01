@@ -134,7 +134,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#phase-0">Phase 0: spikes</a></li>
       <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
-      <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a> as built)</li>
+      <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a>, <a href="#phase-3-2-built">3.2</a> as built)</li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a></li>
       <li><a href="#phase-5">Phase 5: touch controls and the app's life</a></li>
       <li><a href="#phase-6">Phase 6: Build Game for Android</a></li>
@@ -452,6 +452,19 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>Checked on the Redmi</b> with Vulkan's validation layer (no messages): the main menu and its settings by D-pad and A, Play, walking, the camera on the right stick, the first coin, pause and resume by Start, Home twice with the stick held. Not checked: a real controller, its triggers, a second one, and an app without scripts.</li>
       <li><b>CI</b> compiles Sample's scripts for Android too and checks the library's 16 KB pages.</li>
       <li><b>For 3.2</b>: the settings still offer what a phone doesn't have (Display, Resolution, VSync, Mouse sensitivity), and the menus' hints speak of keys: both can ask <code>Application.IsMobile</code>. <b>The emulator</b> is no help so far: its Vulkan driver crashes while the renderer loads.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-3-2-built"><b>3.2, touch, the menus and Back: as built (2027-01-01)</b>
+    <ul>
+      <li><b>Touch for C#</b>: <code>Input.TouchCount</code> and <code>Input.GetTouch(int)</code>, a <code>Touch</code> with <code>Id</code>, <code>Phase</code>, <code>Position</code>, <code>Delta</code>, and <code>IsOnUI</code> for one that began on the game's UI. Every touch that began also ends, as canceled if the app leaves the screen; that waits until the scripts have seen it, and a self-test at each start checks it.</li>
+      <li><b>The UI</b> follows one finger at a time. A finger that misses a button, slider or list by up to 4.5 % of the screen's shorter side (about 3 mm here) still has it, but not one behind a menu's panel.</li>
+      <li><b>Back</b> comes through AndroidX's <code>OnBackPressedCallback</code>, since Android 16 sends no key for it any more, and is the Escape key for one frame. Not the gamepad's Start as well, as planned above: the games' Pause has both keys, so one is enough. In a game that doesn't bind Escape it leads to the phone's home screen.</li>
+      <li><b>No mouse on a phone</b>: its bindings read released, and it is never captured.</li>
+      <li><b>On the computer</b>: View &gt; Play as on a Phone, or <code>--as-phone</code> (the player too): the mouse is a finger and <code>Application.IsMobile</code> is true.</li>
+      <li><b>Sample</b>: on a phone the settings have only Music, Effects, Quality and Render scale, in larger rows; the hints speak of tapping; Back twice in the main menu quits. The new scene <code>Scenes/Touch.mscene</code> shows each finger and logs it.</li>
+      <li><b>Fingers for tests</b>: <code>Run-Android.ps1 -Touch "3:0.5,0.6 5:0.5,0.2&gt;0.6,0.2 8:Back"</code>.</li>
+      <li><b>Checked on the Redmi</b> with Vulkan's validation layer (no messages): a tap, a slider, two fingers at once, the settings with an open list, Back through list, settings and main menu until the game quits, pause and resume in Level 1 by Back and by touch, a tap after Home and back. A finger that was moving when Home was pressed never ended for the scripts at first; fixed, and seen canceled after the return. Not checked: real fingers, more than two at once, the swipe for Back, a phone with an Android older than 16.</li>
+      <li><b>Left for later</b>: sticks and buttons on the glass (phase 5); until then walking needs a gamepad. Outpost's and Racing's menus weren't tried by touch, and still show what a phone doesn't have.</li>
     </ul>
   </div>
 </section>

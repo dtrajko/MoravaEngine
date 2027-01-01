@@ -56,6 +56,21 @@ namespace Morava
         /// </summary>
         public static bool MouseCaptured => (Interop.Game->Input_GetCursorState() & 2) != 0;
 
+        /// <summary>
+        /// The fingers on the screen in this frame, those just lifted too (GetTouch). For OnUpdate: a fixed step may see a frame's
+        /// fingers twice, or not at all. On a computer none, but see Application.IsMobile.
+        /// </summary>
+        public static int TouchCount => Interop.Game->Input_GetTouchCount();
+
+        /// <summary>A finger of this frame, 0 to TouchCount - 1. Which place a finger has can change: follow it by its Id.</summary>
+        public static Touch GetTouch(int index)
+        {
+            NativeTouch touch;
+            if (Interop.Game->Input_GetTouch(index, &touch) == 0)
+                throw new ArgumentOutOfRangeException(nameof(index), $"There is no touch {index} in this frame (TouchCount: {TouchCount})");
+            return new Touch(touch.Id, (TouchPhase)touch.Phase, touch.Position, touch.Delta, touch.OnUI != 0);
+        }
+
         /// <summary>How many bindings an action has (the input file's, or the player's once rebound).</summary>
         public static int GetBindingCount(string action)
         {
@@ -110,6 +125,52 @@ namespace Morava
             device = (InputDevice)kind;
             return length >= 0 ? new string(buffer, 0, length) : "?";
         }
+    }
+
+    /// <summary>Where a finger is in its touch. Each touch begins in one frame and ends in a later one, however quick the tap.</summary>
+    public enum TouchPhase
+    {
+        /// <summary>It came down in this frame.</summary>
+        Began = 0,
+        /// <summary>It is on the glass and moved.</summary>
+        Moved = 1,
+        /// <summary>It is on the glass and didn't move.</summary>
+        Stationary = 2,
+        /// <summary>It was lifted in this frame.</summary>
+        Ended = 3,
+        /// <summary>The system took it (a gesture of its own, another app in front): it ended, but the player didn't mean to lift it.</summary>
+        Canceled = 4,
+    }
+
+    /// <summary>A finger on the screen in this frame (Input.GetTouch).</summary>
+    public readonly struct Touch
+    {
+        internal Touch(int id, TouchPhase phase, Vector2 position, Vector2 delta, bool isOnUI)
+        {
+            Id = id;
+            Phase = phase;
+            Position = position;
+            Delta = delta;
+            IsOnUI = isOnUI;
+        }
+
+        /// <summary>The touch's own number, the same from Began to Ended; the next one gets another.</summary>
+        public int Id { get; }
+
+        /// <summary>Where it is in its touch.</summary>
+        public TouchPhase Phase { get; }
+
+        /// <summary>In the view's pixels, from its top-left corner (the view's size: Screen.Size).</summary>
+        public Vector2 Position { get; }
+
+        /// <summary>How far it moved since the last frame, in pixels.</summary>
+        public Vector2 Delta { get; }
+
+        /// <summary>It began on the game's UI, which has it until it ends: not for the camera or the character.</summary>
+        public bool IsOnUI { get; }
+
+        /// <summary>Its last frame: lifted, or taken by the system.</summary>
+        public bool IsOver => Phase == TouchPhase.Ended || Phase == TouchPhase.Canceled;
     }
 
     /// <summary>A binding, or one key of a composite (WASD's W is Up).</summary>
