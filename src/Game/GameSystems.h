@@ -7,6 +7,7 @@
 
 #include "Audio/SceneAudio.h"
 
+#include "Input/InputBackend.h"
 #include "Input/InputMap.h"
 
 #include "Navigation/SceneNavigation.h"
@@ -92,9 +93,14 @@ public:
 	void SetDisplayState(const std::vector<PlayerResolution>& resolutions, PlayerResolution resolution, bool vsync, QualityTier tier, float renderScale,
 		bool rayTracing);
 
-	// The mouse over the game's view (view: its size in pixels), each frame before the input is sampled: the mouse buttons
-	// the game's UI holds, for InputSystem::SetBlockedMouseButtons (0 without a game, or in Simulate)
-	uint32_t UpdateUIPointer(const UIPointer& pointer, const glm::vec2& viewSize);
+	// The mouse and the fingers on the game's view (view: its size in pixels, which the positions are in too), each frame before the
+	// input is sampled. The fingers go on to the input. Returns the mouse buttons the game's UI holds, for
+	// InputSystem::SetBlockedMouseButtons (0 without a game, or in Simulate)
+	uint32_t UpdateUIPointer(const UIPointer& mouse, const std::vector<InputTouch>& touches, const glm::vec2& viewSize);
+
+	// The game runs on a phone, or as on one (--as-phone): Application.IsMobile, and a mouse there is, is a finger. Before Begin
+	void SetOnPhone(bool onPhone) { m_OnPhone = onPhone; }
+	bool IsOnPhone() const { return m_OnPhone; }
 
 	virtual void FixedUpdate(float fixedStep) override;
 	virtual void Update(float frameTime, float unscaledFrameTime, float alpha) override;
@@ -135,6 +141,9 @@ private:
 	SceneAnimation m_Animation;
 	SceneRagdolls m_Ragdolls; // (its bodies in m_Physics' world: declared after it, gone before it)
 	SceneUI m_UI;
+	bool m_OnPhone = false;
+	InputTouches m_MouseFinger; // the mouse as a finger (m_OnPhone)
+	uint32_t m_MouseFingerDown = 0;
 	InputMap m_ProjectInputMap; // the input's map as the owner gave it, without the player's bindings (Input.ResetBindings)
 	GameSettings m_Settings{ GameSettings::SettingsSection };
 	GameSettings m_SaveData{ GameSettings::SaveDataSection };

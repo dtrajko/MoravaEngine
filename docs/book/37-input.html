@@ -187,9 +187,9 @@ was. The stick's scale is 180, so fully pushed it turns the camera by 180 degree
 <p>A cursor stops at the edge of the screen, and then the player can't turn any further. While the game steers a camera, the mouse is therefore
 <b>captured</b>: the cursor is hidden, and only its motion is reported, without limit. GLFW calls this <code>GLFW_CURSOR_DISABLED</code>. The engine also asks
 for raw motion, which leaves out the acceleration that the operating system adds for its desktop cursor.</p>
-<p>A script only states a wish, <code>Input.CursorLocked = true</code>. The engine fulfills it while three things are true: the game has the input, it
+<p>A script only states a wish, <code>Input.CursorLocked = true</code>. The engine fulfills it while four things are true: the game has the input, there is a mouse at all (on a phone there is none), the game
 wants the mouse, and the user hasn't taken the mouse back:</p>
-<pre data-source="src/Input/InputSystem.cpp">SetMouseCaptured(window, m_Enabled &amp;&amp; m_MouseCaptureWanted &amp;&amp; !m_MouseHeldBack);</pre>
+<pre data-source="src/Input/InputSystem.cpp">SetMouseCaptured(window, m_Enabled &amp;&amp; m_MouseUsed &amp;&amp; m_MouseCaptureWanted &amp;&amp; !m_MouseHeldBack);</pre>
 <p>Without the first condition, a game in the background would keep a mouse that is needed in another window.</p>
 
 <h3 id="who">Who gets the input</h3>
@@ -201,7 +201,7 @@ finished game the same question is only whether the window has the focus. Withou
 <p><b>The menu or the game?</b> Before the actions are read, the game's UI is told where the cursor is and which buttons are down. It answers with a set of mouse
 buttons it keeps for itself:</p>
 <pre data-source="src/Player/PlayerLayer.cpp">pointer.Buttons = InputBackend::Get().ReadMouseButtons(window);
-m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, viewSize));
+m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, touches, viewSize));
 m_Input.Update(window, focused, ts.GetSeconds());</pre>
 <p>The rule is that a press belongs to whoever was under the cursor when it <b>began</b>. Press on a button in the menu, slide off it and let go: the UI keeps the mouse
 button until the release, and no shot is fired on the way. Chapter 39 shows the other side of this.</p>

@@ -219,6 +219,11 @@ void AndroidWindow::SwapBuffers()
 	}
 }
 
+void AndroidWindow::Minimize()
+{
+	AndroidApp::MoveToBack();
+}
+
 void AndroidWindow::OnUpdate()
 {
 	ProcessEvents();

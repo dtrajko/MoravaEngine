@@ -33,6 +33,9 @@ namespace Sample
         public Entity? MainMenuButton;
         public string MainMenuScene = "Scenes/MainMenu.mscene";
 
+        /// <summary>Optional: a UI Text that says how to use the menu (on a phone: in other words).</summary>
+        public Entity? Hint;
+
         bool paused;
         bool cursorWasLocked;
 
@@ -44,6 +47,8 @@ namespace Sample
                 settings.Clicked += OpenSettings;
             if (MainMenuButton?.GetComponent<UIButton>() is UIButton mainMenu)
                 mainMenu.Clicked += ToMainMenu;
+            if (Application.IsMobile && Hint?.GetComponent<UIText>() is UIText hint)
+                hint.Text = "Tap a button. Back: to the game";
             Show(false);
         }
 

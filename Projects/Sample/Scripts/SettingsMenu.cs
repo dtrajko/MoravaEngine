@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Morava;
 
 namespace Sample
@@ -11,7 +12,7 @@ namespace Sample
     /// quality, the volumes and the bindings for the next runs (GameOptions keeps the mouse's sensitivity), and Back saves
     /// them. Opened by the main menu and the pause menu, which get
     /// the selection back when it closes; their Pause action (Escape, Start) is Back while it is open (an open list: closed
-    /// first).
+    /// first). On a phone (Application.IsMobile) only what a phone has: no mouse, window or keys, and larger rows for fingers.
     /// </summary>
     public class SettingsMenu : Entity
     {
@@ -53,6 +54,12 @@ namespace Sample
 
         /// <summary>A UI Text that says what to do while a binding waits for a press.</summary>
         public Entity? ControlsHint;
+
+        /// <summary>A UI Text that says how to use the screen (on a phone: in other words).</summary>
+        public Entity? Hint;
+
+        /// <summary>The screen's title (UI Text): lower on a phone.</summary>
+        public Entity? Title;
 
         public bool IsOpen { get; private set; }
         bool controlsOpen;
@@ -120,8 +127,51 @@ namespace Sample
                 if (bindings[i].Button?.GetComponent<UIButton>() is UIButton button)
                     button.Clicked += () => Rebind(index);
             }
+            if (Application.IsMobile)
+                ArrangeForPhone();
             Show(Panel, false);
             Show(ControlsPanel, false);
+        }
+
+        // The labels have no fields here: they are found by their names
+        void ArrangeForPhone()
+        {
+            foreach (string name in new[] { "Mouse sensitivity", "Display", "Resolution", "VSync" })
+                Show(Scene.FindEntityByName($"{name} Label"), false);
+            foreach (Entity? control in new[] { MouseSlider, MouseValue, DisplayDropdown, ResolutionDropdown, VSyncDropdown, Scene.FindEntityByName("Controls Button") })
+                Show(control, false);
+
+            // The rows that stay, farther apart
+            (string Name, Entity? Control, Entity? Value)[] rows =
+            {
+                ("Music", MusicSlider, MusicValue), ("Effects", EffectsSlider, EffectsValue),
+                ("Quality", QualityDropdown, null), ("Render scale", RenderScaleDropdown, null),
+            };
+            for (int i = 0; i < rows.Length; i++)
+            {
+                foreach (Entity? entity in new[] { Scene.FindEntityByName($"{rows[i].Name} Label"), rows[i].Control, rows[i].Value })
+                {
+                    if (entity?.GetComponent<UIRect>() is not UIRect rect)
+                        continue;
+                    rect.Position = new Vector2(rect.Position.X, -270.0f + 140.0f * i);
+                    if (Dropdown(entity) != null)
+                        rect.Size = new Vector2(rect.Size.X, 100.0f);
+                    else if (Slider(entity) != null)
+                        rect.Size = new Vector2(rect.Size.X, 28.0f);
+                }
+            }
+            // A phone's screen is wider than a monitor's, which leaves less room above and below
+            if (Title?.GetComponent<UIRect>() is UIRect title)
+                title.Position = new Vector2(0.0f, -395.0f);
+            MoveTo(ApplyButton, -210.0f);
+            MoveTo(Scene.FindEntityByName("Back Button"), 210.0f);
+            SetText(Hint, "Tap a list to choose, then tap Apply");
+        }
+
+        static void MoveTo(Entity? entity, float x)
+        {
+            if (entity?.GetComponent<UIRect>() is UIRect rect)
+                rect.Position = new Vector2(x, rect.Position.Y);
         }
 
         /// <summary>Shows the screen with the values as they are; onClosed when Back closes it.</summary>

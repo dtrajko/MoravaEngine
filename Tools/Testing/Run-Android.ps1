@@ -17,6 +17,8 @@
     .\Run-Android.ps1 -Scene Scenes/Level1.mscene -Seconds 30 -Extra "--quality Low --debug-overlay" -HomeEvery 10
 .EXAMPLE
     .\Run-Android.ps1 -Scene Scenes/Level1.mscene -Seconds 20 -Gamepad "3:LeftY=-1 6:LeftY=0 8:Start"
+.EXAMPLE
+    .\Run-Android.ps1 -Scene Scenes/Touch.mscene -Seconds 20 -Touch "2:0.25,0.89 4:0.45,0.89>0.6,0.89 6:0.3,0.4>0.7,0.4+0.3,0.6>0.7,0.6 9:Back"
 #>
 param(
     [string]$Apk,                  # installed first (none: the app that is there)
@@ -34,6 +36,9 @@ param(
     [string]$Gamepad,              # plays on a controller that isn't there, which the phone takes for an Xbox one: "<seconds after the start>:<control>" for a
                                    # button (A, B, X, Y, LeftBumper, RightBumper, Back, Start, LeftThumb, RightThumb; pressed for 0.1 s), or "...:<axis>=<value>" (LeftX,
                                    # LeftY, RightX, RightY, DPadX, DPadY: -1 to 1, up and left are negative; LeftTrigger, RightTrigger: 0 to 1), with spaces between them
+    [string]$Touch,                # fingers that aren't there, on a screen of their own: "<seconds after the start>:<x>,<y>" for a tap (0.1 s), "...:<x>,<y>><x>,<y>" for a
+                                   # finger that moves for a second, two of them at once with a + between; x and y from 0 to 1, from the picture's top-left corner.
+                                   # "...:Back" for the Back button. In the order of their times, and one after the other
     [int]$StartTimeout = 120,      # seconds the start may take
     [string]$Log,                  # default: Output\Android.log
     [string]$Extra = ""            # further options of the player, as one text
@@ -132,7 +137,67 @@ if ($Gamepad)
     [System.IO.File]::WriteAllText($gamepadFile, ($steps -join "`n") + "`n")
     Invoke-Adb @("push", $gamepadFile, "/data/local/tmp/morava-gamepad.json") | Out-Null
 }
-$gamepadTool = $null
+# The fingers: another file for uinput, with a touchscreen and a button. The screen's own axes are those of the phone held upright
+$touchFile = $null
+if ($Touch)
+{
+    $info = @(47, 0, 1), @(53, 0, 1079), @(54, 0, 2399), @(57, 0, 65535) | ForEach-Object { # (Linux's slot, x, y, and the touch's number)
+        '{{"code":{0},"info":{{"value":0,"minimum":{1},"maximum":{2},"fuzz":0,"flat":0,"resolution":0}}}}' -f $_[0], $_[1], $_[2]
+    }
+    $steps = @('{{"id":2,"command":"register","name":"Morava test fingers","vid":1118,"pid":1,"bus":"usb","configuration":[{{"type":100,"data":[1,3]}},{{"type":101,"data":[330,158]}},{{"type":103,"data":[47,53,54,57]}},{{"type":110,"data":[1]}}],"abs_info":[{0}]}}' -f
+        ($info -join ","))
+    $rotation = if ("$(Invoke-Adb @("shell", "dumpsys window displays | grep -m1 -o 'mCurrentRotation=ROTATION_[0-9]*'"))" -match "ROTATION_(\d+)") { [int]$Matches[1] } else { 90 }
+    # Where a place of the picture is on the phone held upright
+    function Get-Raw([double]$x, [double]$y)
+    {
+        $raw = switch ($rotation) { 90 { (1 - $y), $x } 180 { (1 - $x), (1 - $y) } 270 { $y, (1 - $x) } default { $x, $y } }
+        [int]($raw[0] * 1079), [int]($raw[1] * 2399)
+    }
+    function Add-Events([int[]]$events) { '{{"id":2,"command":"inject","events":[{0}]}}' -f (($events + 0, 0, 0) -join ",") }
+    $now = 0; $number = 1
+    foreach ($step in $Touch -split "\s+" | Where-Object { $_ })
+    {
+        $place = "-?[0-9.]+,-?[0-9.]+"
+        if ($step -notmatch "^([0-9.]+):(Back|$place(>$place)?(\+$place(>$place)?)?)$") { throw "-Touch: '$step' isn't <seconds>:<x>,<y>, ...><x>,<y> or <seconds>:Back" }
+        $what = $Matches[2]
+        $at = [int]([double]::Parse($Matches[1], [cultureinfo]::InvariantCulture) * 1000)
+        if ($at -gt $now) { $steps += '{{"id":2,"command":"delay","duration":{0}}}' -f ($at - $now); $now = $at }
+        if ($what -eq "Back")
+        {
+            $steps += (Add-Events 1, 158, 1), '{"id":2,"command":"delay","duration":100}', (Add-Events 1, 158, 0)
+            $now += 100
+            continue
+        }
+        $ways = @($what -split "\+" | ForEach-Object { , @($_ -split "[>,]" | ForEach-Object { [double]::Parse($_, [cultureinfo]::InvariantCulture) }) })
+        $moves = @($ways | Where-Object { $_.Count -gt 2 }).Count -gt 0
+        $parts = if ($moves) { 20 } else { 1 }
+        for ($part = 0; $part -le $parts; $part++)
+        {
+            $events = @()
+            for ($finger = 0; $finger -lt $ways.Count; $finger++)
+            {
+                $way = $ways[$finger]; $t = $part / $parts
+                $x = $way[0]; $y = $way[1]
+                if ($way.Count -gt 2) { $x += ($way[2] - $x) * $t; $y += ($way[3] - $y) * $t }
+                $raw = Get-Raw $x $y
+                $events += 3, 47, $finger
+                if ($part -eq 0) { $events += 3, 57, $number; $number++ }
+                $events += 3, 53, $raw[0], 3, 54, $raw[1]
+            }
+            if ($part -eq 0) { $events += 1, 330, 1 }
+            $steps += (Add-Events $events), '{"id":2,"command":"delay","duration":50}'
+            $now += 50
+        }
+        $events = @()
+        for ($finger = 0; $finger -lt $ways.Count; $finger++) { $events += 3, 47, $finger, 3, 57, -1 }
+        $steps += Add-Events ($events + 1, 330, 0)
+    }
+    $steps += '{"id":2,"command":"delay","duration":1000}'
+    $touchFile = Join-Path $output "touch.json"
+    [System.IO.File]::WriteAllText($touchFile, ($steps -join "`n") + "`n")
+    Invoke-Adb @("push", $touchFile, "/data/local/tmp/morava-touch.json") | Out-Null
+}
+$gamepadTool = $null; $touchTool = $null
 if ($CaptureLoading) { Start-Sleep -Seconds 1; Save-Screen $CaptureLoading }
 if ($HomeWhileLoading) { Start-Sleep -Seconds 1; Switch-Home }
 $lastHome = 0; $lastTurn = 0; $turn = 0
@@ -147,6 +212,10 @@ while ($process -and (Get-AppProcess) -eq $process)
         if ($gamepadFile)
         {
             $gamepadTool = Start-Process $adb -ArgumentList "shell", "uinput", "/data/local/tmp/morava-gamepad.json" -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $output "gamepad.err")
+        }
+        if ($touchFile)
+        {
+            $touchTool = Start-Process $adb -ArgumentList "shell", "uinput", "/data/local/tmp/morava-touch.json" -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $output "touch.err")
         }
     }
     $running = ((Get-Date) - $loopStarted).TotalSeconds
@@ -176,6 +245,13 @@ if ($gamepadFile)
     Invoke-Adb @("shell", "pkill -f morava-gamepad.json; rm -f /data/local/tmp/morava-gamepad.json") | Out-Null
     $refused = Get-Content (Join-Path $output "gamepad.err") -ErrorAction SilentlyContinue
     if ($refused) { Write-Warning "The gamepad: $($refused | Select-Object -First 3)" }
+}
+if ($touchFile)
+{
+    if ($touchTool -and -not $touchTool.HasExited) { $touchTool.Kill() }
+    Invoke-Adb @("shell", "pkill -f morava-touch.json; rm -f /data/local/tmp/morava-touch.json") | Out-Null
+    $refused = Get-Content (Join-Path $output "touch.err") -ErrorAction SilentlyContinue
+    if ($refused) { Write-Warning "The fingers: $($refused | Select-Object -First 3)" }
 }
 $elapsed = ((Get-Date) - $started).TotalSeconds
 

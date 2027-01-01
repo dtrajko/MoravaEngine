@@ -141,6 +141,13 @@ namespace Morava
             return length < 0 ? null : new string(buffer, 0, System.Math.Min(length, 256));
         }
 
+        /// <summary>
+        /// The game runs on a phone: fingers instead of a mouse and keys, one window that fills the screen, VSync always on. For menus
+        /// that leave out what isn't there, and hints without key names. Also true on the computer with the editor's View > Play as on
+        /// a Phone, or --as-phone, where the mouse is the finger.
+        /// </summary>
+        public static bool IsMobile => Interop.Game->Application_IsMobile() != 0;
+
         /// <summary>The computer runs on its battery now (false when it can't tell, and on a desktop).</summary>
         public static bool OnBattery => Interop.Game->Application_IsOnBattery() != 0;
     }

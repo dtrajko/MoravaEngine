@@ -137,6 +137,8 @@ Tools\Testing\Run-Android.ps1 -Seconds 16 -HomeEvery 4
 # a controller that isn't there: walks forward for three seconds, jumps, and opens the pause menu
 Tools\Testing\Run-Android.ps1 -Scene Scenes/Level1.mscene -Seconds 16 -Gamepad "3:LeftY=-1 6:LeftY=0 8:A 10:Start"
 Tools\Testing\Run-Android.ps1 -Seconds 6 -FirstStart -HomeWhileLoading
+# fingers that aren't there (x and y from 0 to 1, as in the picture): a tap, a finger that moves, two at once, and the Back button
+Tools\Testing\Run-Android.ps1 -Scene Scenes/Touch.mscene -Seconds 16 -Touch "2:0.25,0.89 4:0.45,0.89>0.6,0.89 6:0.3,0.4>0.7,0.4+0.3,0.6>0.7,0.6 9:Back"
 # The phone turned all the way round, and from one side to the other (an app made with -Orientation Both)
 Tools\Testing\Run-Android.ps1 -Seconds 20 -Rotate
 Tools\Testing\Run-Android.ps1 -Seconds 16 -Flip
@@ -160,6 +162,7 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--lose-window <seconds>` | After each such time the program is paused and its window has nothing to draw into for a second, as when an app leaves a phone's screen and comes back (Vulkan) |
 | `--pause-app <seconds>` | The same with the window staying: the program is paused for a second, its picture stays. The player also pauses when another window gets the focus, but not with `--background`, `--exit-after` or `--frame-stats` |
 | `--script-library <file>` | The player takes the game's C# scripts from this native library, compiled ahead as on a phone, instead of starting .NET. Build it with `cmake --build build --config Release --target MoravaSampleScriptLibrary` (or `MoravaRacingScriptLibrary`, `MoravaOutpostScriptLibrary`): `build/Release/ScriptLibrary/Sample/MoravaGame.dll`. After a change of the scripts or of ScriptCore build it again: a library older than the engine's functions is refused |
+| `--as-phone` | The game as on a phone: the mouse is a finger (no cursor, no mouse look) and the scripts' `Application.IsMobile` is true. In the editor the same as View > Play as on a Phone |
 | `--no-ray-tracing` | The same as `--without ray-tracing` |
 | `--gpu <number or name>` | The GPU that draws, by its number in `--list-gpus` or a part of its name (default: the best one that can run the engine) |
 | `--list-gpus` | The computer's GPUs for each API in the log, with what each can do and which one would be used; nothing starts |

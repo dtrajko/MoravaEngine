@@ -42,7 +42,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 **Platforms**: Windows 10 and 11 (Vulkan, DirectX 12, WebGPU), and Linux (Vulkan; built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
 
-**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts and a gamepad: the main menu, the settings and the first level were tried. Touch doesn't work yet, and it is slow: 4 to 6 frames per second in the first level on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
+**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts, menus that work by touch, and a gamepad to play with (there are no sticks on the screen yet): the main menu, the settings and the first level were tried. It is slow: 4 to 6 frames per second in the first level on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
 
 **Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
 
@@ -73,6 +73,8 @@ Outpost by night: the floodlights' beams show in the air:
 The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scripts running: the first coin collected there:
 
 ![Level 1 of the Sample game on an Android phone, with one coin of 12 collected](Screenshots/2027-01-01_17-00-22.png)
+
+![The settings of the Sample game on an Android phone, made for fingers](Screenshots/2027-01-01_19-04-51.png)
 
 The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
 
@@ -217,7 +219,7 @@ In WSL2 the window opens on the Windows desktop (WSLg). There the engine uses X1
 
 ### Building for Android
 
-Work in progress (see [Platforms](#about)): an app with a game's assets and its C# scripts, for now played with a gamepad only. It needs a phone with Android 10 or newer, a 64-bit ARM processor and Vulkan 1.1. Besides the requirements above, install with Android Studio's SDK Manager:
+Work in progress (see [Platforms](#about)): an app with a game's assets and its C# scripts, with menus for fingers; to walk around it still needs a gamepad. It needs a phone with Android 10 or newer, a 64-bit ARM processor and Vulkan 1.1. Besides the requirements above, install with Android Studio's SDK Manager:
 
 * the Android SDK with a platform, the build tools and CMake (tested: Android 36, build tools 36.1.0)
 * the NDK (tested: 28.2.13676358)
@@ -392,6 +394,7 @@ Vulkan editor (`ENV_MAP_VULKAN`):
 * Delete: DELETE
 * Play and Stop: CTRL + P
 * Simulate and Stop: CTRL + SHIFT + P
+* View > Play as on a Phone: from the next Play on the mouse is a finger, and the game shows what it shows on a phone (also `--as-phone`, in the player too)
 * While the game runs: Escape gives the input (and a captured mouse) back to the editor, a click on the view gives it to the game
 
 Older editor scenes (`EDITOR`, `EDITOR_IMGUIZMO`):

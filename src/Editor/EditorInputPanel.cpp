@@ -177,6 +177,15 @@ void OnImGuiRenderInputPanel()
 			ImGui::Text("The game has the input%s", gameInput->IsMouseCaptured() ? ", and the mouse (captured)" : "");
 		}
 		ActionsTable(gameInput->GetMap(), gameInput);
+		if (!gameInput->GetTouches().empty())
+		{
+			ImGui::SeparatorText("Fingers");
+		}
+		for (const InputTouch& touch : gameInput->GetTouches())
+		{
+			static constexpr const char* Phases[] = { "Began", "Moved", "Stationary", "Ended", "Canceled" };
+			ImGui::BulletText("%d: %s at %.0f, %.0f", touch.Id, Phases[(int)touch.Phase], touch.Position.x, touch.Position.y);
+		}
 	}
 	else
 	{

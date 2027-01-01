@@ -5,8 +5,7 @@ struct android_app;
 
 /**
  * Android's side of the input (AndroidInputBackend.cpp): GameActivity collects the system's events on the system's thread, and the
- * window takes them between two frames. So far the gamepads'; the fingers and the Back button follow
- * (docs/android/Android_Export_Plan.html, phase 3).
+ * window takes them between two frames: the gamepads', the fingers' and the Back button's, which the games know as Escape.
  */
 namespace AndroidInput
 {

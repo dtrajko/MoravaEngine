@@ -56,7 +56,7 @@ glm::vec2 InputSystem::ReadBinding(void* window, const InputBinding& binding, In
 			break;
 		case InputBindingSource::MouseButton:
 			// A press that began over the game's UI is the UI's (a click on a button doesn't also fire the gun)
-			value.x = backend.IsMouseButtonDown(window, binding.Code) && !IsMouseButtonBlocked(binding.Code) ? 1.0f : 0.0f;
+			value.x = m_MouseUsed && backend.IsMouseButtonDown(window, binding.Code) && !IsMouseButtonBlocked(binding.Code) ? 1.0f : 0.0f;
 			break;
 		case InputBindingSource::MouseDelta:
 			value = m_MouseRate;
@@ -119,6 +119,55 @@ glm::vec2 InputSystem::ReadBinding(void* window, const InputBinding& binding, In
 	return value;
 }
 
+void InputSystem::NoteTouchesSeen()
+{
+	m_OpenTouches.clear();
+	for (const InputTouch& touch : m_Touches)
+	{
+		if (touch.Phase != InputTouchPhase::Ended && touch.Phase != InputTouchPhase::Canceled)
+		{
+			m_OpenTouches.push_back(touch);
+		}
+	}
+}
+
+void InputSystem::SetTouches(const std::vector<InputTouch>& touches)
+{
+	m_Touches = touches;
+	for (InputTouch touch : m_OpenTouches)
+	{
+		if (std::none_of(touches.begin(), touches.end(), [&](const InputTouch& other) { return other.Id == touch.Id; }))
+		{
+			touch.Phase = InputTouchPhase::Canceled;
+			touch.Delta = glm::vec2(0.0f);
+			m_Touches.push_back(touch);
+		}
+	}
+}
+
+bool InputSystem::SelfTestTouches()
+{
+	// A finger on the screen when the app is paused: canceled for as long as no script has seen it, then gone
+	InputSystem input;
+	InputTouch finger;
+	finger.Id = 7;
+	const auto isCanceled = [&]() { return input.GetTouches().size() == 1 && input.GetTouches()[0].Id == 7 && input.GetTouches()[0].Phase == InputTouchPhase::Canceled; };
+	input.SetTouches({ finger });
+	input.NoteTouchesSeen();
+	input.SetTouches({});
+	bool ok = isCanceled();
+	input.SetTouches({});
+	ok = ok && isCanceled();
+	input.NoteTouchesSeen();
+	input.SetTouches({});
+	if (!ok || !input.GetTouches().empty())
+	{
+		Log::GetLogger()->error("Touch self-test failed: a touch that vanished");
+		return false;
+	}
+	return true;
+}
+
 void InputSystem::Update(void* window, bool enabled, float frameTime)
 {
 	// In a background test run (--background) the mouse and the keys are the user's, who works in another window
@@ -137,12 +186,12 @@ void InputSystem::Update(void* window, bool enabled, float frameTime)
 	}
 	if (window)
 	{
-		SetMouseCaptured(window, m_Enabled && m_MouseCaptureWanted && !m_MouseHeldBack);
+		SetMouseCaptured(window, m_Enabled && m_MouseUsed && m_MouseCaptureWanted && !m_MouseHeldBack);
 	}
 	m_MouseRate = glm::vec2(0.0f);
 	const float wheel = backend.TakeMouseWheel();
-	m_MouseWheel = m_Enabled ? wheel : 0.0f;
-	if (m_Enabled)
+	m_MouseWheel = m_Enabled && m_MouseUsed ? wheel : 0.0f;
+	if (m_Enabled && m_MouseUsed)
 	{
 		const glm::dvec2 position = backend.GetMousePosition(window);
 		if (m_HasMousePosition && frameTime > 0.0f)
@@ -158,7 +207,7 @@ void InputSystem::Update(void* window, bool enabled, float frameTime)
 		m_HasMousePosition = false; // the first frame with input again starts from where the mouse is then: no jump
 	}
 
-	// The gamepads, once for all bindings, and the fingers
+	// The gamepads, once for all bindings
 	m_Gamepads.clear();
 	InputGamepad gamepad;
 	for (int slot = 0; m_Enabled && slot < InputBackend::MaxGamepads; slot++)
@@ -168,7 +217,10 @@ void InputSystem::Update(void* window, bool enabled, float frameTime)
 			m_Gamepads.push_back(gamepad);
 		}
 	}
-	m_Touches = m_Enabled ? backend.GetTouches() : std::vector<InputTouch>();
+	if (!m_Enabled)
+	{
+		SetTouches({});
+	}
 
 	// A rebind listening, or its press still held: the actions read released
 	UpdateRebind(window);

@@ -245,6 +245,9 @@ namespace Morava
         public delegate* unmanaged<ulong, Vector3*, Vector3*, float, float, float, int> Ragdoll_StartFalling;
         public delegate* unmanaged<ulong, int> Ragdoll_PassThrough;
         public delegate* unmanaged<ulong, int, int> NavAgent_SetTakesLinks;
+        public delegate* unmanaged<int> Input_GetTouchCount;
+        public delegate* unmanaged<int, NativeTouch*, int> Input_GetTouch;
+        public delegate* unmanaged<int> Application_IsMobile;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -252,6 +255,14 @@ namespace Morava
     {
         public Vector2 Value;
         public int Held, Pressed, Released, Exists, Gamepad;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct NativeTouch
+    {
+        public int Id, Phase;
+        public Vector2 Position, Delta;
+        public int OnUI;
     }
 
     [StructLayout(LayoutKind.Sequential)]

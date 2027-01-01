@@ -215,6 +215,7 @@ SceneNavigation* GetGameNavigation();
 const SceneUI* GetGameUI();
 // The mouse over the Viewport panel's image (view pixels from its top-left corner; inside: the image is hovered) and the
 // image's size, each frame: the game's UI reads it (Play)
+extern bool s_PlayOnPhone; // View > Play as on a Phone (--as-phone): from the next Play on
 void SetGamePointer(bool inside, const glm::vec2& position, const glm::vec2& viewSize);
 
 // The running game's sounds, for the Inspector and the Audio panel (nullptr: no game, or Simulate: no sound)

@@ -106,7 +106,7 @@ public:
 	bool IsMouseButtonDown(void* window, int button) const;
 	uint32_t ReadMouseButtons(void* window) const; // bit i: the button MouseCode i
 
-	virtual glm::dvec2 GetMousePosition(void* window) const = 0; // in the window's units, from its top-left corner
+	virtual glm::dvec2 GetMousePosition(void* window) const = 0; // in the window's units, from its top-left corner (outside it: no mouse)
 	// Captured: the cursor hidden, its motion unlimited and without the system's acceleration
 	virtual void SetMouseCaptured(void* window, bool captured) = 0;
 	virtual bool IsMouseCaptured(void* window) const = 0;
@@ -115,7 +115,7 @@ public:
 	virtual bool ReadGamepad(int slot, InputGamepad& gamepad) const = 0;
 	virtual std::vector<InputGamepadInfo> GetGamepads() const = 0;
 
-	// The fingers on the application's window in this frame (none on a desktop)
+	// The fingers on the application's window in this frame, in its units (none on a desktop)
 	const std::vector<InputTouch>& GetTouches() const { return m_Touches.Get(); }
 
 	// What the window reports: before it takes its events, and among them
