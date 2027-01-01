@@ -1,4 +1,4 @@
-// The app's start: NativeActivity has loaded libMoravaPlayer.so and runs android_main on a thread of the app's own, which is the
+// The app's start: GameActivity has loaded libMoravaPlayer.so and runs android_main on a thread of the app's own, which is the
 // player's main thread
 
 #include "AndroidApp.h"
@@ -7,7 +7,7 @@
 #include "Core/Log.h"
 #include "Player/PlayerMain.h"
 
-#include <android_native_app_glue.h>
+#include <game-activity/native_app_glue/android_native_app_glue.h>
 
 #include <unistd.h>
 
@@ -37,7 +37,7 @@ void android_main(android_app* app)
 
 	// The app leaves the screen, and the system says when it is done. Then the process ends: kept, the next start would find the static
 	// variables of this run
-	ANativeActivity_finish(app->activity);
+	GameActivity_finish(app->activity);
 	while (!app->destroyRequested)
 	{
 		android_poll_source* source = nullptr;

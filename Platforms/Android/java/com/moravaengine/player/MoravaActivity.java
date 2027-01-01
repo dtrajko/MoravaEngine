@@ -1,18 +1,20 @@
 package com.moravaengine.player;
 
 import android.app.AlertDialog;
-import android.app.Dialog;
-import android.app.NativeActivity;
 import android.content.pm.ApplicationInfo;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.SurfaceHolder;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
+
+import com.google.androidgamesdk.GameActivity;
 
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CountDownLatch;
@@ -21,14 +23,14 @@ import java.util.concurrent.CountDownLatch;
  * The player's activity. The game is native (src/Platform/Android): this fills the whole screen, tells the surface's size and shows
  * the player's messages.
  */
-public class MoravaActivity extends NativeActivity {
+public class MoravaActivity extends GameActivity {
     static {
         System.loadLibrary("MoravaPlayer"); // (so Java finds setSurfaceSize in it)
     }
 
     private static native void setSurfaceSize(int width, int height);
 
-    private Dialog loading; // over the game's surface until its first picture
+    private View loading; // over the game's surface until its first picture
 
     @Override
     protected void onCreate(Bundle state) {
@@ -41,19 +43,11 @@ public class MoravaActivity extends NativeActivity {
         showLoading();
     }
 
-    @Override
-    protected void onDestroy() {
-        if (loading != null) {
-            loading.dismiss();
-            loading = null;
-        }
-        super.onDestroy();
-    }
-
     // The app's icon and a turning circle. The system's own thread draws them, so they move while the game loads
     private void showLoading() {
         final float density = getResources().getDisplayMetrics().density;
         final FrameLayout layout = new FrameLayout(this);
+        layout.setBackgroundColor(Color.BLACK);
         final ImageView icon = new ImageView(this);
         icon.setImageDrawable(getApplicationInfo().loadIcon(getPackageManager()));
         layout.addView(icon, new FrameLayout.LayoutParams((int) (96 * density), (int) (96 * density), Gravity.CENTER));
@@ -61,13 +55,8 @@ public class MoravaActivity extends NativeActivity {
         below.topMargin = (int) (104 * density);
         layout.addView(new ProgressBar(this), below);
 
-        loading = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        loading.setContentView(layout);
-        final Window window = loading.getWindow();
-        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
-        window.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        hideSystemBars(window);
-        loading.show();
+        addContentView(layout, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        loading = layout;
     }
 
     @Override
@@ -84,6 +73,21 @@ public class MoravaActivity extends NativeActivity {
         }
     }
 
+    // GameActivity tells the game that memory is short whatever the level, and leaves onLowMemory out. This level only says that the
+    // app has left the screen
+    @Override
+    public void onTrimMemory(int level) {
+        if (level != TRIM_MEMORY_UI_HIDDEN) {
+            super.onTrimMemory(level);
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        super.onTrimMemory(TRIM_MEMORY_COMPLETE);
+    }
+
     // They come back with a swipe from the edge, for a moment
     @SuppressWarnings("deprecation") // (its successor came with Android 11)
     private static void hideSystemBars(Window window) {
@@ -97,7 +101,7 @@ public class MoravaActivity extends NativeActivity {
     public void hideLoading() {
         runOnUiThread(() -> {
             if (loading != null) {
-                loading.dismiss();
+                ((ViewGroup) loading.getParent()).removeView(loading);
                 loading = null;
             }
         });

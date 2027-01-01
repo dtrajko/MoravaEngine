@@ -15,7 +15,7 @@
 
 #include <android/configuration.h>
 #include <android/native_window.h>
-#include <android_native_app_glue.h>
+#include <game-activity/native_app_glue/android_native_app_glue.h>
 
 
 AndroidWindow::AndroidWindow(const WindowSpecification& specification)
@@ -23,12 +23,16 @@ AndroidWindow::AndroidWindow(const WindowSpecification& specification)
 {
 	m_App->userData = this;
 	m_App->onAppCmd = OnCommand;
+	// Nothing reads the input yet (AndroidInputBackend): refused here, it isn't collected, and the system does what it does with Back
+	android_app_set_key_event_filter(m_App, [](const GameActivityKeyEvent*) { return false; });
+	android_app_set_motion_event_filter(m_App, [](const GameActivityMotionEvent*) { return false; });
 	while ((!m_App->window || m_Width == 0) && !m_App->destroyRequested) // (the surface comes a moment after the start)
 	{
 		Poll(10);
 		UpdateSize();
 	}
 	m_HasWindow = m_App->window != nullptr;
+	Hold(m_App->window);
 	Log::GetLogger()->info("[Window] Android: {0} x {1}, {2} dpi", m_Width, m_Height, AConfiguration_getDensity(m_App->config));
 
 	m_RendererContext = RendererContext::Create(this);
@@ -47,6 +51,20 @@ AndroidWindow::~AndroidWindow()
 	SystemEvents::SetAnswer(nullptr);
 	m_App->onAppCmd = nullptr;
 	m_App->userData = nullptr;
+	Hold(nullptr);
+}
+
+void AndroidWindow::Hold(ANativeWindow* window)
+{
+	if (window)
+	{
+		ANativeWindow_acquire(window);
+	}
+	if (m_Window)
+	{
+		ANativeWindow_release(m_Window);
+	}
+	m_Window = window;
 }
 
 void AndroidWindow::OnCommand(android_app* app, int32_t command)
@@ -71,11 +89,19 @@ void AndroidWindow::HandleCommand(int32_t command)
 	{
 		case APP_CMD_INIT_WINDOW:
 			m_HasWindow = m_App->window != nullptr;
+			if (m_Telling)
+			{
+				Hold(m_App->window);
+			}
 			tell(AppLifecycle::SurfaceCreated);
 			break;
 		case APP_CMD_TERM_WINDOW: // (the window is still there, for the last time)
 			tell(AppLifecycle::SurfaceLost);
-			m_SurfaceTaken |= !m_Telling;
+			if (m_Telling)
+			{
+				Hold(nullptr);
+			}
+			m_SurfaceTaken = m_Window != nullptr;
 			m_HasWindow = false;
 			break;
 		case APP_CMD_PAUSE:
@@ -148,10 +174,12 @@ void AndroidWindow::TellLate()
 	{
 		m_SurfaceTaken = false;
 		Application::Get()->OnLifecycle(AppLifecycle::SurfaceLost);
-		if (m_HasWindow) // (another one came meanwhile)
-		{
-			Application::Get()->OnLifecycle(AppLifecycle::SurfaceCreated);
-		}
+		Hold(nullptr);
+	}
+	if (m_HasWindow && !m_Window) // (another one came meanwhile)
+	{
+		Hold(m_App->window);
+		Application::Get()->OnLifecycle(AppLifecycle::SurfaceCreated);
 	}
 	if (m_Paused != m_PausedTold)
 	{
@@ -209,5 +237,5 @@ float AndroidWindow::GetContentScale()
 
 GLFWwindow* AndroidWindow::GetHandle()
 {
-	return reinterpret_cast<GLFWwindow*>(m_App->window);
+	return reinterpret_cast<GLFWwindow*>(m_Window);
 }
