@@ -11,7 +11,7 @@
 <div class="kicker">Part VI · Chapter 47</div>
 <h1>Platforms: from the desktop PC to the phone</h1>
 <p class="lede">What changes when the same game has to run on another kind of device, and what an engine has to have ready for it.</p>
-<p class="meta" data-checked="67858c1d"><span class="status draft">draft</span> · Last checked against commit <code>67858c1d</code>
+<p class="meta" data-checked="520f6fc2"><span class="status draft">draft</span> · Last checked against commit <code>520f6fc2</code>
   (January 1, 2027).</p>
 
 <section>
@@ -62,7 +62,7 @@
   <tr><td>Linux, x64</td><td>works; tested in Windows' Linux subsystem and on GitHub's servers, both without a GPU</td><td>Vulkan</td></tr>
   <tr><td>macOS, arm64</td><td>works; built and tested only automatically, on GitHub's Macs</td><td>Vulkan, translated to Metal by MoltenVK</td></tr>
   <tr><td>Browser</td><td>an experiment showed that the parts work; there is no engine for it yet</td><td>WebGPU</td></tr>
-  <tr><td>Android</td><td>the renderer draws our sample game on one phone, at 3 to 4 frames per second; no touch and no scripts yet (<a href="48-android.html">chapter 48</a>)</td><td>Vulkan</td></tr>
+  <tr><td>Android</td><td>our sample game runs on one phone with its scripts and a gamepad, at 4 to 6 frames per second in the first level; no touch yet (<a href="48-android.html">chapter 48</a>)</td><td>Vulkan</td></tr>
   <tr><td>iOS</td><td>an outlook at the end of the Android plan</td><td>Vulkan through MoltenVK, planned</td></tr>
   <tr><td>Consoles</td><td>nothing</td><td></td></tr>
 </table></div>
@@ -117,8 +117,8 @@ m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRET
 <p>So the cooker (chapter 32) must know for which platform it works, and a game for two kinds of devices gets two packs. Ours writes BC5 and BC7 only. According to Google, more than 80% of the devices with its store can read ASTC as of December 2026. The rest need something else, such as the older ETC2.</p>
 
 <h3 id="input">Fingers instead of keys</h3>
-<p>Our scripts don't ask for keys, they ask for actions such as Move or Jump (chapter 37). This pays off here. A stick drawn on the glass can feed the same action as the keys W, A, S and D, and the script doesn't change. The plan is to begin with gamepads, which phones can use too, then to give scripts the raw touches, and at last to draw sticks and buttons.</p>
-<p>The devices themselves are asked in one class, <code>InputBackend</code>. On the desktop GLFW answers it. Android has another file with the same functions, which for now reports nothing, and nothing above it changes. The class already knows fingers, although no desktop reports any. A finger needs more care than a key, because it has a story: it comes down, moves, and is lifted. A quick tap can do all of this between two frames. The engine then stretches it: the touch begins in this frame and ends in the next, so a script never sees an end without a beginning.</p>
+<p>Our scripts don't ask for keys, they ask for actions such as Move or Jump (chapter 37). This pays off here. A stick drawn on the glass can feed the same action as the keys W, A, S and D, and the script doesn't change. We began with gamepads, which phones can use too. Next, scripts get the raw touches, and at last sticks and buttons are drawn.</p>
+<p>The devices themselves are asked in one class, <code>InputBackend</code>. On the desktop GLFW answers it. Android has another file with the same functions, and nothing above it had to change. For now it knows gamepads (<a href="48-android.html#play">chapter 48</a>). The class already knows fingers, although no desktop reports any. A finger needs more care than a key, because it has a story: it comes down, moves, and is lifted. A quick tap can do all of this between two frames. The engine then stretches it: the touch begins in this frame and ends in the next, so a script never sees an end without a beginning.</p>
 <p>What can't be solved this way is design. A finger covers what it touches. There is no pointer that hovers over a button, and no key that one feels without looking. A shooter in which one moves, looks, aims, fires, crouches and sprints needs new controls, not a new driver.</p>
 
 <h3 id="life">An app can be stopped at any moment</h3>
@@ -130,7 +130,9 @@ const bool paused = m_SystemPaused || m_WindowGone || m_Minimized || withoutFocu
 <p>When <code>paused</code> becomes true, the sound stops, the game stands still, and the player's settings and progress are written if they changed. That is a file of a few kilobytes, so it is done at the first sign and not at the second. If the window can still be seen, its picture goes on being drawn. In the editor losing the focus doesn't pause anything, since one often changes a script in another window while the game runs.</p>
 
 <h3 id="heat">Heat</h3>
-<p>A PC has fans. A phone has its back. It can be fast for some minutes, and then it gets warm, and the system lowers the clock of its processors, which is called <i>throttling</i>. A frame rate from a short test then says little. The useful measurement is therefore not the first minute but the fifteenth. Our plan demands exactly that: 30 frames per second for 15 minutes. Android also offers a forecast of how close the device is to throttling, so that a game can lower its quality before the system lowers the clock.</p>
+<p>Somebody who runs for a bus can be fast for a minute. Whoever runs a marathon like that will soon be walking. A processor has the same problem: the faster it works, the warmer it gets, and if the warmth can't leave, the system lowers its clock. This is called <i>throttling</i>.</p>
+<p>It isn't only a matter for phones. We saw it on a gaming laptop with fans, an older one with a GTX 1060. Our shooter's menu had it at 69 °C after 13 seconds, and within the first minute it was at 91 °C. Then the GPU's clock fell from 1911 MHz to 139, and the frame rate jumped up and down between 50 and 18. Of every minute it spent 40 to 58 seconds slowed by heat. No setting of the game cured it, because this laptop's cooling is worn out. But the engine now writes the GPU's temperature and clock into its log, so one can see that the heat is the reason and not the game.</p>
+<p>A phone has no fans at all, only its back. It can be fast for some minutes, and then it gets warm. A frame rate from a short test then says little. The useful measurement is therefore not the first minute but the fifteenth. Our plan demands exactly that: 30 frames per second for 15 minutes. Android also offers a forecast of how close the device is to throttling, so that a game can lower its quality before the system lowers the clock.</p>
 <p>On laptops our engine already has a simple form of this care. It asks the system whether the computer is running on its battery, and limits the frame rate then (chapter 41). It is a good example of one question with an answer for each system:</p>
 <pre data-source="src/Core/FrameLimiter.cpp">#if defined(_WIN32)
 			SYSTEM_POWER_STATUS status{};
@@ -146,7 +148,7 @@ const bool paused = m_SystemPaused || m_WindowGone || m_Minimized || withoutFocu
 <p>.NET can do this under the name Native AOT. The scripts become an ordinary native library. The price is written in Microsoft's list of limitations: no loading of assemblies at run time, so no hot reload, and code that nobody seems to use is removed. An engine that finds scripts by their name, as ours does, has to tell the compiler to keep them. For iOS Microsoft supports it since .NET 9; for Android the same page still says "experimental". This is why the first step of our plan was a small test of just this, before anything else was built on it.</p>
 <p>The engine is well prepared in one point. C++ and C# talk to each other only through two tables of plain functions (chapter 36), and it doesn't matter to a table how the functions behind it were compiled.</p>
 <p>So the engine now has both ways, behind one class. It either starts .NET, or it opens a library with the finished scripts. Before any phone is involved, the second way runs on the PC: the same game with the same scripts, only compiled at a different time. All of our shooter's scripts take about 5 seconds to compile and become a library of 3 MB. The game's own test, some 250 checks long, gives the same answers both ways.</p>
-<p>Three small things had to change, and all three were habits from the desktop. The engine read the scripts' file from disk, but now there is no file. It had .NET compile all methods in advance, to avoid short stops in the first fight, and now there is nothing left to compile. And it sorted a script's fields by a number that exists only in the file. Nothing of this was visible in the two tables. That is a good reason to try a new way early, on a machine where mistakes are easy to find.</p>
+<p>Three small things had to change, and all three were habits from the desktop. The engine read the scripts' file from disk, but now there is no file. It had .NET compile all methods in advance, to avoid short stops in the first fight, and now there is nothing left to compile. And it sorted a script's fields by a number that exists only in the file. Nothing of this was visible in the two tables. That is a good reason to try a new way early, on a machine where mistakes are easy to find. On the phone the scripts then ran at the first attempt.</p>
 </section>
 
 <section>
@@ -179,7 +181,7 @@ const bool paused = m_SystemPaused || m_WindowGone || m_Minimized || withoutFocu
 <div class="box warn"><b>More textures than are guaranteed</b>
 <p>One of our shader stages reads up to 26 textures. The desktop computer where the engine is made allows 48 through WebGPU. The standard guarantees 16. The same shader would work here and be refused elsewhere. An engine should compare its needs with the guaranteed limits, not with those of the best device in the house. Ours has a Basic level for this, which stays within them.</p></div>
 <div class="box warn"><b>The signature that was refused</b>
-<p>Macs with Apple's own processors only run programs with a signature. Our finished player had one and ran. Packed into an app, the same file was refused. Inside an app, macOS expects the signature to cover the app's other files as well. The build now signs the whole app after everything is in place.</p></div>
+<p>Macs with Apple's own processors only run programs with a signature. Our finished player had one and ran. On a Mac, a finished desktop program is a folder that looks like a single file, and it is called an app. (This has nothing to do with the iPhone.) Put into such a folder, the same player was refused, in November 2026 on one of GitHub's Macs, where our macOS version is built and tested. Inside an app, macOS expects the signature to cover the app's other files as well. The build now signs the whole app after everything is in place.</p></div>
 <div class="box warn"><b>Two tools that don't fit</b>
 <p>.NET 10 brings its own version of the compiler for WebAssembly, 3.1.56. The WebGPU library for the browser needs at least 4.0.10. Only .NET 11 brings one that is new enough. A platform is also a set of tools, and their versions must agree. A small experiment finds this early. A port that rests on the wrong assumption finds it late.</p></div>
 <div class="box warn"><b>A program from a system that is too new</b>

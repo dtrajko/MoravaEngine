@@ -1,6 +1,7 @@
 #include "AndroidWindow.h"
 
 #include "AndroidApp.h"
+#include "AndroidInput.h"
 
 #include "Core/Application.h"
 #include "Core/Events/ApplicationEvent.h"
@@ -11,21 +12,19 @@
 
 #include "Legacy/Renderer/RendererBasic.h"
 
-#include "RHI/RHIDevice.h"
-
 #include <android/configuration.h>
 #include <android/native_window.h>
 #include <game-activity/native_app_glue/android_native_app_glue.h>
 
+#include <cmath>
+
 
 AndroidWindow::AndroidWindow(const WindowSpecification& specification)
-	: m_App(AndroidApp::Get()), m_Title(specification.Title), m_VSync(specification.VSync)
+	: m_App(AndroidApp::Get()), m_Title(specification.Title), m_VSync(!Application::Get()->GetCommandLine().NoVSync)
 {
 	m_App->userData = this;
 	m_App->onAppCmd = OnCommand;
-	// Nothing reads the input yet (AndroidInputBackend): refused here, it isn't collected, and the system does what it does with Back
-	android_app_set_key_event_filter(m_App, [](const GameActivityKeyEvent*) { return false; });
-	android_app_set_motion_event_filter(m_App, [](const GameActivityMotionEvent*) { return false; });
+	AndroidInput::Start(m_App);
 	while ((!m_App->window || m_Width == 0) && !m_App->destroyRequested) // (the surface comes a moment after the start)
 	{
 		Poll(10);
@@ -33,7 +32,7 @@ AndroidWindow::AndroidWindow(const WindowSpecification& specification)
 	}
 	m_HasWindow = m_App->window != nullptr;
 	Hold(m_App->window);
-	Log::GetLogger()->info("[Window] Android: {0} x {1}, {2} dpi", m_Width, m_Height, AConfiguration_getDensity(m_App->config));
+	Log::GetLogger()->info("[Window] Android: {0} x {1}, {2} dpi, {3} Hz", m_Width, m_Height, AConfiguration_getDensity(m_App->config), m_RefreshRate);
 
 	m_RendererContext = RendererContext::Create(this);
 	m_RendererContext->Init();
@@ -43,6 +42,7 @@ AndroidWindow::AndroidWindow(const WindowSpecification& specification)
 	{
 		m_Telling = false;
 		Poll(0);
+		AndroidInput::TakeEvents(m_App);
 	});
 }
 
@@ -65,6 +65,10 @@ void AndroidWindow::Hold(ANativeWindow* window)
 		ANativeWindow_release(m_Window);
 	}
 	m_Window = window;
+	if (window)
+	{
+		m_RefreshRate = (int)std::lround(AndroidApp::GetRefreshRate());
+	}
 }
 
 void AndroidWindow::OnCommand(android_app* app, int32_t command)
@@ -105,6 +109,7 @@ void AndroidWindow::HandleCommand(int32_t command)
 			m_HasWindow = false;
 			break;
 		case APP_CMD_PAUSE:
+			AndroidInput::ReleaseAll();
 			m_Paused = true;
 			m_PausedTold |= m_Telling;
 			tell(AppLifecycle::Pause);
@@ -118,6 +123,7 @@ void AndroidWindow::HandleCommand(int32_t command)
 			m_Focused = true;
 			break;
 		case APP_CMD_LOST_FOCUS:
+			AndroidInput::ReleaseAll();
 			m_Focused = false;
 			break;
 		case APP_CMD_LOW_MEMORY:
@@ -193,8 +199,10 @@ void AndroidWindow::ProcessEvents()
 	m_Telling = true;
 	TellLate();
 	InputBackend::Get().BeginEvents();
+	AndroidInput::BeginFrame();
 	// Off the screen the app waits for the system and uses no processor
 	Poll(m_HasWindow ? 0 : -1);
+	AndroidInput::TakeEvents(m_App);
 	if (m_HasWindow)
 	{
 		UpdateSize();
@@ -215,18 +223,6 @@ void AndroidWindow::OnUpdate()
 {
 	ProcessEvents();
 	SwapBuffers();
-}
-
-void AndroidWindow::SetVSync(bool enabled)
-{
-	if (m_VSync != enabled)
-	{
-		if (RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr)
-		{
-			swapchain->SetVSync(enabled);
-		}
-	}
-	m_VSync = enabled;
 }
 
 float AndroidWindow::GetContentScale()

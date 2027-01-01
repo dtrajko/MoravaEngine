@@ -11,7 +11,7 @@
 <div class="kicker">Part VI · Chapter 48</div>
 <h1>Android: the first picture on a phone</h1>
 <p class="lede">How a C++ program becomes an app, what the system expects of it, and why a phone likes its pictures lying on their side.</p>
-<p class="meta" data-checked="67858c1d"><span class="status draft">draft</span> · Last checked against commit <code>67858c1d</code>
+<p class="meta" data-checked="520f6fc2"><span class="status draft">draft</span> · Last checked against commit <code>520f6fc2</code>
   (January 1, 2027).</p>
 
 <section>
@@ -20,7 +20,7 @@
 <p>Android starts <b>apps</b>. An app is a package with a description in it, and its first lines run in Java. The system decides when it may draw, when it has to stop, and when it is over. Chapter 47 listed these differences. This chapter shows what we did about them, up to the day when the first level of Coin Collector appeared on the screen of a phone.</p>
 <figure>
 <img src="images/phone-level1.jpg" width="1200" height="540" alt="Level 1 of Coin Collector on a phone: the archer from behind, colored blocks, a coin. The display says: Coins 0 / 0">
-<figcaption>Sample's Level 1 on a Xiaomi Redmi Note 13 Pro, January 1, 2027. The picture is right. "Coins 0 / 0" and the clock at 0:00 show what is still missing: the scripts, which count the coins and the time, don't run on the phone yet.</figcaption>
+<figcaption>Sample's Level 1 on a Xiaomi Redmi Note 13 Pro, January 1, 2027. The picture is right. "Coins 0 / 0" and the clock at 0:00 show what was still missing that day: the scripts, which count the coins and the time. They follow <a href="#play">later in this chapter</a>.</figcaption>
 </figure>
 </section>
 
@@ -157,9 +157,10 @@ Poll(m_HasWindow ? 0 : -1);</pre>
   <tr><td>How large is it?</td><td>as the player drags it</td><td>the whole screen, nearly always</td></tr>
   <tr><td>When the player goes away</td><td>minimized; the surface is still there</td><td>the surface is gone</td></tr>
   <tr><td>Is the screen turned?</td><td>hardly ever</td><td>in every game in landscape</td></tr>
-  <tr><td>How many images, without VSync?</td><td>3 with Vulkan</td><td>8 or 9, this driver's wish: about 90 MB</td></tr>
+  <tr><td>How many images?</td><td>3 with Vulkan</td><td>7, the fewest that this phone allows: about 73 MB</td></tr>
 </table></div>
-<p>The last row will have to change. More images than the screen can show are of no use to anybody, and least of all on a phone, where they take memory away from the game.</p>
+<p>Seven images for a game that draws five pictures per second? We would be happy with three, and asked for them. But the smallest number isn't ours to choose. Android hands each picture on to the compositor (the part that puts the whole screen together, see below), which holds some of them for a while, and it counts a few more in as a reserve. On this phone that makes seven.</p>
+<p>At first there were even 8 or 9. We had asked for one more than the smallest number, as on the PC, and had switched VSync off. Neither is of any use here. The reserve is already in the seven. And Android shows only whole pictures, at the screen's own pace, whether a game waits for it or not. Everything drawn beyond that only warms the phone. So on Android the engine now always has VSync on, and asks for no extra image.</p>
 
 <h3 id="prerotation">The picture is drawn turned</h3>
 <p>Someone hangs pictures in a shop window every day. The frame there hangs on its side and can't be moved. If the pictures are delivered upright, somebody in the shop has to turn each one before it fits. A painter who knows about the frame paints on a canvas that is already turned, and the picture goes straight in.</p>
@@ -228,9 +229,35 @@ info.preTransform = m_Transform;</pre>
 </section>
 
 <section>
+<h2 id="play">Scripts and a gamepad</h2>
+<figure>
+<img src="images/phone-coin.jpg" width="1200" height="540" alt="The archer runs along an orange wall towards a blue block. The display says: Coins 1 / 12, Level 1, 0:04">
+<figcaption>The evening of the same day: the first coin collected on a phone. The level knows that it has 12 coins, and the clock runs.</figcaption>
+</figure>
+<p>The scripts were the easier half. They had already run as a finished library on the PC (<a href="47-platforms.html#scripts">chapter 47</a>). For the phone the same C# is compiled for its processor, and the result, <code>libMoravaGame.so</code>, goes into the app beside the engine's own library. It has 2.2 MB, and it starts in 10 to 36 ms. The engine doesn't have to know where it is:</p>
+<pre data-source="src/Scripting/ScriptHost.cpp">#if defined(__ANDROID__)
+static constexpr const char* AppScriptLibrary = "libMoravaGame.so";</pre>
+<p>A bare name is enough, because Android looks for it among the app's libraries.</p>
+
+<h3 id="gamepad">A bell, and a light in the window</h3>
+<p>There are two ways to know whether a shop is open. One can look whether a light is on in the window. Or one stands beside the door and hears a bell each time somebody opens or closes it. Who only looks now and then may miss a visitor who came and went. Who only listens has to remember what the last ring meant.</p>
+<p>Our engine looks. In every frame it asks which buttons are down. Android rings: it reports that a button went down, and later that it came up. So the file between the two must remember the state. And it must not forget the short visits, because at four frames per second a press of a tenth of a second fits easily between two looks:</p>
+<pre data-source="src/Platform/Android/AndroidInputBackend.cpp">pad-&gt;Pressed[button] |= down &amp;&amp; !pad-&gt;Keys[button]; // (a held key is told again and again)
+pad-&gt;Keys[button] = down;</pre>
+<p><code>Keys</code> is the light in the window. <code>Pressed</code> is the note "somebody was here", and it is wiped away only when the next frame begins. A button counts as down if either of them says so.</p>
+<p>Three more things are different from the PC:</p>
+<ul>
+  <li><b>The directional pad</b> is four buttons for our games, but for most controllers two axes, one for left and right and one for up and down. They are turned into buttons.</li>
+  <li><b>Who leaves must let go.</b> If Home is pressed while the stick is pushed, its return to the middle is told to some other app. The archer would run on forever. So everything is released when the app loses the screen.</li>
+  <li><b>Not everything that calls itself a gamepad is one.</b> On some phones the fingerprint reader does, as other developers report. So the engine asks for a stick or a directional pad as well.</li>
+</ul>
+<p>How does one test this without somebody who holds a controller? Linux, which is underneath Android, lets a program pretend to be a device. Our test script makes such a controller, and pushes its stick at the seconds we name. For the system and for the game it is a real one.</p>
+</section>
+
+<section>
 <h2 id="state">How far we are</h2>
-<p>The first level takes about 300 ms per frame on this phone, even at half the resolution in each direction. That is 3 to 4 frames per second. The PC's graphics card needs 1.4 ms for its picture of the same scene. It would be easy to blame the phone. But a small demo made for exactly this phone, without the engine, ran at 55 to 60 frames per second. So the phone can do it, but not in our way: many passes and many images that are read again, all built for a graphics card with a fast memory of its own. Chapter 47 said why tiles don't like this.</p>
-<p>So the first picture is a beginning, and a useful one. Everything that follows can be seen and measured on the real device: touch, gamepads and scripts first, then smaller textures and a renderer that suits the phone.</p>
+<p>The first level takes 170 to 250 ms per frame on this phone, even at half the resolution in each direction. That is 4 to 6 frames per second. The PC's graphics card needs 1.4 ms for its picture of the same scene. It would be easy to blame the phone. But a small demo made for exactly this phone, without the engine, ran at 55 to 60 frames per second. So the phone can do it, but not in our way: many passes and many images that are read again, all built for a graphics card with a fast memory of its own. Chapter 47 said why tiles don't like this.</p>
+<p>So the first picture is a beginning, and a useful one. Everything that follows can be seen and measured on the real device: scripts and gamepads are done, touch comes next, and then smaller textures and a renderer that suits the phone.</p>
 </section>
 
 <section>
@@ -264,7 +291,7 @@ info.preTransform = m_Transform;</pre>
 
 <h2 id="exercise">Exercise</h2>
 <ol>
-  <li>The phone's screen has 2400 × 1080 pixels with 4 bytes each. How much memory do 8 images of a swapchain take, and how much do 3?</li>
+  <li>The phone's screen has 2400 × 1080 pixels with 4 bytes each. How much memory do 7 images of a swapchain take, and how much would 3?</li>
   <li><code>currentTransform</code> says 270 degrees. The game's picture is 2400 × 1080. How large are the swapchain's images, and which vertices does the last step draw?</li>
   <li>A level has 40 models, and the phone needs 0.3 seconds for each. Does the system complain? What if one of the models is so large that it takes 6 seconds alone?</li>
   <li>Why does the game write its progress at <code>Pause</code>, and not when it ends?</li>
@@ -272,7 +299,7 @@ info.preTransform = m_Transform;</pre>
 </ol>
 <details><summary>Answers</summary>
 <ol>
-  <li>One image has 10.4 MB. Eight take 83 MB, three 31 MB.</li>
+  <li>One image has 10.4 MB. Seven take 73 MB, three would take 31 MB.</li>
   <li>1080 × 2400, because 270 degrees are three quarter turns, an odd number. Vertices 12 to 15.</li>
   <li>All together take 12 seconds, but the code answers after each model, so never later than after 0.3 seconds. The one large model is too long, since nobody answers during its 6 seconds. It has to be loaded in parts, or on another thread.</li>
   <li>It may never get to the end. While the app is away from the screen, the system can end its process without asking.</li>

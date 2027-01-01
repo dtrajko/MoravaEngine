@@ -419,6 +419,24 @@ On the link "further down" in chapter 1:
 
 (The chapter's table "The swapchain on a phone" answers the second question.)
 
+> Why do we use 8 or 9 swapchain images on the Redmi if it runs at 2 to 4 frames per second? I can't imagine that we are going to need more
+> than 3 there, just as I can't imagine more than 120 frames per second on it, where 120 Hz is the screen's refresh rate.
+
+Done: measured on the phone, the smallest number Android allows is 7, and the engine now takes just those. The chapter says why not 3.
+
+### Heat, and the signature that was refused (chapter 47)
+
+*January 1, 2027*
+
+> "A PC has fans. A phone has its back." We experienced throttling too, while playing Outpost on the laptop. The GPU's temperature goes above
+> 90 degrees Celsius, and its frequency drops from the normal 1900 MHz to 130 to 140 MHz.
+
+Done: the laptop's story is in the section "Heat".
+
+> "Packed into an app, the same file was refused." When did we build the engine as an app for iOS?
+
+Done: we didn't. The box now says that it was a macOS program, and that macOS calls those apps too.
+
 ### Where the book can be read
 
 *December 24, 2026*
@@ -677,6 +695,10 @@ Done: the question says which number is Vulkan's and which is WebGPU's, and asks
 > tearing. In Mailbox I can see it with 180 and 240, and almost none with 144, 120, 100 and 60.
 >
 > VSync Relaxed with 180 looks pretty good, no tearing for me.
+
+> What number of images is the best when VSync is off and the game runs at more than 300 frames per second? (January 1, 2027)
+
+Done: the box "A fast GPU without a free image" now says what the number depends on.
 
 The observations about Mailbox are in the book since December 26, 2026 (now in chapter 13), without a reason, because the reason isn't known yet.
 

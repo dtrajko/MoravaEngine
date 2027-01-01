@@ -32,4 +32,16 @@ namespace AndroidApp
 	// The size of the window's surface, which the activity tells (0 x 0: not yet). ANativeWindow's own answer is the swapchain's size
 	// once there is one, so it doesn't change when the phone is turned
 	void GetSurfaceSize(int& width, int& height);
+
+	// The display's refresh rate in Hz (0: not known)
+	float GetRefreshRate();
+
+	// The controllers the phone knows now (asks Java: after a change only), and whether one came or went since this was last asked
+	struct Gamepad
+	{
+		int Device = 0; // the system's number for it, which its events carry
+		std::string Name;
+	};
+	std::vector<Gamepad> GetGamepads();
+	bool TakeGamepadsChanged();
 }

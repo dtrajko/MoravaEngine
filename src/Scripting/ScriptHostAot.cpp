@@ -23,6 +23,11 @@ bool ScriptHostAot::Start(const ScriptNativeApi& native, ScriptManagedApi& manag
 {
 	std::string error;
 	void* library = LoadScriptLibrary(m_Library, error);
+	if (!library && error.find("\"" + m_Library.u8string() + "\" not found") != std::string::npos) // (Android's linker)
+	{
+		Log::GetLogger()->warn("C# scripting is not available: the app has no '{0}' (Tools/Android/Build-App.ps1 -Scripts)", m_Library.u8string());
+		return false;
+	}
 	if (!library)
 	{
 		Log::GetLogger()->error("C# scripting is not available: the script library '{0}' could not be loaded ({1})", m_Library.u8string(), error);

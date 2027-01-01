@@ -31,7 +31,7 @@ set(MORAVA_SOURCES_NOT_ON_ANDROID
 )
 
 # The system's side: the native half of Google's GameActivity, a finished library with the loop the core's window takes its events
-# from, and the system's libraries. Java calls two functions nothing in the program does, so the linker has to be told to keep them
+# from, and the system's libraries. Java calls three functions nothing in the program does, so the linker has to be told to keep them
 set(MORAVA_GAME_ACTIVITY "" CACHE PATH "The unpacked games-activity library (Tools/Android/Get-Libraries.ps1)")
 function(morava_link_android core player)
     set(module ${MORAVA_GAME_ACTIVITY}/prefab/modules/game-activity_static)
@@ -42,6 +42,7 @@ function(morava_link_android core player)
     add_library(game_activity STATIC IMPORTED GLOBAL)
     set_target_properties(game_activity PROPERTIES IMPORTED_LOCATION ${library} INTERFACE_INCLUDE_DIRECTORIES ${module}/include)
     target_link_libraries(${core} PUBLIC game_activity android log)
-    target_link_options(${player} PRIVATE "-Wl,-u,Java_com_google_androidgamesdk_GameActivity_initializeNativeCode" "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_setSurfaceSize")
+    target_link_options(${player} PRIVATE "-Wl,-u,Java_com_google_androidgamesdk_GameActivity_initializeNativeCode" "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_setSurfaceSize"
+        "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_gamepadsChanged")
     set_target_properties(${player} PROPERTIES DEBUG_POSTFIX "") # (a library's setting gives Debug libraries a d at the end: the app loads it by its name)
 endfunction()

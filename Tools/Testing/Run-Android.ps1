@@ -8,10 +8,15 @@
     Tools\Android\Build-App.ps1 when -Apk is given, starts it with the player's options, and waits until it ends by itself (--exit-after),
     or -Seconds after that.
 
+    The emulator (an app built with -Abi x86_64) is no replacement so far: it starts the scripts, but its Vulkan driver crashes while the
+    renderer loads (tried with the Android 16 image, January 2027).
+
 .EXAMPLE
     .\Run-Android.ps1 -Apk ..\..\build\Android\arm64-v8a-Debug\app\MoravaPlayer.apk -Seconds 20 -Capture sample.png
 .EXAMPLE
     .\Run-Android.ps1 -Scene Scenes/Level1.mscene -Seconds 30 -Extra "--quality Low --debug-overlay" -HomeEvery 10
+.EXAMPLE
+    .\Run-Android.ps1 -Scene Scenes/Level1.mscene -Seconds 20 -Gamepad "3:LeftY=-1 6:LeftY=0 8:Start"
 #>
 param(
     [string]$Apk,                  # installed first (none: the app that is there)
@@ -26,6 +31,9 @@ param(
     [switch]$FirstStart,           # without the compiled pipelines of the runs before, as right after the installation
     [switch]$Rotate,               # turns the picture a quarter every four seconds (an app built with -Orientation Both; the phone's own setting is put back at the end)
     [switch]$Flip,                 # from one side to the other every four seconds (landscape both times: another turn, the same size); as -Rotate
+    [string]$Gamepad,              # plays on a controller that isn't there, which the phone takes for an Xbox one: "<seconds after the start>:<control>" for a
+                                   # button (A, B, X, Y, LeftBumper, RightBumper, Back, Start, LeftThumb, RightThumb; pressed for 0.1 s), or "...:<axis>=<value>" (LeftX,
+                                   # LeftY, RightX, RightY, DPadX, DPadY: -1 to 1, up and left are negative; LeftTrigger, RightTrigger: 0 to 1), with spaces between them
     [int]$StartTimeout = 120,      # seconds the start may take
     [string]$Log,                  # default: Output\Android.log
     [string]$Extra = ""            # further options of the player, as one text
@@ -85,6 +93,46 @@ function Save-Screen([string]$name)
     Invoke-Adb @("shell", "rm", "/data/local/tmp/morava.png") | Out-Null
     "Captured: $file"
 }
+# The controller: a file for the system's own tool uinput, which makes the device and lets it go at the end
+$gamepadFile = $null
+if ($Gamepad)
+{
+    $buttons = @{ A = 304; B = 305; X = 307; Y = 308; LeftBumper = 310; RightBumper = 311; Back = 314; Start = 315; LeftThumb = 317; RightThumb = 318 } # (Linux's numbers)
+    $axes = @{ LeftX = 0, 32767; LeftY = 1, 32767; LeftTrigger = 2, 1023; RightX = 3, 32767; RightY = 4, 32767; RightTrigger = 5, 1023; DPadX = 16, 1; DPadY = 17, 1 }
+    $info = $axes.Keys | ForEach-Object {
+        $low = if ($_ -like "*Trigger") { 0 } else { -$axes[$_][1] }
+        '{{"code":{0},"info":{{"value":0,"minimum":{1},"maximum":{2},"fuzz":0,"flat":0,"resolution":0}}}}' -f $axes[$_][0], $low, $axes[$_][1]
+    }
+    $steps = @('{{"id":1,"command":"register","name":"Morava test gamepad","vid":1118,"pid":654,"bus":"usb","configuration":[{{"type":100,"data":[1,3]}},{{"type":101,"data":[{0}]}},{{"type":103,"data":[{1}]}}],"abs_info":[{2}]}}' -f
+        ($buttons.Values -join ","), (($axes.Values | ForEach-Object { $_[0] }) -join ","), ($info -join ","))
+    $now = 0
+    foreach ($step in $Gamepad -split "\s+" | Where-Object { $_ })
+    {
+        if ($step -notmatch "^([0-9.]+):([A-Za-z]+)(=(-?[0-9.]+))?$") { throw "-Gamepad: '$step' isn't <seconds>:<button> or <seconds>:<axis>=<value>" }
+        $at = [int]([double]::Parse($Matches[1], [cultureinfo]::InvariantCulture) * 1000)
+        if ($at -gt $now) { $steps += '{{"id":1,"command":"delay","duration":{0}}}' -f ($at - $now); $now = $at }
+        if ($Matches[4])
+        {
+            $axis = $axes[$Matches[2]]
+            if (-not $axis) { throw "-Gamepad: no axis '$($Matches[2])'" }
+            $steps += '{{"id":1,"command":"inject","events":[3,{0},{1},0,0,0]}}' -f $axis[0], [int]([double]::Parse($Matches[4], [cultureinfo]::InvariantCulture) * $axis[1])
+        }
+        else
+        {
+            $button = $buttons[$Matches[2]]
+            if (-not $button) { throw "-Gamepad: no button '$($Matches[2])'" }
+            $steps += '{{"id":1,"command":"inject","events":[1,{0},1,0,0,0]}}' -f $button
+            $steps += '{"id":1,"command":"delay","duration":100}'
+            $steps += '{{"id":1,"command":"inject","events":[1,{0},0,0,0,0]}}' -f $button
+            $now += 100
+        }
+    }
+    $steps += '{"id":1,"command":"delay","duration":1000}'
+    $gamepadFile = Join-Path $output "gamepad.json"
+    [System.IO.File]::WriteAllText($gamepadFile, ($steps -join "`n") + "`n")
+    Invoke-Adb @("push", $gamepadFile, "/data/local/tmp/morava-gamepad.json") | Out-Null
+}
+$gamepadTool = $null
 if ($CaptureLoading) { Start-Sleep -Seconds 1; Save-Screen $CaptureLoading }
 if ($HomeWhileLoading) { Start-Sleep -Seconds 1; Switch-Home }
 $lastHome = 0; $lastTurn = 0; $turn = 0
@@ -96,6 +144,10 @@ while ($process -and (Get-AppProcess) -eq $process)
         if ("$(Invoke-Adb @("shell", "logcat -d -s Morava | grep -m1 -E 'Playing scene|No scene to play|Closing after'"))".Trim()) { $loopStarted = Get-Date }
         elseif (((Get-Date) - $started).TotalSeconds -gt $StartTimeout) { Write-Warning "No first frame after $StartTimeout s"; break }
         else { continue }
+        if ($gamepadFile)
+        {
+            $gamepadTool = Start-Process $adb -ArgumentList "shell", "uinput", "/data/local/tmp/morava-gamepad.json" -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $output "gamepad.err")
+        }
     }
     $running = ((Get-Date) - $loopStarted).TotalSeconds
     $captureAt = if ($CaptureAfter -gt 0) { $CaptureAfter } else { [Math]::Max($Seconds - 3, 1) }
@@ -118,6 +170,13 @@ while ($process -and (Get-AppProcess) -eq $process)
     if ($running -gt $Seconds + 30) { Write-Warning "It didn't end by itself"; break }
 }
 if ($userRotation) { Invoke-Adb @("shell", "cmd window user-rotation $userRotation") | Out-Null }
+if ($gamepadFile)
+{
+    if ($gamepadTool -and -not $gamepadTool.HasExited) { $gamepadTool.Kill() }
+    Invoke-Adb @("shell", "pkill -f morava-gamepad.json; rm -f /data/local/tmp/morava-gamepad.json") | Out-Null
+    $refused = Get-Content (Join-Path $output "gamepad.err") -ErrorAction SilentlyContinue
+    if ($refused) { Write-Warning "The gamepad: $($refused | Select-Object -First 3)" }
+}
 $elapsed = ((Get-Date) - $started).TotalSeconds
 
 # The player's lines, and the system's about a crash
@@ -140,6 +199,6 @@ if ($silent.Count -gt 0) { "IT DIDN'T ANSWER THE SYSTEM for 5 seconds ('isn't re
 $validation | Select-Object -First 5 | ForEach-Object { ($lines[($_.LineNumber - 1)..([Math]::Min($_.LineNumber + 2, $lines.Count - 1))] | ForEach-Object { "  $($_.Substring(0, [Math]::Min(600, $_.Length)))" }) }
 "Problems: $($problems.Count)"
 $problems | Select-Object -First 10 | ForEach-Object { "  $($_.Line)" }
-$lines | Select-String -Pattern "First frames: frame 1 |Playing scene|RHI Vulkan: swapchain|Closing after|Frame stats|The last " | Select-Object -Last 12 | ForEach-Object { $_.Line }
+$lines | Select-String -Pattern "First frames: frame 1 |Playing scene|RHI Vulkan: swapchain|C# scripting|Input: gamepad|Closing after|Frame stats|The last " | Select-Object -Last 12 | ForEach-Object { $_.Line }
 $bad = $crash.Count -gt 0 -or $silent.Count -gt 0 -or $ended.Count -eq 0 -or $validation.Count -gt 0 -or $problems.Count -gt 0
 exit $(if ($bad) { 1 } else { 0 })

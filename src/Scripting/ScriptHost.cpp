@@ -33,6 +33,13 @@ static std::string s_RuntimeVersion;
 static fs::path s_RuntimeDirectory;
 static ScriptManagedApi s_Managed {};
 
+// On a phone the app brings its game's scripts in this library, beside the engine's own: the system finds it by its name
+#if defined(__ANDROID__)
+static constexpr const char* AppScriptLibrary = "libMoravaGame.so";
+#else
+static constexpr const char* AppScriptLibrary = "";
+#endif
+
 std::string ScriptUtf16ToUtf8(const char16_t* text, int length)
 {
 	std::string out;
@@ -198,7 +205,7 @@ void* FindScriptExport(void* library, const char* name)
 #endif
 }
 
-bool ScriptHost::Initialize(const fs::path& gameLibrary)
+bool ScriptHost::Initialize(const fs::path& askedLibrary)
 {
 	if (s_Initialized)
 	{
@@ -206,6 +213,7 @@ bool ScriptHost::Initialize(const fs::path& gameLibrary)
 	}
 	s_Initialized = true;
 
+	const fs::path gameLibrary = askedLibrary.empty() ? fs::path(AppScriptLibrary) : askedLibrary;
 	s_Backend = gameLibrary.empty() ? CreateScriptHostHostfxr() : CreateScriptHostAot(gameLibrary);
 	if (!s_Backend)
 	{
