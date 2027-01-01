@@ -35,7 +35,8 @@ namespace Morava
         }
 
         // The public instance fields of a kind the engine knows, a base class's first, each class's in the order they are
-        // declared (readonly ones are left out: they can't be set)
+        // declared (readonly ones are left out: they can't be set). Scripts compiled ahead have no metadata tokens to order
+        // them by: they stay in the order reflection gives them, which only the editor's Inspector would show
         internal static List<FieldInfo> GetFields(Type type)
         {
             var chain = new List<Type>();
@@ -44,7 +45,8 @@ namespace Morava
             foreach (Type t in chain)
             {
                 var declared = new List<FieldInfo>(t.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly));
-                declared.Sort((a, b) => a.MetadataToken.CompareTo(b.MetadataToken));
+                if (declared.TrueForAll(field => field.HasMetadataToken()))
+                    declared.Sort((a, b) => a.MetadataToken.CompareTo(b.MetadataToken));
                 foreach (FieldInfo field in declared)
                     if (!field.IsInitOnly && KindOf(field.FieldType) != null) fields.Add(field);
             }

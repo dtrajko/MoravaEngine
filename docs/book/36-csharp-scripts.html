@@ -151,11 +151,13 @@ fields someone has set there are saved in the scene. If the script says 90 inste
 <h3 id="start">Starting .NET</h3>
 <p>A game shouldn't ask its players to install .NET. So a private copy lies in a folder <code>dotnet</code> beside the program, and the engine starts that one, never one from the system. Microsoft provides two small
 libraries for this, <code>nethost</code> and <code>hostfxr</code>. After a few steps the engine asks them for the address of a single C# function:</p>
-<pre data-source="src/Scripting/ScriptHost.cpp">	result = getFunctionPointer(SCRIPT_HOST_STR("Morava.Interop, Morava.ScriptCore"), SCRIPT_HOST_STR("Initialize"),
+<pre data-source="src/Scripting/ScriptHostHostfxr.cpp">	result = getFunctionPointer(SCRIPT_HOST_STR("Morava.Interop, Morava.ScriptCore"), SCRIPT_HOST_STR("Initialize"),
 			UNMANAGEDCALLERSONLY_METHOD, nullptr, nullptr, reinterpret_cast&lt;void**&gt;(&amp;initializeCore));</pre>
 <p>Calling this function exchanges the two tables, and from then on everything goes through them. The word in capitals says that the C# method is marked <code>[UnmanagedCallersOnly]</code>: only code outside .NET may call
 it, and only plain data may be its arguments.</p>
 <p>There can be only one .NET runtime in a process, and it can't be stopped and started again. It lives until the program ends.</p>
+<p>There is a second way to start. The scripts can be translated into machine code beforehand and put into one native library, together with the parts of .NET they use. Then the engine opens that library and asks it for the
+same C# function, and after the two tables are exchanged nothing above notices a difference. Phones need this way (chapter 47). The editor can't use it, because such a library can't be thrown away and loaded again.</p>
 
 <h3 id="reload">New code in a running editor</h3>
 <p>Change a script, build it, and the open editor has the new code. This is <b>hot reload</b>, and it has three parts.</p>

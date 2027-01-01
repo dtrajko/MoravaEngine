@@ -85,10 +85,18 @@ namespace Morava
             return s_ByEntity.TryGetValue(id, out Entity? script) ? script : new Entity(id);
         }
 
-        // The first call, from ScriptHost::Initialize: takes the C++ functions, gives the C# ones. 0 when done.
-        [UnmanagedCallersOnly]
-        static int Initialize(NativeApi* native, ManagedApi* managed)
+        // The scripts were compiled ahead into one native library with ScriptCore and the base library (NativeAOT,
+        // ScriptCore/Aot): the game is in it already, and nothing can be compiled or loaded while it runs. A constant for that
+        // compiler, which leaves out what is only for the other case
+        static bool CompiledAhead => !RuntimeFeature.IsDynamicCodeSupported;
+
+        // The first call, from ScriptHost::Initialize: takes the C++ functions, gives the C# ones. 0 when done, 2 when a
+        // table's size isn't this code's (a native library built before the engine's table grew). hostfxr finds it by its
+        // name, in a native library it is exported as morava_script_init
+        [UnmanagedCallersOnly(EntryPoint = "morava_script_init")]
+        static int Initialize(NativeApi* native, int nativeSize, ManagedApi* managed, int managedSize)
         {
+            if (nativeSize != sizeof(NativeApi) || managedSize != sizeof(ManagedApi)) return 2;
             try
             {
                 Native = native;
@@ -131,19 +139,26 @@ namespace Morava
         [UnmanagedCallersOnly]
         static int GetRuntimeVersion(char* buffer, int capacity) => CopyString(Environment.Version.ToString(), buffer, capacity);
 
-        // Where the base library came from: the host checks it is the private .NET folder, not an installed one
+        // Where the base library came from: the host checks it is the private .NET folder, not an installed one. Empty when it
+        // is part of a native library
         [UnmanagedCallersOnly]
         static int GetRuntimeDirectory(char* buffer, int capacity) =>
-            CopyString(Path.GetDirectoryName(typeof(object).Assembly.Location) ?? "", buffer, capacity);
+            CopyString(CompiledAhead ? "" : Path.GetDirectoryName(typeof(object).Assembly.Location) ?? "", buffer, capacity);
 
-        // From bytes, so the file isn't locked and a build can overwrite it while the game is loaded. 0 when loaded.
+        // From bytes, so the file isn't locked and a build can overwrite it while the game is loaded. 0 when loaded. Compiled
+        // ahead, the game is the assembly of the file's name, which is in the library
         [UnmanagedCallersOnly]
         static int LoadGameAssembly(char* path, int length)
         {
             try
             {
-                if (s_Context != null) { Log.Error("LoadGameAssembly: a game assembly is already loaded"); return 1; }
+                if (s_Game != null) { Log.Error("LoadGameAssembly: a game assembly is already loaded"); return 1; }
                 string file = new string(path, 0, length);
+                if (CompiledAhead)
+                {
+                    s_Game = Assembly.Load(new AssemblyName(Path.GetFileNameWithoutExtension(file)));
+                    return 0;
+                }
                 string pdb = Path.ChangeExtension(file, ".pdb");
                 s_Context = new GameLoadContext();
                 using var assembly = new MemoryStream(File.ReadAllBytes(file));
@@ -222,12 +237,17 @@ namespace Morava
         {
             try
             {
-                if (s_Context == null) return 0;
+                if (s_Game == null) return 0;
                 if (s_Instances.Count > 0) { Log.Error($"UnloadGameAssembly: {s_Instances.Count} script instances still exist"); return -1; }
                 StopPreparing();
                 UIButton.ClearListeners(); // they may be the game's code
                 UISlider.ClearListeners();
                 UIDropdown.ClearListeners();
+                if (s_Context == null)
+                {
+                    s_Game = null; // compiled ahead: it stays in the library
+                    return 0;
+                }
                 WeakReference context = StartUnload();
                 for (int i = 0; i < 10 && context.IsAlive; i++)
                 {

@@ -37,6 +37,7 @@ jobs:
             cc: clang
             cxx: clang++
             cmake-options: -DMORAVA_VULKAN=ON -DMORAVA_SCENE=ENV_MAP_VULKAN "-DCMAKE_CXX_FLAGS=-Xclang -fno-pch-timestamp"
+            script-library-smoke-test: true # the sample with its scripts compiled ahead, as on a phone (here for the same reason)
             weak-gpu-smoke-test: true # a scene without the optional GPU features (not in GCC Vulkan: that check is required, and slow)
           - name: GCC OpenGL
             cc: gcc
@@ -166,6 +167,26 @@ jobs:
           fi
           if grep -E "VulkanDebugCallback|self-test failed|the table of what the renderer needs|doesn't have all the renderer needs|isn't the declared frame set" basic-smoke-test.log; then
             echo "::error::The Basic level uses something it shouldn't, or its shaders and the renderer differ"
+            exit 1
+          fi
+
+      # The sample's Level 2 with its C# scripts compiled ahead into a native library (NativeAOT), the only way they run on a phone
+      # (docs/android/Android_Export_Plan.html, 1.3). Without the private .NET: the library needs none
+      - name: Smoke test with the scripts as a native library
+        if: matrix.script-library-smoke-test
+        run: |
+          set -o pipefail
+          cmake --build build --target MoravaSampleScriptLibrary
+          build/MoravaEngine --build-pack $SAMPLE_PROJECT_DIR/Sample.mproject > pack.log 2>&1 || { tail -50 pack.log; exit 1; }
+          mv build/dotnet build/dotnet-away
+          xvfb-run -a -s '-screen 0 1920x1080x24' timeout 600 build/MoravaPlayer --pack $SAMPLE_PROJECT_DIR/Build/Game.mpak --scene Scenes/Level2.mscene --script-library build/ScriptLibrary/Sample/libMoravaGame.so --exit-after 8 2>&1 | tee script-library-smoke-test.log
+          mv build/dotnet-away build/dotnet
+          if ! grep -q "game 'Sample' in the script library" script-library-smoke-test.log || ! grep -q "Level 2: collect the 15 coins, then reach the goal" script-library-smoke-test.log; then
+            echo "::error::The sample's scripts didn't start from the native library (see the log)"
+            exit 1
+          fi
+          if grep -E "VulkanDebugCallback|Script error:" script-library-smoke-test.log; then
+            echo "::error::A script threw an exception, or Vulkan validation messages (see the log)"
             exit 1
           fi
 
@@ -344,6 +365,7 @@ jobs:
           path: |
             smoke-test.log
             weak-gpu-smoke-test.log
+            script-library-smoke-test.log
             basic-smoke-test.log
             erika-smoke-test.log
             collector-smoke-test.log

@@ -753,7 +753,7 @@ if(APPLE)
     target_link_libraries(MoravaCore PUBLIC "-framework IOKit" "-framework CoreFoundation")
 endif()
 
-# nethost finds hostfxr in the private .NET folder (src/Scripting/ScriptHost.cpp). Windows: nethost.dll through its import
+# nethost finds hostfxr in the private .NET folder (src/Scripting/ScriptHostHostfxr.cpp). Windows: nethost.dll through its import
 # library, not the static libnethost.lib, which is built with the static release runtime (/MT) only and clashes with
 # Debug builds and with /MD
 if(MORAVA_SCRIPTING)
@@ -763,6 +763,8 @@ if(MORAVA_SCRIPTING)
     else()
         target_link_libraries(MoravaCore PUBLIC "${MORAVA_NETHOST_DIR}/libnethost.a" ${CMAKE_DL_LIBS})
     endif()
+elseif(UNIX)
+    target_link_libraries(MoravaCore PUBLIC ${CMAKE_DL_LIBS}) # (dlopen of a library with a game's scripts: ScriptHostAot.cpp)
 endif()
 
 # Some of the core's headers still include ImGui's: the core sees them, but doesn't link ImGui (the player has none)
@@ -1023,6 +1025,19 @@ if(MORAVA_SCRIPTING)
         )
         add_custom_target(Morava${MORAVA_SCRIPT_PROJECT}Scripts DEPENDS "${MORAVA_PROJECT_DLL}" SOURCES ${MORAVA_PROJECT_SCRIPT_SOURCES})
         add_dependencies(Morava${MORAVA_SCRIPT_PROJECT}Scripts MoravaScriptCore)
+        # The same scripts compiled ahead into a native library, as on a phone (ScriptCore/Aot): only when asked for
+        # (cmake --build build --target Morava<Name>ScriptLibrary), into ScriptLibrary/<Name> beside the executables, for
+        # MoravaPlayer --script-library. The first time it downloads the NativeAOT compiler (NuGet) and needs this system's linker
+        add_custom_target(Morava${MORAVA_SCRIPT_PROJECT}ScriptLibrary
+            COMMAND "${MORAVA_DOTNET_EXE}" publish "${CMAKE_CURRENT_SOURCE_DIR}/ScriptCore/Aot/MoravaGameAot.csproj"
+                -c Release -r ${MORAVA_DOTNET_RID} --nologo -v q
+                --artifacts-path "${CMAKE_BINARY_DIR}/ScriptLibrary/${MORAVA_SCRIPT_PROJECT}"
+                -o "${MORAVA_OUTPUT_DIR}/ScriptLibrary/${MORAVA_SCRIPT_PROJECT}"
+                "-p:GameAssembly=${MORAVA_PROJECT_DLL}" "-p:MoravaScriptCoreDir=${MORAVA_OUTPUT_DIR}/"
+            COMMENT "Compiling the ${MORAVA_SCRIPT_PROJECT} project's scripts into a native library (NativeAOT)"
+            VERBATIM
+        )
+        add_dependencies(Morava${MORAVA_SCRIPT_PROJECT}ScriptLibrary Morava${MORAVA_SCRIPT_PROJECT}Scripts)
         foreach(tgt ${PROJECT_NAME} MoravaPlayer)
             if(TARGET ${tgt})
                 add_dependencies(${tgt} Morava${MORAVA_SCRIPT_PROJECT}Scripts)

@@ -220,11 +220,13 @@ right now, and the character is driven only by it:</p>
 <pre data-source="Projects/Outpost/Scripts/PlayerCommand.cs">Jump = Input.WasPressed("Jump"),
 Crouch = crouchHeld || crouchToggled,
 Walk = Input.IsHeld("Walk") || lightPush,
-Sprint = Input.IsHeld("Sprint"),
+Sprint = sprint,
 Fire = Input.IsHeld("Fire"),
 FirePressed = Input.WasPressed("Fire"),</pre>
 <p>Here the level and the edge of one button stand side by side: <code>Fire</code> for the automatic rifle, <code>FirePressed</code> for the single shot. The same struct
 could be filled by a computer-controlled player, or come over a network.</p>
+<p><code>sprint</code> was worked out a few lines earlier, because it depends on the device. On the keyboard you run while Shift is down. On a gamepad the button is the left stick itself, pressed in, and holding it down
+while steering with it is hard on the thumb. So there one press switches running on, and the next one switches it off. The character knows nothing about this. It only sees <code>Sprint</code>.</p>
 
 <h3 id="panel">See it yourself</h3>
 <p><i>View &gt; Input</i> in the editor lists every action with its live value, the binding that produced it, and the connected gamepads. Its <i>Try</i> option reads the devices

@@ -132,7 +132,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#today">What blocks Android today</a></li>
       <li><a href="#architecture">The shape of the port</a></li>
       <li><a href="#phase-0">Phase 0: spikes</a></li>
-      <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a> and <a href="#phase-1-2-built">1.2</a> as built)</li>
+      <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a></li>
       <li><a href="#phase-3">Phase 3: scripts and input</a></li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a></li>
@@ -184,7 +184,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
     <tr><td>Vulkan surface</td><td><code>VulkanContextH2M.cpp</code> asks GLFW for instance extensions (<code>glfwGetRequiredInstanceExtensions</code>). <code>VulkanSwapChainH2M.cpp:64</code> calls <code>glfwCreateWindowSurface</code>.</td><td><code>VK_KHR_android_surface</code> on an <code>ANativeWindow</code>. The surface is lost on pause, and the swapchain needs pre-rotation.</td></tr>
     <tr><td>Input</td><td><code>Input/InputSystem.cpp</code> polls GLFW directly (19 calls: keys, mouse, gamepads).</td><td>Touch, the Back button and gamepads come as GameActivity events, not polling.</td></tr>
     <tr><td>Clock and size</td><td><code>Core/Timer.cpp</code> uses <code>glfwGetTime</code>. <code>Core/Application.cpp:608</code> uses <code>glfwGetFramebufferSize</code>.</td><td><code>std::chrono::steady_clock</code>; the size comes from the window backend.</td></tr>
-    <tr><td>C# scripting</td><td><code>Scripting/ScriptHost.cpp</code> starts .NET 10 through hostfxr and loads the game's assembly into a collectible <code>GameLoadContext</code> (hot reload). <code>Interop.cs</code> and <code>ScriptFields.cs</code> use <code>Activator.CreateInstance</code> and <code>GetTypes()</code>.</td><td>No hostfxr. On iOS no JIT and no loading of assemblies. Scripts must be compiled ahead of time, and reflection must keep the game's types.</td></tr>
+    <tr><td>C# scripting</td><td><code>Scripting/ScriptHostHostfxr.cpp</code> starts .NET 10 through hostfxr and loads the game's assembly into a collectible <code>GameLoadContext</code> (hot reload). <code>Interop.cs</code> and <code>ScriptFields.cs</code> use <code>Activator.CreateInstance</code> and <code>GetTypes()</code>.</td><td>No hostfxr. On iOS no JIT and no loading of assemblies. Scripts must be compiled ahead of time, and reflection must keep the game's types.</td></tr>
     <tr><td>Files</td><td>Packs open through <code>AssetPack::Open(std::unique_ptr&lt;std::istream&gt;)</code> from a file beside the player. Settings and save data are written beside the game.</td><td>The pack is inside the APK, reached through <code>AAssetManager</code>. Writable data goes to the app's internal storage.</td></tr>
     <tr><td>Textures</td><td><code>Assets/TextureCook.cpp</code> cooks BC7, BC7 sRGB and BC5 only.</td><td>Most phone GPUs have no BC formats. ASTC is the standard (and Apple GPUs support it, for iOS later).</td></tr>
     <tr><td>Shaders</td><td>Cooked to SPIR-V into the pack by <code>VulkanShaderH2M::Cook</code> (<code>PackBuilder.cpp:478</code>). The player doesn't compile GLSL.</td><td>Works as it is. No shaderc in the Android player.</td></tr>
@@ -267,7 +267,7 @@ src/Scripting/ScriptHostHostfxr.cpp  <span class="c">today's ScriptHost body</sp
 src/Scripting/ScriptHostAot.cpp      <span class="c">calls the game library's exported entry point</span>
 Platforms/Android/                <span class="c">Gradle project for the player template: manifest, MoravaActivity, icons</span>
 cmake/Android.cmake               <span class="c">NDK settings, what the Android build leaves out</span>
-ScriptCore/Aot/MoravaGameAot.csproj.in  <span class="c">template GameBuilder fills in per game</span>
+ScriptCore/Aot/MoravaGameAot.csproj  <span class="c">one project for every game: the game is a property</span>
 Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, like Run-Engine.ps1</span></code></pre>
 </section>
 
@@ -310,7 +310,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
 <section id="phase-1">
   <h2>Phase 1: platform seams, on the desktop <span class="tag">engine</span></h2>
   <p>The whole of this phase is done and tested on Windows and Linux. Nothing Android-specific is added yet, so CI's existing smoke tests prove nothing broke. This is the phase that makes iOS cheap later.</p>
-  <p>In three PRs: <a href="#phase-1-1-built">1.1 graphics</a> (the clock, the window, the surface, Vulkan 1.1, the swapchain), <a href="#phase-1-2-built">1.2 input, files and the app's life</a>, 1.3 the script host and C#.</p>
+  <p>In three PRs: <a href="#phase-1-1-built">1.1 graphics</a> (the clock, the window, the surface, Vulkan 1.1, the swapchain), <a href="#phase-1-2-built">1.2 input, files and the app's life</a>, <a href="#phase-1-3-built">1.3 the script host and C#</a>.</p>
   <ul>
     <li><b>Clock:</b> <code>Core/Timer.cpp</code> uses <code>std::chrono::steady_clock</code> instead of <code>glfwGetTime</code>.</li>
     <li><b>Window:</b> <code>Application.cpp</code> gets the framebuffer size from <code>Window</code>. Monitor and video-mode code in <code>PlayerLayer.cpp</code> and <code>Renderer.cpp</code> moves behind <code>Window</code> (<code>GetDisplayModes</code>, <code>SetFullscreen</code>), and a mobile window reports one mode.</li>
@@ -329,7 +329,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
     <li><b>Files:</b> one place answers where the pack is (<code>AppFiles::OpenPack</code>) and where writable data goes (<code>AppFiles::GetWritableFolder</code>). The settings, the save data, the log and the asset files use it.</li>
     <li><b>Lifecycle:</b> <code>AppLifecycle</code> events (Pause, Resume, SurfaceLost, SurfaceCreated, LowMemory) reach <code>Application</code>. Pause stops game time and audio. On the desktop they come from focus and minimize.</li>
     <li><b>Script host:</b> <code>ScriptHost</code> is split into an interface with two backends. <code>ScriptHostHostfxr</code> is today's code. <code>ScriptHostAot</code> loads a library and calls <code>morava_script_init</code>, and it runs on the desktop too, against a NativeAOT build of Sample's scripts (win-x64 or linux-x64). Running the AOT path on the desktop first means scripts are known to work before a phone is involved.</li>
-    <li><b>C#:</b> <code>Interop.cs</code> gets the exported entry point. The hot-reload <code>GameLoadContext</code> stays, but only the hostfxr build uses it (<code>#if !MORAVA_AOT</code>).</li>
+    <li><b>C#:</b> <code>Interop.cs</code> gets the exported entry point. The hot-reload <code>GameLoadContext</code> stays, but only the .NET runtime uses it: a library compiled ahead knows that it is one (<code>RuntimeFeature.IsDynamicCodeSupported</code>), so the same source serves both.</li>
   </ul>
   <div class="box note"><b>Done when</b>the Windows and Linux CI jobs pass unchanged, Sample plays in the editor and in MoravaPlayer, and MoravaPlayer also plays Sample with its scripts from a desktop NativeAOT library.</div>
   <div class="box note" id="phase-1-1-built"><b>1.1, graphics: as built (2026-12-31)</b>
@@ -358,6 +358,16 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>Left for later</b>: ImGui's window backend still comes from GLFW (Phase 2). The C# touch functions, touches on UI buttons and the mouse as a finger are Phase 3. Nothing is dropped yet when the system is short of memory, which is only logged (Phase 4).</li>
     </ul>
   </div>
+  <div class="box note" id="phase-1-3-built"><b>1.3, the script host and C#: as built (2027-01-01)</b>
+    <ul>
+      <li><b>Two ways to start the scripts</b>, behind one small interface (<code>Scripting/ScriptHostBackend.h</code>). <code>ScriptHostHostfxr.cpp</code> starts .NET, as before: the editor needs it for hot reload, and desktop games keep it. <code>ScriptHostAot.cpp</code> loads a finished library that holds ScriptCore and one game's scripts in machine code, and calls its one exported function, <code>morava_script_init</code>. Everything after the start is the same for both.</li>
+      <li><b>The library</b>: <code>ScriptCore/Aot/MoravaGameAot.csproj</code> makes it for any game, for Windows, Linux and Android. CMake has a target for each of ours (<code>MoravaSampleScriptLibrary</code>, <code>MoravaRacingScriptLibrary</code>, <code>MoravaOutpostScriptLibrary</code>), built only when asked for.</li>
+      <li><b>For tests</b>: <code>--script-library &lt;file&gt;</code> starts the player with such a library. The editor ignores it with a warning.</li>
+      <li><b>Engine and library must fit</b>: both tell the size of their function tables at the start, and a library built for another version of the engine is refused with a clear message. So are a missing file, a library that isn't one, and one of another game; the game then runs without scripts.</li>
+      <li><b>Android</b>: the arm64 libraries of all three games compile on Windows in 5 to 6 seconds: Sample 2.3 MB, Racing 2.6 MB, Outpost 3.2 MB.</li>
+      <li><b>Checked</b> (Windows, Vulkan, validation: no messages): Sample, Racing and Outpost's BaseNight with the library, and the editor's Play and Outpost with .NET. Outpost's own test gives exactly the same results both ways. The scripts take the same time each frame (0.15 ms in BaseNight); starting them takes 1 ms instead of 64. Not checked: the message for a library of another engine version, running on Linux (a new step of the Linux Clang build plays Sample this way) and on a phone (Phase 3).</li>
+    </ul>
+  </div>
 </section>
 
 <section id="phase-2">
@@ -379,7 +389,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
 <section id="phase-3">
   <h2>Phase 3: scripts and input <span class="tag">engine</span> <span class="tag">android</span></h2>
   <ul>
-    <li><b>Scripts:</b> <code>ScriptHostAot</code> on Android loads <code>libMoravaGame.so</code> with <code>dlopen</code> (it sits beside <code>libMoravaPlayer.so</code> in <code>lib/arm64-v8a</code>). For now it is built by hand with the Phase 0 command. The engine side doesn't change: the same <code>ScriptNativeApi</code> table, the same <code>InvokeMethod</code> entries.</li>
+    <li><b>Scripts:</b> <code>ScriptHostAot</code> on Android loads <code>libMoravaGame.so</code> with <code>dlopen</code> (it sits beside <code>libMoravaPlayer.so</code> in <code>lib/arm64-v8a</code>). For now it is built by hand with <code>ScriptCore/Aot/MoravaGameAot.csproj</code> (<a href="#phase-1-3-built">1.3</a>). The engine side doesn't change: the same <code>ScriptNativeApi</code> table, the same <code>InvokeMethod</code> entries.</li>
     <li><b>Gamepad:</b> GameActivity's key and motion events go into <code>AndroidInput</code>, mapped to the same gamepad buttons and axes the GLFW backend reports. The existing <code>.minput</code> bindings work unchanged.</li>
     <li><b>Back button:</b> reported as the <code>Escape</code> key and the gamepad's <code>Start</code>, so the games' existing Pause bindings open the pause menu. A Back press in the main menu asks to quit.</li>
     <li><b>Touch for C#:</b> new entries appended at the end of <code>ScriptNativeApi</code> and <code>NativeApi</code>, in the same order (<code>Input_GetTouchCount</code>, <code>Input_GetTouch</code>). In <code>ScriptCore/Input.cs</code>:
@@ -438,7 +448,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
     <li><b>GameBuilder:</b> <code>android-arm64</code> appears in <code>GetPlatforms()</code> when the template and the tools are found. <code>FindAndroidSdk()</code> looks in <code>ANDROID_HOME</code>, then Android Studio's default folder, and a missing tool is named in the log. The build steps:
       <ol>
         <li>cook the Android pack (ASTC textures)</li>
-        <li>publish the game's scripts with NativeAOT into <code>libMoravaGame.so</code> (from <code>ScriptCore/Aot/MoravaGameAot.csproj.in</code>; in WSL if Phase 0 says so)</li>
+        <li>publish the game's scripts with NativeAOT into <code>libMoravaGame.so</code> (with <code>ScriptCore/Aot/MoravaGameAot.csproj</code>; from Windows, no WSL needed)</li>
         <li>fill in the manifest (package name, version, app name, orientation) and link it with the icon using <code>aapt2</code></li>
         <li>zip the template, the pack (stored uncompressed), and the libraries; then <code>zipalign</code> and <code>apksigner</code></li>
       </ol></li>

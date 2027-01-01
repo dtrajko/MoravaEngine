@@ -314,6 +314,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		{
 			commandLine.PauseApp = std::max(std::strtof(argv[++i], nullptr), 0.0f);
 		}
+		else if (option == "--script-library" && hasValue)
+		{
+			commandLine.ScriptLibrary = argv[++i];
+		}
 		else if (option == "--vulkan" && hasValue)
 		{
 			commandLine.VulkanVersion = argv[++i];
@@ -650,7 +654,8 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" || option == "--preview-animation" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
 			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api" ||
-			option == "--gpu" || option == "--texture-detail" || option == "--after-lost-gpu" || option == "--slow-gpu" || option == "--vulkan" || option == "--lose-window" || option == "--pause-app")
+			option == "--gpu" || option == "--texture-detail" || option == "--after-lost-gpu" || option == "--slow-gpu" || option == "--vulkan" || option == "--lose-window" || option == "--pause-app" ||
+			option == "--script-library")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}
@@ -687,8 +692,10 @@ void Application::OnInit()
 	// Jolt, once for the process: before a scene creates a physics world
 	PhysicsWorld::Initialize();
 
-	// .NET, once for the process (C# scripting): the runtime starts here, a game's scripts are loaded later
-	ScriptHost::Initialize();
+	// .NET, once for the process (C# scripting): the runtime starts here, a game's scripts are loaded later (or come with it, in a
+	// native library)
+	ScriptHost::Initialize(m_CommandLine.ScriptLibrary.empty() ? std::filesystem::path() :
+		std::filesystem::absolute(std::filesystem::u8path(m_CommandLine.ScriptLibrary)));
 
 	// The audio device, once for the process (a game's sounds are made in it when it starts)
 	AudioEngine::Initialize();
