@@ -662,13 +662,6 @@ void RendererBasic::SetLineWidth(float width)
 	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
-bool RendererBasic::GetVulkanSupported()
-{
-	bool vulkanSupported = glfwVulkanSupported();
-	Log::GetLogger()->info("Vulkan supported: {0}", vulkanSupported);
-	return vulkanSupported;
-}
-
 void RendererBasic::SetPolygonMode(PolygonMode polygonMode)
 {
 	switch (RendererAPI::Current())

@@ -133,7 +133,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#architecture">The shape of the port</a></li>
       <li><a href="#phase-0">Phase 0: spikes</a></li>
       <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
-      <li><a href="#phase-2">Phase 2: the first frame on a phone</a></li>
+      <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a> as built)</li>
       <li><a href="#phase-3">Phase 3: scripts and input</a></li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a></li>
       <li><a href="#phase-5">Phase 5: touch controls and the app's life</a></li>
@@ -165,7 +165,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       Android reports no 1.2 level, so today's Vulkan 1.2 requirement is only guaranteed on about 27% of phones.</li>
     <li><b>Vulkan 1.1 is the Android minimum.</b> With ray tracing off, the renderer appears to need little from Vulkan 1.2 beyond how its shaders are compiled, and Phase 0 confirms it. 1.1 reaches about 89% of phones. Ray tracing, and the features it turns on, stay above that line on every platform.</li>
     <li><b>A device matrix, not a test phone.</b> One phone per GPU family the market uses: Arm Mali, Qualcomm Adreno, and a budget PowerVR (Imagination) or older Mali. Each at the low end of what is common, plus one recent mid-range phone. The Redmi Note 13 Pro (Helio G99-Ultra, Mali-G57 MC2, 2400×1080) is the Mali at hand. The others are borrowed or run in a cloud device lab (Firebase Test Lab). Success means 30 fps at the lowest tier on the low-end phones, not on the Redmi alone.</li>
-    <li><b>30 fps</b> is the default frame cap on Android. <b>Both orientations</b> are supported, following the phone's sensor unless a project locks one. <b>Package names</b> start with <code>com.dtrajko</code>. <b>Play Store</b> publishing waits until it is needed (Phase 7).</li>
+    <li><b>30 fps</b> is the default frame cap on Android. <b>Landscape</b> is the default, either way round with the phone's sensor (decided 2027-01-01, when the first frame was seen in portrait: a camera keeps its height of view, so portrait cuts off most of the width). A project may choose portrait or both. <b>Package names</b> start with <code>com.dtrajko</code>. <b>Play Store</b> publishing waits until it is needed (Phase 7).</li>
     <li><b>ABI and versions</b>: <code>arm64-v8a</code> only (plus <code>x86_64</code> for the emulator if it proves useful), and <code>minSdk 29</code> (Android 10). Android 10 is also the version from which new 64-bit devices must have Vulkan 1.1, and Android 9 and older are a few percent of active devices. Phones with only 32-bit ARM, mostly low-cost Android Go phones, are left out, a small and shrinking share. A phone that fails <code>VulkanSupport::ChooseDevice</code> gets its message as an Android dialog.</li>
     <li><b>Input</b> <i>(default)</i>: all three, in this order: gamepad (free through the existing action system), a raw touch API for C#, then engine on-screen controls (a virtual stick and buttons) mapped to <code>.minput</code> actions.</li>
     <li><b>Output</b> <i>(default)</i>: a debug-signed APK built from the Windows editor first (and from the Linux editor, which shares the code). A signed Play Store AAB comes last, in Phase 7.</li>
@@ -372,18 +372,36 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
 
 <section id="phase-2">
   <h2>Phase 2: the first frame on a phone <span class="tag">engine</span> <span class="tag">android</span></h2>
+  <p>In three PRs, decided 2027-01-01:</p>
+  <ul>
+    <li><a href="#phase-2-1-built"><b>2.1</b></a>: the Android build, the first frame, the app's life. On <code>NativeActivity</code>, which is a part of Android: nothing to download, and the smallest step to a picture.</li>
+    <li><b>2.2</b>: the switch to Google's <b>GameActivity</b>, which Google recommends for new games (better touch, gamepad and on-screen keyboard input, and Android's own views over the game). It comes before Phase 3, so the touch and gamepad code is written once. Only <code>src/Platform/Android</code> and <code>MoravaActivity.java</code> know which one is used.</li>
+    <li><b>2.3</b>: pre-rotation, and the CI Android job with the app template.</li>
+  </ul>
   <ul>
     <li><b>CMake:</b> <code>cmake/Android.cmake</code>, chosen when <code>CMAKE_SYSTEM_NAME</code> is <code>Android</code> (the NDK's <code>android.toolchain.cmake</code>, ABI <code>arm64-v8a</code>, platform <code>android-29</code>, <code>c++_shared</code>). It forces <code>MORAVA_VULKAN</code> on and OpenGL, DX11 and <code>MORAVA_MONO</code> off. It builds only <code>MoravaCore</code> and the player, the player as <code>libMoravaPlayer.so</code> instead of an executable, without shaderc. Native libraries are linked with <code>-Wl,-z,max-page-size=16384</code> for 16 KB page devices.</li>
-    <li><b><code>Platforms/Android</code>:</b> a Gradle project that depends on <code>androidx.games:games-activity</code> and calls the CMake build through <code>externalNativeBuild</code>. It is used by CI to make the template and by you for debugging in Android Studio. The manifest asks for the sensor's orientation (<code>fullSensor</code>, with orientation and screen-size changes handled by the app instead of restarting it), fullscreen and the Vulkan feature (<code>android.hardware.vulkan.version</code> 1.1, <code>0x401000</code>), so stores hide the game from phones without it.</li>
+    <li><b><code>Platforms/Android</code>:</b> a Gradle project that depends on <code>androidx.games:games-activity</code> and calls the CMake build through <code>externalNativeBuild</code>. It is used by CI to make the template and by you for debugging in Android Studio. The manifest asks for landscape, either way round (<code>sensorLandscape</code>; <code>Build-App.ps1 -Orientation</code>, with orientation and screen-size changes handled by the app instead of restarting it), fullscreen and the Vulkan feature (<code>android.hardware.vulkan.version</code> 1.1, <code>0x401000</code>), so stores hide the game from phones without it.</li>
     <li><b><code>AndroidMain.cpp</code>:</b> GameActivity's <code>android_main</code> drives <code>Application</code>'s loop, handles <code>APP_CMD_INIT_WINDOW</code> and <code>APP_CMD_TERM_WINDOW</code> through the Phase 1 lifecycle, and passes command-line style arguments from the launch intent (<code>--scene</code>, <code>--exit-after-seconds</code>) so tests can drive it.</li>
     <li><b>Surface:</b> <code>VK_KHR_android_surface</code>. Pre-rotation: the swapchain uses the surface's <code>currentTransform</code>, and the projection is rotated to match, so the compositor doesn't rotate every frame.</li>
     <li><b>Logging:</b> spdlog's <code>android_sink</code>, so <code>MORAVA_CORE_*</code> and <code>H2M_*</code> appear in logcat under the tag <code>Morava</code>.</li>
     <li><b>Pack:</b> <code>Game.mpak</code> is stored uncompressed in the APK's <code>assets/</code>. <code>AndroidFiles</code> opens it with <code>AAsset_openFileDescriptor64</code> and gives <code>AssetPack::Open</code> a stream reading from that descriptor and offset. Nothing is copied out, and the pack format doesn't change.</li>
-    <li><b>Textures for now:</b> a <code>PackBuilder</code> option that stores textures uncompressed (RGBA8), so the first frame doesn't wait for Phase 4.</li>
+    <li><b>Textures for now:</b> unpacked to RGBA8 when they are loaded, as on any GPU without BC, so the first frame doesn't wait for Phase 4.</li>
     <li><b>Quality:</b> start at <code>Low</code>, with ray tracing off (the device has none, or <code>--no-ray-tracing</code>).</li>
     <li><b>Validation:</b> Debug builds package the Khronos validation layer, so its messages show up in logcat.</li>
   </ul>
   <div class="box note"><b>Done when</b>Sample's start scene renders on the Redmi Note 13 Pro and on one Adreno phone (borrowed or in the device lab) without scripts, rotates and survives Home and back without a crash, with no validation messages. Frame time is noted for Phase 4.</div>
+  <div class="box note" id="phase-2-1-built"><b>2.1, the first frame: as built (2027-01-01)</b>
+    <ul>
+      <li><b>It runs</b>: Sample's Level 1 on the Redmi Note 13 Pro, in landscape, the same picture as the desktop's at the same settings (Vulkan 1.2 there, Low). Its start scene (the main menu) runs too. Home and back, also during a first start, turning the phone and the screen going off are survived. In Debug with the validation layer there are no messages upright; on its side there is one for each new swapchain, that the system turns the picture itself: pre-rotation (2.3) answers it.</li>
+      <li><b>Frame time, for Phase 4</b>: about <b>300 ms</b> (3 to 4 fps) at Low with the render scale at 50 % (1200 x 540). In portrait at 75 %: the scene 130 to 150 ms, the render textures (Sample's security monitor) 50 to 75, the composite 27, the upscaling 20. So the mobile tiers, and probably the forward path, are needed.</li>
+      <li><b>The build</b>: <code>cmake/Android.cmake</code> leaves out the editor, OpenGL, GLFW, shaderc and assimp's library (its headers stay). The older shared classes still name OpenGL functions: <code>AndroidNoOpenGL.cpp</code> has empty ones. <code>Tools/Android/Build-App.ps1</code> compiles <code>libMoravaPlayer.so</code> and makes the signed APK with the SDK's command-line tools, without Gradle.</li>
+      <li><b><code>src/Platform/Android</code></b>: the start (<code>AndroidMain</code>), the window, the files, the Java side (<code>AndroidApp</code>). The surface's size comes from Java: <code>ANativeWindow</code> answers with the swapchain's size once there is one.</li>
+      <li><b>"Isn't responding"</b> came at the first try: making the font's glyph atlas took 11.6 s in the Debug build, while the system waited for an answer. Now the pack has the finished atlas (on the desktop too: a game's first start makes none), and long work (pipelines, models, the sky) answers the system in between: <code>Core/SystemEvents.h</code>. What happened meanwhile takes effect at the next frame.</li>
+      <li><b>The start</b>, from the launch to the first picture: 30 s at first, now <b>17 to 20 s the first time and 4 s later</b>. The phone's driver keeps no compiled pipelines, so the engine does (<code>VulkanPipelineCache</code>: 79 pipelines, 10 to 16 s of compiling, then 0.02 s; 1 MB). The default sky made at the start, which the first scene replaces, is now a small stand-in (0.2 s instead of 3.6 s). Android shows the app's icon and a turning circle until the first frame.</li>
+      <li><b>No change in <code>PackBuilder</code></b> for the textures: BC textures are already unpacked on a GPU without BC.</li>
+      <li><b>Left for later</b>: the long first start (pipelines of features a phone never uses, or made in parallel; Phase 4), the self-tests at each start (2 s on the phone), an Adreno phone, touch and scripts (Phase 3).</li>
+    </ul>
+  </div>
 </section>
 
 <section id="phase-3">

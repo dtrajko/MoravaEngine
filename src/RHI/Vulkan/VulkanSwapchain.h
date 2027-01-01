@@ -48,6 +48,7 @@ namespace RHI::Vulkan
 		bool CreateSurface(); // of m_Window, with its format
 		bool CreateSwapchain();
 		void DestroyBackBuffers();
+		bool HasOtherSize() const; // than its surface now
 
 		VulkanDevice& m_Device;
 		void* m_Window = nullptr;

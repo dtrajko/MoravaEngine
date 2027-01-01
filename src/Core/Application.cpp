@@ -778,7 +778,12 @@ void Application::Run()
 	{
 		CpuStats::Timer stages; // the CPU's time in each step (the Stats panel, F3, --frame-stats)
 
+		const bool wasGone = m_WindowGone;
 		m_Window->ProcessEvents(); // the keys, the mouse, the window: what happened since the last frame
+		if (wasGone)
+		{
+			m_FrameStart = std::chrono::steady_clock::now(); // (a phone's app waited there, off the screen: no frame's time)
+		}
 		UpdatePaused();
 		stages.Next(CpuStats::StageEvents);
 
@@ -1071,7 +1076,10 @@ bool Application::OnWindowResize(WindowResizeEvent& e)
 	}
 
 	m_Minimized = false;
-	RenderServices::Submit([=]() { glViewport(0, 0, width, height); });
+	if (RendererAPI::Current() == RendererAPIType::OpenGL)
+	{
+		RenderServices::Submit([=]() { glViewport(0, 0, width, height); });
+	}
 
 	if (m_Scene)
 	{
@@ -1202,6 +1210,7 @@ void Application::ClassifyEvents()
 	}
 }
 
+#if !defined(__ANDROID__) // (the older scenes aren't there)
 // The dialogs of the older scenes, with a Windows filter string and wide characters: see FileDialogs for new code
 std::wstring Application::OpenFile(const wchar_t* filter, const wchar_t* initialDirectory) const
 {
@@ -1220,6 +1229,7 @@ std::wstring Application::SaveFile(const wchar_t* filter, const wchar_t* default
 	const std::string path = FileDialogs::SaveFile(filters, initialDirectory ? Util::to_str(initialDirectory) : std::string());
 	return Util::to_wstr(path);
 }
+#endif
 
 const char* Application::GetConfigurationName()
 {
@@ -1241,6 +1251,8 @@ const char* Application::GetPlatformName()
 	return "Windows x64";
 #elif defined(__APPLE__)
 	return "macOS";
+#elif defined(HZ_PLATFORM_ANDROID)
+	return "Android";
 #elif defined(HZ_PLATFORM_LINUX)
 	return "Linux";
 #else
@@ -1255,6 +1267,8 @@ const char* Application::GetOSName()
 	return "Windows";
 #elif defined(__APPLE__)
 	return "macOS";
+#elif defined(__ANDROID__)
+	return "Android";
 #elif defined(__linux__)
 	return "Linux";
 #else

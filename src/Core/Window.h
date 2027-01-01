@@ -75,7 +75,7 @@ public:
 
 	virtual void SetInputMode(bool cursorEnabled) = 0;
 
-	// The window of the current renderer API: a GLFWWindow (OpenGL, Vulkan; every platform) or a DX11Window (Windows)
+	// The window of the current renderer API: a GLFWWindow (OpenGL, Vulkan; every desktop), an AndroidWindow or a DX11Window (Windows)
 	static Window* Create(const WindowSpecification& windowSpecification = WindowSpecification());
 
 	/**** END Window Hazel version - a platform independent Window interface ****/
@@ -87,7 +87,7 @@ public:
 	virtual void OnUpdate() = 0;
 
 	// Methods used by MoravaEngine classes
-	// The GLFW window (nullptr: the window isn't a GLFW one, as DirectX 11's)
+	// The GLFW window (nullptr: the window isn't a GLFW one, as DirectX 11's; Android: its ANativeWindow in this type, to pass on only)
 	virtual GLFWwindow* GetHandle() = 0;
 	virtual GLFWwindow* GetNativeWindow() = 0; // an alias/synonim of GetHandle
 	virtual bool* getKeys() = 0;

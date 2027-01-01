@@ -190,7 +190,7 @@ namespace RHI
 		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
 		bool RecordLostWork = false;     // DirectX 12: what the GPU was doing is recorded, for the log if it is lost (EnableValidation: always)
 		bool PreferDiscreteGpu = true;
-		std::string PipelineCacheFolder; // compiled pipelines are kept here between runs (empty: not kept; Vulkan, DirectX 12: their drivers keep them)
+		std::string PipelineCacheFolder; // compiled pipelines are kept here between runs (empty: not kept, as where the driver keeps them itself: Vulkan on a PC, DirectX 12)
 	};
 
 	class Device

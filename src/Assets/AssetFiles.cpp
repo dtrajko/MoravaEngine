@@ -77,6 +77,13 @@ namespace AssetFiles
 		try
 		{
 			const YAML::Node root = YAML::Load(std::string(bytes.begin(), bytes.end()));
+			// Another computer's pack, or a phone's: its project isn't here to compare it with
+			std::error_code folderError;
+			const YAML::Node folders = root["Folders"];
+			if (folders.size() > 0 && !fs::exists(fs::u8path(folders[0].as<std::string>()), folderError))
+			{
+				return changed;
+			}
 			std::set<std::string> known;
 			for (const YAML::Node& file : root["Files"])
 			{

@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <iosfwd>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -20,7 +21,7 @@
  *
  * The atlas is made on first use and kept in a cache file (Library/FontCache of the open project, else
  * Resources/Cache/Fonts), keyed by the font file's contents and the atlas settings: making it takes a moment, reading it
- * back a few milliseconds. Phase 10 cooks it with the other assets.
+ * back a few milliseconds. A pack has it finished (PackBuilder), so a game's first start makes none.
  *
  * Glyph geometry is in ems with y down from the baseline (as UI layout is): a glyph's top is at a negative y.
  * Characters: printable ASCII, Latin-1 and Latin Extended-A (French, German, Spanish, Serbian and Croatian Latin, Czech,
@@ -43,6 +44,8 @@ public:
 	// (logged once per file)
 	static std::shared_ptr<UIFont> Get(const std::string& filePath);
 	static const std::string& GetDefaultFontPath();
+	// The font's finished atlas for a pack (AssetPack::Kind::Font): from the cache file, or made now
+	static bool MakePackEntry(const std::string& filePath, std::vector<uint8_t>& entry);
 	// Forgets the loaded fonts (their atlases are freed when nothing draws with them any more)
 	static void ClearCache();
 
@@ -67,7 +70,10 @@ public:
 
 private:
 	bool Load(const std::string& filePath);
+	bool ReadPacked(const std::string& filePath, uint64_t key);
 	bool ReadCache(const std::string& cachePath);
+	bool ReadAtlas(std::istream& in, const std::string& name); // (the texels into m_PendingPixels)
+	void WriteAtlas(std::ostream& out, const std::vector<uint8_t>& pixels) const;
 	void WriteCache(const std::string& cachePath, const std::vector<uint8_t>& pixels) const;
 	bool Make(const std::string& filePath, std::vector<uint8_t>& pixels);
 

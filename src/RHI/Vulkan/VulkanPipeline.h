@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHI/Vulkan/VulkanBackend.h"
+#include "RHI/Vulkan/VulkanPipelineCache.h"
 
 #include <map>
 #include <mutex>
@@ -89,7 +90,7 @@ namespace RHI::Vulkan
 		const FramebufferInfo& GetFramebufferInfo() const override { return m_FramebufferInfo; }
 		NativeObject GetNativeObject(ObjectType type) override;
 
-		bool Create(VkDevice device, VkRenderPass renderPass, VkDescriptorSetLayout emptySetLayout);
+		bool Create(VkDevice device, VkRenderPass renderPass, VkDescriptorSetLayout emptySetLayout, VulkanPipelineCache& cache);
 		VkPipeline GetPipeline() const { return m_Pipeline; }
 		const VulkanPipelineLayout& GetLayout() const { return m_Layout; }
 		bool HasDynamicBlendConstants() const { return m_DynamicBlendConstants; }
@@ -117,7 +118,7 @@ namespace RHI::Vulkan
 		const ComputePipelineDesc& GetDesc() const override { return m_Desc; }
 		NativeObject GetNativeObject(ObjectType type) override;
 
-		bool Create(VkDevice device, VkDescriptorSetLayout emptySetLayout);
+		bool Create(VkDevice device, VkDescriptorSetLayout emptySetLayout, VulkanPipelineCache& cache);
 		VkPipeline GetPipeline() const { return m_Pipeline; }
 		const VulkanPipelineLayout& GetLayout() const { return m_Layout; }
 		void DestroyNative() override;

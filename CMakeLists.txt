@@ -18,6 +18,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
+# Android: the player alone, in an app (its own rules are in that file)
+if(ANDROID)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Android.cmake)
+endif()
+
 # =========================================================
 # SCENE AND GRAPHICS APIS
 #   The graphics APIs (Vulkan, OpenGL, DirectX 11) are switched on independently, any combination builds; only their
@@ -174,8 +179,11 @@ set(ASSIMP_NO_EXPORT ON CACHE BOOL "" FORCE)  # the engine only imports models
 # ---- Vulkan ----
 # Headers and vulkan-1.lib come from the installed Vulkan SDK (found through the VULKAN_SDK
 # environment variable), so they match the SDK's validation layers
+# (Android: the headers and the library come with the NDK)
 find_package(Vulkan REQUIRED)
-find_package(OpenGL REQUIRED)
+if(NOT ANDROID)
+    find_package(OpenGL REQUIRED)
+endif()
 message(STATUS "Vulkan SDK: ${Vulkan_VERSION} (${Vulkan_INCLUDE_DIRS})")
 
 # ---- .NET (C# scripting) ----
@@ -266,7 +274,9 @@ endfunction()
 # VENDORS (ORDER MATTERS)
 # =========================================================
 
-add_optional(${VENDOR_CROSS_PLATFORM_DIR}/glfw glfw)
+if(NOT ANDROID)
+    add_optional(${VENDOR_CROSS_PLATFORM_DIR}/glfw glfw)
+endif()
 add_optional(${VENDOR_DIR}/box2d box2d)
 # Jolt's CMakeLists.txt is in its Build folder
 add_optional(${VENDOR_CROSS_PLATFORM_DIR}/JoltPhysics/Build JoltPhysics)
@@ -290,7 +300,9 @@ if(NOT TARGET Detour)
 endif()
 add_optional(${VENDOR_CROSS_PLATFORM_DIR}/yaml-cpp yaml-cpp)
 add_optional(${VENDOR_CROSS_PLATFORM_DIR}/SPIRV-Cross spirv-cross)
-add_optional(${VENDOR_CROSS_PLATFORM_DIR}/shaderc shaderc)
+if(NOT ANDROID)
+    add_optional(${VENDOR_CROSS_PLATFORM_DIR}/shaderc shaderc)
+endif()
 if("DIRECTX11" IN_LIST MORAVA_GRAPHICS_APIS)
     add_optional(${VENDOR_DIR}/DirectXTex directxtex) # loads the DirectX 11 textures
 endif()
@@ -300,7 +312,9 @@ add_optional(${VENDOR_CROSS_PLATFORM_DIR}/assimp assimp)
 if(TARGET assimp AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     target_compile_options(assimp PRIVATE -Wno-unsafe-buffer-usage -Wno-unsafe-buffer-usage-in-libc-call)
 endif()
-add_optional(${VENDOR_CROSS_PLATFORM_DIR}/nativefiledialog-extended nfd)
+if(NOT ANDROID)
+    add_optional(${VENDOR_CROSS_PLATFORM_DIR}/nativefiledialog-extended nfd)
+endif()
 # FreeType 2.11 asks for CMake 2.8.12, which CMake 4 no longer accepts (and warns about below 3.10): taken as 3.10 for
 # these folders alone
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
@@ -372,6 +386,17 @@ if(NOT "OPENGL" IN_LIST MORAVA_GRAPHICS_APIS)
     endforeach()
 endif()
 
+# The platform layers: src/Platform/GLFW and Platform/Desktop, or Platform/Android
+if(ANDROID)
+    foreach(pattern ${MORAVA_SOURCES_NOT_ON_ANDROID})
+        list(FILTER SRC EXCLUDE REGEX "${pattern}")
+        list(FILTER HEADERS EXCLUDE REGEX "${pattern}")
+    endforeach()
+else()
+    list(FILTER SRC EXCLUDE REGEX "^Platform/Android/")
+    list(FILTER HEADERS EXCLUDE REGEX "^Platform/Android/")
+endif()
+
 # C# scripting
 if(NOT MORAVA_MONO)
     list(FILTER SRC EXCLUDE REGEX "^Mono/")
@@ -390,7 +415,7 @@ endif()
 #   core's object files it calls, so the player's link line shows what the core still needs from the editor.
 # =========================================================
 
-set(MORAVA_PLAYER_SOURCES "^Player/")
+set(MORAVA_PLAYER_SOURCES "^Player/|^Platform/Android/AndroidMain\\.")
 set(MORAVA_EDITOR_SOURCES
     "^main\\.cpp$"
     "^EditorApplication\\."
@@ -436,11 +461,17 @@ list(TRANSFORM EDITOR_SRC PREPEND ${SRC_DIR}/)
 list(TRANSFORM PLAYER_SRC PREPEND ${SRC_DIR}/)
 
 add_library(MoravaCore STATIC ${CORE_SRC})
-add_executable(${PROJECT_NAME} ${EDITOR_SRC})
-if("VULKAN" IN_LIST MORAVA_GRAPHICS_APIS)
-    add_executable(MoravaPlayer ${PLAYER_SRC})
+set(MORAVA_ENGINE_TARGETS MoravaCore)
+if(ANDROID)
+    add_library(MoravaPlayer SHARED ${PLAYER_SRC}) # (an app's program is a library the system loads)
+    morava_link_android(MoravaCore MoravaPlayer)
+else()
+    add_executable(${PROJECT_NAME} ${EDITOR_SRC})
+    list(APPEND MORAVA_ENGINE_TARGETS ${PROJECT_NAME})
+    if("VULKAN" IN_LIST MORAVA_GRAPHICS_APIS)
+        add_executable(MoravaPlayer ${PLAYER_SRC})
+    endif()
 endif()
-set(MORAVA_ENGINE_TARGETS MoravaCore ${PROJECT_NAME})
 if(TARGET MoravaPlayer)
     list(APPEND MORAVA_ENGINE_TARGETS MoravaPlayer)
 endif()
@@ -479,6 +510,8 @@ foreach(tgt ${MORAVA_ENGINE_TARGETS})
         target_compile_definitions(${tgt} PRIVATE HZ_PLATFORM_WINDOWS NOMINMAX WIN32_LEAN_AND_MEAN)
     elseif(APPLE)
         target_compile_definitions(${tgt} PRIVATE HZ_PLATFORM_MACOS)
+    elseif(ANDROID)
+        target_compile_definitions(${tgt} PRIVATE HZ_PLATFORM_ANDROID)
     elseif(UNIX)
         target_compile_definitions(${tgt} PRIVATE HZ_PLATFORM_LINUX)
     endif()
@@ -521,7 +554,9 @@ if(NOT MSVC)
 endif()
 
 # The editor's sources draw with ImGui
-target_precompile_headers(${PROJECT_NAME} PRIVATE <imgui.h>)
+if(TARGET ${PROJECT_NAME})
+    target_precompile_headers(${PROJECT_NAME} PRIVATE <imgui.h>)
+endif()
 
 # =========================================================
 # INTERFACE LIBS
@@ -685,18 +720,12 @@ set(MONO_DIR ${VENDOR_DIR}/mono)
 target_link_libraries(MoravaCore PUBLIC
     glm entt spdlog tinyobjloader
 
-    glfw
     Vulkan::Vulkan
-    glew
-    nfd
 
     VulkanMemoryAllocator
     NvidiaAftermath
     Optick
     farbot
-
-    # OpenGL itself, in every build: the older Morava classes that all scenes share call it (through GLEW)
-    OpenGL::GL
 
     # PUBLIC: Jolt checks at startup that the program was compiled with its JPH_* defines (and for its CPU)
     Jolt
@@ -709,6 +738,15 @@ target_link_libraries(MoravaCore PUBLIC
     bc7enc
     lz4
 )
+
+if(ANDROID)
+    # Only the headers of GLFW and GLEW: the older shared classes name their types
+    target_include_directories(MoravaCore PUBLIC ${VENDOR_CROSS_PLATFORM_DIR}/glfw/include ${VENDOR_DIR}/GLEW/include)
+    target_compile_definitions(MoravaCore PUBLIC GLEW_STATIC GLEW_NO_GLU)
+else()
+    # OpenGL itself, in every build: the older Morava classes that all scenes share call it (through GLEW)
+    target_link_libraries(MoravaCore PUBLIC glfw glew nfd OpenGL::GL)
+endif()
 
 if(TARGET spirv-cross-core)
     target_link_libraries(MoravaCore PUBLIC spirv-cross-core spirv-cross-glsl)
@@ -730,7 +768,9 @@ else()
     message(FATAL_ERROR "Assimp target not found")
 endif()
 target_include_directories(MoravaCore SYSTEM PUBLIC $<TARGET_PROPERTY:${MORAVA_ASSIMP_TARGET},INTERFACE_INCLUDE_DIRECTORIES>)
-add_dependencies(MoravaCore ${MORAVA_ASSIMP_TARGET})
+if(NOT ANDROID) # (there its headers are all that is used)
+    add_dependencies(MoravaCore ${MORAVA_ASSIMP_TARGET})
+endif()
 set(MORAVA_EDITOR_ONLY_LIBRARIES ${MORAVA_ASSIMP_TARGET} Recast)
 if(TARGET shaderc)
     target_include_directories(MoravaCore SYSTEM PRIVATE $<TARGET_PROPERTY:shaderc,INTERFACE_INCLUDE_DIRECTORIES>)
@@ -774,12 +814,14 @@ target_include_directories(MoravaCore PRIVATE
 )
 
 # The editor: ImGui, and what only the older scenes use (mono: C# in EditorAppScene)
-target_link_libraries(${PROJECT_NAME} PRIVATE
-    MoravaCore
-    ${MORAVA_EDITOR_ONLY_LIBRARIES}
-    imgui
-    ImGuizmo
-)
+if(TARGET ${PROJECT_NAME})
+    target_link_libraries(${PROJECT_NAME} PRIVATE
+        MoravaCore
+        ${MORAVA_EDITOR_ONLY_LIBRARIES}
+        imgui
+        ImGuizmo
+    )
+endif()
 if(MORAVA_D3D12)
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MORAVA_DXC_DLL}" $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 endif()
@@ -823,7 +865,7 @@ if(TARGET MoravaPlayer)
     endif()
     # Linux: a game's libraries beside its executable are found there (11.6). Today it has none of its own; the system gives
     # libvulkan and the rest
-    if(UNIX AND NOT APPLE)
+    if(UNIX AND NOT APPLE AND NOT ANDROID)
         set_property(TARGET MoravaPlayer APPEND PROPERTY BUILD_RPATH "\$ORIGIN")
     endif()
     # A build with another graphics API as well: the core's shaders and models of that API call them, and the graphics API's

@@ -33,7 +33,8 @@ public:
 		ColorMap,  // an image's cooked .ktx2, by its use
 		NormalMap,
 		DataMap,
-		Shader     // a .glsl file's SPIR-V, per stage
+		Shader,    // a .glsl file's SPIR-V, per stage
+		Font       // a font file's glyph atlas (UIFont), beside the file itself
 	};
 
 	enum class Compression : uint16_t { None = 0, LZ4 = 1 };

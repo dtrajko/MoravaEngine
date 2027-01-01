@@ -310,6 +310,12 @@ void RHIContext::CreateDevice()
 	desc.SkipValidation = !commandLine.Validation && (commandLine.NoValidation || (Project::GetOpen() && Project::GetOpen()->Shipped));
 	const std::string cacheFolder = GetCacheFolder();
 	desc.PipelineCacheFolder = cacheFolder.empty() ? std::string() : cacheFolder + "/Pipelines";
+#if !defined(__ANDROID__)
+	if (s_GraphicsAPI == RHI::GraphicsAPI::VULKAN)
+	{
+		desc.PipelineCacheFolder.clear(); // (a PC's drivers keep the compiled pipelines themselves; a phone's may not)
+	}
+#endif
 	if (!RHI::CreateDevice(desc))
 	{
 		Log::GetLogger()->critical("No graphics device for the window: the application ends");

@@ -2,6 +2,8 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#elif defined(__ANDROID__)
+#include "Platform/Android/AndroidApp.h"
 #else
 #include "Process.h"
 #endif
@@ -55,6 +57,16 @@ namespace MessageDialog
 			"display alert title message message as critical buttons {\"No\", \"Yes\"} default button \"Yes\"", "-e", "end run", title, message },
 			std::string(), [&](const std::string& line) { yes |= line.find("button returned:Yes") != std::string::npos; }, error);
 		return yes;
+	}
+#elif defined(__ANDROID__)
+	void ShowError(const std::string& title, const std::string& message)
+	{
+		AndroidApp::ShowMessage(title, message, false);
+	}
+
+	bool Ask(const std::string& title, const std::string& message)
+	{
+		return AndroidApp::ShowMessage(title, message, true);
 	}
 #else
 	// Linux has no message window of its own: what the desktop brings

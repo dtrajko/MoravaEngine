@@ -71,7 +71,6 @@ public:
 	static void SetLineWidth(float width);
 
 	// static void SetSpirVEnabled(bool enabled) { s_SpirV_Enabled = enabled; }
-	static bool GetVulkanSupported();
 
 	static void SetRendererContext(Ref<RendererContext> rendererContext) { s_RendererContext = rendererContext; }
 	static Ref<RendererContext> GetRendererContext() { return s_RendererContext; }

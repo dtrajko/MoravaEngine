@@ -177,6 +177,7 @@ namespace RHI::Vulkan
 		VkDescriptorSetLayoutCreateInfo emptyLayout = {};
 		emptyLayout.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
 		vkCreateDescriptorSetLayout(m_Device, &emptyLayout, nullptr, &m_EmptySetLayout);
+		m_PipelineCache.Create(m_Device, properties, desc.PipelineCacheFolder);
 
 		// The command lists' command buffers, each freed once the GPU has run it
 		VkCommandPoolCreateInfo poolInfo = {};
@@ -229,6 +230,7 @@ namespace RHI::Vulkan
 			}
 		}
 		m_RenderPasses.Destroy();
+		m_PipelineCache.Destroy();
 		vkDestroyDescriptorSetLayout(m_Device, m_EmptySetLayout, nullptr);
 		vkDestroyCommandPool(m_Device, m_CommandPool, nullptr);
 		if (m_Timeline)
@@ -296,6 +298,7 @@ namespace RHI::Vulkan
 			m_FrameNumber++;
 		}
 		RetireSubmissions();
+		m_PipelineCache.Update();
 
 		// What was released since the last collection gets the last submission so far: the frame that may have used it
 		// (recorded before its release, raw Vulkan commands included) is submitted by now. Freed once the GPU is past it
@@ -848,14 +851,14 @@ namespace RHI::Vulkan
 		}
 		VulkanGraphicsPipeline* pipeline = new VulkanGraphicsPipeline(desc, framebufferInfo);
 		GraphicsPipelineHandle handle(pipeline);
-		return pipeline->Create(m_Device, m_RenderPasses.GetCompatibleRenderPass(framebufferInfo), m_EmptySetLayout) ? handle : nullptr;
+		return pipeline->Create(m_Device, m_RenderPasses.GetCompatibleRenderPass(framebufferInfo), m_EmptySetLayout, m_PipelineCache) ? handle : nullptr;
 	}
 
 	ComputePipelineHandle VulkanDevice::CreateComputePipeline(const ComputePipelineDesc& desc)
 	{
 		VulkanComputePipeline* pipeline = new VulkanComputePipeline(desc);
 		ComputePipelineHandle handle(pipeline);
-		return pipeline->Create(m_Device, m_EmptySetLayout) ? handle : nullptr;
+		return pipeline->Create(m_Device, m_EmptySetLayout, m_PipelineCache) ? handle : nullptr;
 	}
 
 	BindingLayoutHandle VulkanDevice::CreateBindingLayout(const BindingLayoutDesc& desc)

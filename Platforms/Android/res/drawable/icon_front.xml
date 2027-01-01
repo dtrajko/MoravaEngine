@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An M of two peaks with the river (the Morava) below; a game brings its own icon (phase 6) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#E8EEF4" android:pathData="M32,66 L32,38 L40,38 L54,54 L68,38 L76,38 L76,66 L68,66 L68,50 L54,66 L40,50 L40,66 Z" />
+    <path android:strokeColor="#2FA4E7" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M32,74 C39,70 47,78 54,74 C61,70 69,78 76,74" />
+</vector>

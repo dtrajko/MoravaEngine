@@ -265,6 +265,13 @@ namespace RHI::Vulkan
 		return true;
 	}
 
+	bool VulkanSwapchain::HasOtherSize() const
+	{
+		VkSurfaceCapabilitiesKHR capabilities = {};
+		return vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_Device.GetVkPhysicalDevice(), m_Surface, &capabilities) != VK_SUCCESS ||
+			capabilities.currentExtent.width != m_Desc.BackBufferWidth || capabilities.currentExtent.height != m_Desc.BackBufferHeight;
+	}
+
 	void VulkanSwapchain::DestroyBackBuffers()
 	{
 		// The GPU is idle: their views and framebuffers go now (before the swapchain's images do); the textures follow
@@ -397,7 +404,9 @@ namespace RHI::Vulkan
 		info.pSwapchains = &m_Swapchain;
 		info.pImageIndices = &m_Image;
 		const VkResult result = vkQueuePresentKHR(m_Device.GetQueue(), &info);
-		if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)
+		// Suboptimal: made again only for another size. Android says so in every frame while the phone is turned from its own upright
+		// position and the system turns the picture
+		if (result == VK_ERROR_OUT_OF_DATE_KHR || (result == VK_SUBOPTIMAL_KHR && HasOtherSize()))
 		{
 			ResizeSwapchain(m_Desc.BackBufferWidth, m_Desc.BackBufferHeight);
 		}
@@ -406,7 +415,7 @@ namespace RHI::Vulkan
 			Log::GetLogger()->warn("RHI Vulkan: the window's surface was lost");
 			SetWindow(m_Window);
 		}
-		else if (result != VK_SUCCESS)
+		else if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR)
 		{
 			Log::GetLogger()->error("RHI Vulkan: present failed: VkResult {0}", (int)result);
 			VulkanDevice::ReportIfLost(result, "Vulkan, a present");

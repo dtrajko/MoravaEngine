@@ -4,6 +4,7 @@
 #include "Renderer/MaterialLibrary.h"
 
 #include "Core/Log.h"
+#include "Core/SystemEvents.h"
 
 #include "Navigation/NavMesh.h"
 #include "Navigation/NavMeshFile.h"
@@ -228,6 +229,7 @@ namespace SceneLoader
 			{
 				scene.DestroyEntity(entity);
 			}
+			SystemEvents::Answer();
 		}
 		const double modelsMs = lap();
 		// After the loading, so that a file the last scene used too wasn't read again
