@@ -290,7 +290,7 @@ void PlayerLayer::StartQualityTier()
 			SetQuality(tier, "as --quality asks");
 			return;
 		}
-		Log::GetLogger()->warn("--quality {0}: none of Low, Medium, High, Ultra, Auto", option);
+		Log::GetLogger()->warn("--quality {0}: none of MobileLow, Mobile, Low, Medium, High, Ultra, Auto", option);
 	}
 	if (const std::optional<QualityTier>& chosen = m_Systems.GetSettings().GetPlayer().Quality)
 	{

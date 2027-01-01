@@ -98,6 +98,7 @@ Application* Application::Get()
 //   --basic                 the renderer's Basic level, as on a GPU that allows 16 textures in a shader and has no cube map arrays: no
 //                           ambient occlusion, no reflections but the environment's, no caustics, no shadows of point lights and
 //                           tinted glass, no ray tracing (src/RHI/GpuFeatures.h). With WebGPU: its guaranteed limits only
+//   --no-basic              the normal level on a phone too, which draws at the Basic one unless its GPU is very fast
 //   --gpu <number or name>  the GPU that draws, by its number in --list-gpus or a part of its name (default: the player's
 //                           choice in the settings, else the best one that can run the engine)
 //   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
@@ -133,7 +134,7 @@ Application* Application::Get()
 //   --webgpu-window vulkan|d3d12   the engine's sky drawn into a window by WebGPU, until Escape or --exit-after
 //   --frames-in-flight 1|2  Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU
 //                           after each frame, as before 2026-11-14 (to compare, or if a frame shows another's data)
-//   --quality <tier>        the player draws with this quality tier: Low, Medium, High, Ultra, or Auto (the GPU's)
+//   --quality <tier>        the player draws with this quality tier: MobileLow, Mobile, Low, Medium, High, Ultra, or Auto (the GPU's)
 //   --render-scale <percent>  the scene drawn at this share of the view's width and height, 50 to 100, and scaled up, whatever
 //                           the quality tier, the player or the editor's panel says (67: G2.1 of docs/rendering/RHI_Plan.html)
 //   --fps-limit <n>         the player's frame rate limit for this run (0: none), whatever the player chose
@@ -556,6 +557,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--basic")
 		{
 			commandLine.Basic = true;
+		}
+		else if (option == "--no-basic")
+		{
+			commandLine.NoBasic = true;
 		}
 		else if (option == "--without" && hasValue)
 		{

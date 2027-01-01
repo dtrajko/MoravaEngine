@@ -103,18 +103,20 @@ std::optional&lt;bool&gt; VSync;</pre>
 <p>At the first start nobody has chosen, and most people never will. So the engine guesses. It knows the GPU's speed from the test above, and we measured what a frame costs at each level on one graphics card, in the heaviest scene we have. The rest
 is the calculation one does before a long drive: so many kilometers, so fast a car, will I be there in time? Here the kilometers are pixels. Our reference card needs 0.62 milliseconds for every frame at High, and 1.82 more for each million pixels. A screen of
 1920 x 1080 has about two million, which makes 4.4 milliseconds. A card with half the speed needs 8.8.</p>
-<p>The engine takes the highest level that should be ready in 10 milliseconds:</p>
-<pre data-source="src/Renderer/Quality.cpp">for (const TierCost&amp; cost : TierCosts)
+<p>The engine takes the highest level that should be ready in 10 milliseconds, on a phone in 25:</p>
+<pre data-source="src/Renderer/Quality.cpp">const float budget = gpu.Phone ? PhoneFrameBudgetMs : FrameBudgetMs;
+for (const TierCost&amp; cost : TierCosts)
 {
+	...
 	const bool hasRays = cost.RayTracingShare == 0.0f || gpu.RayTracing;
 	const bool hasMemory = gpu.Memory == 0 || gpu.Memory &gt;= cost.Memory;
-	if (hasRays &amp;&amp; hasMemory &amp;&amp; EstimateGpuMs(cost.Tier, gpu) &lt;= FrameBudgetMs)
+	if (hasRays &amp;&amp; hasMemory &amp;&amp; EstimateGpuMs(cost.Tier, gpu) &lt;= budget)
 	{
 		return cost.Tier;
 	}
 }
-return QualityTier::Low;</pre>
-<p>For 60 pictures a second there would be 16.7 milliseconds. The difference is a reserve, because an explosion or a view across the whole valley costs more than the place where we measured. It is still a guess, only a better one than before: until
+return gpu.Phone ? QualityTier::MobileLow : QualityTier::Low;</pre>
+<p>The line left out skips the two levels made for phones on any other computer (chapter 48). For 60 pictures a second there would be 16.7 milliseconds. The difference is a reserve, because an explosion or a view across the whole valley costs more than the place where we measured. It is still a guess, only a better one than before: until
 December 2026 the engine asked only whether the GPU is a card of its own and whether it traces rays. <i>Ultra</i> is never guessed. Who wants that should ask for it.</p>
 <p>The level changes a copy of the scene's settings, in every frame. So a new choice in the menu counts at once, and the way back is no problem, as the original was never touched. One part has to wait: at Low,
 large textures are loaded without their largest mip level (chapter 7), which leaves a quarter of their memory. To change that means reading the files again, so it happens when the next scene is loaded.</p>

@@ -163,7 +163,8 @@ reflections are a touch blurrier than the number says.</p>
 <p>Then the table, and the two parts together (<code>Lr</code> is the mirrored direction):</p>
 <pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 F = fresnelSchlickRoughness(F0, m_Params.NdotV, m_Params.Roughness);
 vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
-vec3 diffuse = m_Params.Albedo * IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+vec3 arriving = IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+vec3 diffuse = m_Params.Albedo * arriving;
 ...
 vec2 specularBRDF = SampleBRDFLUT(m_Params.NdotV, m_Params.Roughness);
 ...

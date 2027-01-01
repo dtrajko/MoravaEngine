@@ -56,6 +56,9 @@ void Upscaler::Create()
 	const RHI::RenderState state = PassHelpers::QuadRenderState();
 	m_UpscalePass.Create("UpscaleSpatial", { PassLayout(1, UpscaleConstantsSize) }, state);
 	m_SharpenPass.Create("UpscaleSharpen", { PassLayout(1, 0) }, state);
+	RHI::BindingLayoutDesc simpleLayout = PassLayout(1, 0);
+	PassHelpers::AddSamplers(simpleLayout, { PassHelpers::SharedSampler::LinearClamp });
+	m_SimplePass.Create("UpscaleSimple", { simpleLayout }, state);
 
 	RHI::RenderState over = state; // premultiplied
 	RHI::BlendState::RenderTarget& blend = over.BlendState.Targets[0];
@@ -72,7 +75,7 @@ void Upscaler::Destroy()
 	Release();
 	m_OverlaySet = nullptr;
 	m_Overlay = m_SelectionMask = nullptr;
-	for (RHIPass* pass : { &m_UpscalePass, &m_SharpenPass, &m_OverlayPass })
+	for (RHIPass* pass : { &m_UpscalePass, &m_SharpenPass, &m_SimplePass, &m_OverlayPass })
 	{
 		pass->Destroy();
 	}
@@ -81,11 +84,11 @@ void Upscaler::Destroy()
 // (Released images and sets are freed after the frames that use them)
 void Upscaler::Release()
 {
-	m_UpscaleSet = m_SharpenSet = nullptr;
+	m_UpscaleSet = m_SharpenSet = m_SimpleSet = nullptr;
 	m_Input = m_Enlarged = nullptr;
 }
 
-void Upscaler::Prepare(bool spatial, const glm::uvec2& size, const glm::uvec2& viewSize)
+void Upscaler::Prepare(bool spatial, bool simple, const glm::uvec2& size, const glm::uvec2& viewSize)
 {
 	if (!spatial)
 	{
@@ -96,11 +99,21 @@ void Upscaler::Prepare(bool spatial, const glm::uvec2& size, const glm::uvec2& v
 	{
 		return texture && texture->GetDesc().Width == wanted.x && texture->GetDesc().Height == wanted.y;
 	};
-	if (fits(m_Input, size) && fits(m_Enlarged, viewSize))
+	m_ViewSize = viewSize;
+	if (fits(m_Input, size) && (simple ? m_SimpleSet && !m_Enlarged : fits(m_Enlarged, viewSize)))
 	{
 		return;
 	}
+	Release();
 	m_Input = CreateTexture(size, "UpscaleInput");
+	if (simple)
+	{
+		RHI::BindingSetDesc desc;
+		desc.Bindings = { RHI::BindingSetItem::Texture(0, m_Input.Get()) };
+		PassHelpers::AddSamplers(desc, { PassHelpers::SharedSampler::LinearClamp });
+		m_SimpleSet = m_SimplePass.CreateBindingSet(desc);
+		return;
+	}
 	m_Enlarged = CreateTexture(viewSize, "Upscaled");
 	m_UpscaleSet = PassSet(m_UpscalePass, { m_Input.Get() }, UpscaleConstantsSize);
 	m_SharpenSet = PassSet(m_SharpenPass, { m_Enlarged.Get() }, 0);
@@ -108,6 +121,12 @@ void Upscaler::Prepare(bool spatial, const glm::uvec2& size, const glm::uvec2& v
 
 void Upscaler::RecordUpscale(RHI::CommandList* commandList)
 {
+	if (m_SimpleSet)
+	{
+		commandList->SetResourceStatesForBindingSet(m_SimpleSet.Get());
+		commandList->CommitBarriers();
+		return;
+	}
 	RHI::GraphicsPipeline* pipeline = m_Enlarged ? m_UpscalePass.GetPipeline(m_Enlarged->GetDesc().Format) : nullptr;
 	if (!pipeline || !m_UpscaleSet)
 	{
@@ -130,8 +149,19 @@ void Upscaler::RecordUpscale(RHI::CommandList* commandList)
 	commandList->CommitBarriers();
 }
 
-void Upscaler::RecordSharpen(RHI::CommandList* commandList, RHI::Format format)
+void Upscaler::RecordFinish(RHI::CommandList* commandList, RHI::Format format)
 {
+	if (m_SimpleSet)
+	{
+		if (RHI::GraphicsPipeline* simple = m_SimplePass.GetPipeline(format))
+		{
+			Profiler::Scope scope(commandList, "Upscale Simple", "Render scale: the finished picture, drawn smaller than the view, made as "
+				"large as the view and a little sharper, in one cheap pass (the quality levels for phones).");
+			PassHelpers::DrawQuad(commandList, simple, { m_SimpleSet.Get() }, m_ViewSize.x, m_ViewSize.y);
+			Profiler::CountDraw(2);
+		}
+		return;
+	}
 	RHI::GraphicsPipeline* pipeline = m_SharpenPass.GetPipeline(format);
 	if (!pipeline || !m_SharpenSet)
 	{

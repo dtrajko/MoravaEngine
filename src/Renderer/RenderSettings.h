@@ -52,6 +52,16 @@ struct RenderSettings
 	// cast shadows, the ones seen, the nearest first; at most MaxShadowedSpotLights and MaxShadowedPointLights)
 	uint32_t ShadowedSpotLights = 8;
 	uint32_t ShadowedPointLights = 4;
+	// Not saved: the quality tier's, for a GPU as weak as a phone's (docs/android/Android_Export_Plan.html, #phase-4-1-built)
+	bool SimpleLighting = false;         // fewer texture lookups in a lit pixel (u_SimpleLighting, Include/FrameSet.glslh)
+	bool ShadowsInTurn = false;          // of the sun's shadow map only the nearest cascade each frame, the three others one after the other
+	bool SkipPrepass = false;            // the meshes drawn once, without the G-buffer, while nothing needs it (Renderer: SkipsPrepass)
+	bool SimpleUpscaling = false;        // the small picture enlarged in one cheap pass (Upscaler)
+	bool SmallBloom = false;             // the bloom starts at a quarter of the picture's width and height, not at half
+	bool WaterCaustics = true;           // false: none, whatever the water asks for
+	bool WaterReflection = true;         // false: the water reflects the environment only
+	uint32_t RenderTextureInterval = 1;  // a camera that draws into a render texture draws every so many frames at least
+	float RenderTextureScale = 1.0f;     // and its view at this share of the texture's width and height
 
 	// The content of the RenderSettings map
 	void Serialize(YAML::Emitter& out) const;

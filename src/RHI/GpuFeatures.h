@@ -31,6 +31,10 @@ namespace RHI
 	// Before the device is made: --basic, or a GPU that has no more (GpuChoice.cpp, SetGpus). reason: in words, for the log
 	void UseBasicLevel(const std::string& reason);
 	const std::string& GetBasicReason(); // (empty at the normal level)
+	inline constexpr const char* BasicForPhone = "a phone's GPU, too slow for more";
+	// --no-basic: the normal level on a phone too, if its GPU can (to compare)
+	void KeepNormalLevel();
+	bool KeepsNormalLevel();
 	inline bool IsBasicLevel() { return GetRendererLevel() == RendererLevel::Basic; }
 
 	enum class FeatureNeed : uint8_t

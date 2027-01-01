@@ -247,7 +247,7 @@ void OnImGuiRenderBuildGamePanel()
 		}
 	}
 	// The quality until the player chooses one in the game (Quality.Level)
-	const QualityTier tiers[] = { QualityTier::Auto, QualityTier::Low, QualityTier::Medium, QualityTier::High, QualityTier::Ultra };
+	const QualityTier tiers[] = { QualityTier::Auto, QualityTier::MobileLow, QualityTier::Mobile, QualityTier::Low, QualityTier::Medium, QualityTier::High, QualityTier::Ultra };
 	if (ImGui::BeginCombo("Default Quality", GetQualityTierName(project->Build.DefaultQuality)))
 	{
 		for (QualityTier tier : tiers)

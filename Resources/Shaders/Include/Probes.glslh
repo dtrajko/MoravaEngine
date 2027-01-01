@@ -1,5 +1,6 @@
 // Reading the probe volume (docs/rendering/SSAO_GI_RayTracing_Guide.html, Phase C): the light arriving at a point from
-// everywhere around it, blended from the eight probes at the corners of the grid cell the point is in.
+// everywhere around it, blended from the eight probes at the corners of the grid cell the point is in (with simple lighting,
+// a phone's quality levels: from four of them).
 // Needs set 0 (Include/FrameSet.glslh): the probe atlases and the ProbeVolume block.
 #ifndef PROBES_GLSLH
 #define PROBES_GLSLH
@@ -32,6 +33,12 @@ vec3 ProbeStoredIrradiance(ivec3 probe, vec3 direction)
 	return textureLod(u_ProbeIrradiance, ProbeAtlasUV(probe, direction, ProbeIrradianceTexels, u_ProbeAtlasSizes.xy), 0.0).rgb;
 }
 
+// The same for a direction whose place in a tile (inTile, in texels) is known: it is the same in every probe's
+vec3 ProbeStoredIrradianceAt(ivec3 probe, vec2 inTile)
+{
+	return textureLod(u_ProbeIrradiance, (vec2(ProbeTile(probe, u_ProbeCounts.xyz) * (ProbeIrradianceTexels + 2)) + inTile) / u_ProbeAtlasSizes.xy, 0.0).rgb;
+}
+
 // 1 inside the volume, fading to 0 over half a cell outside it: something that leaves the volume doesn't pop
 float ProbeVolumeWeight(vec3 P)
 {
@@ -57,11 +64,27 @@ bool SampleProbeIrradiance(vec3 P, vec3 N, vec3 V, vec3 D, out vec3 irradiance)
 	ivec3 base = clamp(ivec3(floor((biasedP - u_ProbeOrigin.xyz) / spacing)), ivec3(0), u_ProbeCounts.xyz - 2);
 	vec3 alpha = clamp((biasedP - (u_ProbeOrigin.xyz + vec3(base) * spacing)) / spacing, 0.0, 1.0);
 
+	// Simple lighting: four of the eight. The cell is cut into six tetrahedra along its diagonal; the point is in the one whose
+	// corners are the cell's first, one step along the axis the point is farthest on, all but the step along the axis it is
+	// least on, and the last. Their weights add up to 1 and meet the neighbors' at every face, as the eight's do
+	ivec3 farthest = alpha.x >= alpha.y && alpha.x >= alpha.z ? ivec3(1, 0, 0) : alpha.y >= alpha.z ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
+	ivec3 least = alpha.x < alpha.y && alpha.x < alpha.z ? ivec3(1, 0, 0) : alpha.y < alpha.z ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
+	float most = max(alpha.x, max(alpha.y, alpha.z));
+	float fewest = min(alpha.x, min(alpha.y, alpha.z));
+	float middle = alpha.x + alpha.y + alpha.z - most - fewest;
+	vec4 cornerWeights = vec4(1.0 - most, most - middle, middle - fewest, fewest);
+	int corners = u_SimpleLighting ? 4 : 8;
+
+	vec2 inTile = (OctEncode(D) * 0.5 + 0.5) * float(ProbeIrradianceTexels) + 1.0; // (ProbeAtlasUV, once for all the probes)
 	vec3 sum = vec3(0.0);
 	float weightSum = 0.0;
-	for (int i = 0; i < 8; i++)
+	for (int i = 0; i < corners; i++)
 	{
 		ivec3 offset = ivec3(i, i >> 1, i >> 2) & 1;
+		if (u_SimpleLighting)
+		{
+			offset = i == 0 ? ivec3(0) : i == 1 ? farthest : i == 2 ? ivec3(1) - least : ivec3(1);
+		}
 		ivec3 probe = base + offset;
 		vec4 data = ProbeData(probe);
 		if (data.w < 0.5)
@@ -99,12 +122,13 @@ bool SampleProbeIrradiance(vec3 P, vec3 N, vec3 V, vec3 D, out vec3 irradiance)
 			weight *= weight * weight / (crush * crush);
 		}
 		vec3 trilinear = mix(1.0 - alpha, alpha, vec3(offset));
-		weight *= trilinear.x * trilinear.y * trilinear.z;
+		weight *= u_SimpleLighting ? cornerWeights[i] : trilinear.x * trilinear.y * trilinear.z;
 
 		// 4. The probe's irradiance for the direction. Stored to the power 1 / gamma; blended as its square root, so one
-		// bright probe doesn't drown its neighbors
-		vec3 stored = ProbeStoredIrradiance(probe, D);
-		sum += weight * pow(stored, vec3(u_ProbeSpacing.w * 0.5));
+		// bright probe doesn't drown its neighbors. Simple lighting: blended as it is stored, for one pow in place of one a
+		// probe (a little darker where the light changes from probe to probe)
+		vec3 stored = ProbeStoredIrradianceAt(probe, inTile);
+		sum += weight * (u_SimpleLighting ? stored : pow(stored, vec3(u_ProbeSpacing.w * 0.5)));
 		weightSum += weight;
 	}
 	if (weightSum <= 0.0)
@@ -112,7 +136,7 @@ bool SampleProbeIrradiance(vec3 P, vec3 N, vec3 V, vec3 D, out vec3 irradiance)
 		return false;
 	}
 	vec3 blended = sum / weightSum;
-	irradiance = blended * blended;
+	irradiance = u_SimpleLighting ? pow(blended, vec3(u_ProbeSpacing.w)) : blended * blended;
 	return true;
 }
 

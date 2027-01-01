@@ -87,7 +87,8 @@ around a point and can't know about the room. That is why the engine uses both.<
 <h3 id="slot">Where it goes in the shader</h3>
 <p>Every opaque mesh ends its lighting with one function. The diffuse part, the light a matte surface scatters, comes from the
 probes. The occlusion is applied to that part, and never to the direct light, which has real shadows already:</p>
-<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 diffuse = m_Params.Albedo * IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 arriving = IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+vec3 diffuse = m_Params.Albedo * arriving;
 ...
 return kd * diffuse * MultiBounceOcclusion(ao, m_Params.Albedo) + specular;</pre>
 <p><code>IndirectDiffuse</code> asks the probes inside their volume and the environment map outside it, with a fade over half a

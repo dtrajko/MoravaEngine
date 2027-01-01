@@ -266,8 +266,8 @@ that plan.</p>
 sometimes made the cosine a little larger than 1. GLSL doesn't define <code>pow</code> of a negative number. On Vulkan the driver happened
 to return a number; on Direct3D 12 the result was "not a number", and bloom spread it into a bright dot. On one test wall, 100 frames
 had 765 broken pixels. The bug was in our shader all the time:</p>
-<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);</pre>
-<p>A second backend is also a very good test for the first.</p></div>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">return F0 + (1.0 - F0) * FifthPower(clamp(1.0 - cosTheta, 0.0, 1.0));</pre>
+<p>The clamp is the fix. (<code>FifthPower</code> was <code>pow</code> then; today it multiplies, which is faster on a phone.) A second backend is also a very good test for the first.</p></div>
 <div class="box warn"><b>A promise nobody keeps</b>
 <p>The interface can place barriers for compute shaders automatically, if the command list asks for it. When the light grid and the
 particles were moved to the RHI, the code relied on this, but no command list had asked. The passes ran without barriers. The

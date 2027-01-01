@@ -4,9 +4,9 @@ namespace Morava
     /// How much of the renderer's work the game asks of the computer: a Settings menu's Quality. High is the scenes as they
     /// were made in the editor; Ultra asks more (larger shadow maps, ray-traced effects at full resolution), Medium and Low
     /// less (no ray tracing, smaller shadow maps; Low also without ambient occlusion, drawn at 75 % of the size, and
-    /// from the next scene on with smaller textures). Until the player chooses, the game picks a tier for the GPU (automatic: by its
-    /// speed, which a short test measures once, its memory and the window's size; High only with ray tracing, never Ultra), or
-    /// the project's default.
+    /// from the next scene on with smaller textures). Mobile and MobileLow are for phones. Until the player chooses, the game
+    /// picks a tier for the GPU (automatic: by its speed, which a short test measures once, its memory and the window's size;
+    /// High only with ray tracing, never Ultra, and the two Mobile ones only on a phone), or the project's default.
     /// </summary>
     public static unsafe class Quality
     {
@@ -52,6 +52,10 @@ namespace Morava
     /// <summary>A quality tier (Quality.Level).</summary>
     public enum QualityLevel
     {
+        /// <summary>As Mobile at half the size, without bloom, with the sun's shadows only.</summary>
+        MobileLow = -3,
+        /// <summary>For a phone's GPU: as Low, with simpler lighting and water, and other cameras' pictures every 4th frame.</summary>
+        Mobile = -2,
         /// <summary>Drawn at 75 % of the size, no ray tracing, small shadow maps, no ambient occlusion, FXAA.</summary>
         Low = 0,
         /// <summary>No ray tracing, smaller shadow maps.</summary>

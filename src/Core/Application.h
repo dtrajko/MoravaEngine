@@ -85,6 +85,7 @@ struct ApplicationCommandLine
 	bool NoOcclusionCulling = false; // --no-occlusion-culling: what is hidden behind walls is drawn too
 	std::string Without;           // --without <feature>[,<feature>]: as on a GPU without these optional features (RHI/GpuFeatures.h; --no-ray-tracing and
 	                               // --no-texture-compression are two of them)
+	bool NoBasic = false;          // --no-basic: a phone draws at the renderer's normal level too
 	bool Basic = false;            // --basic: the renderer's Basic level, as on a GPU with 16 textures in a shader (RHI/GpuFeatures.h)
 	std::string SelectName;        // --select <name>: the entity of this name is selected once the startup scene is open
 	std::string PreviewAnimation;  // --preview-animation <file.manim>[,<state>|*][,<parameter>=<value>...][,@<time>][,once]: the editor's

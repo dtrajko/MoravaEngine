@@ -74,6 +74,11 @@ public:
 		float HuePreservation = 0.5f; // and tonemapping
 		glm::vec4 HazeParams = glm::vec4(0.0f); // the distance haze (SceneDataGPU::HazeParams)
 		uint32_t FrameSlot = 0;                 // the frame in flight (the swap chain's): which of each view's sets and buffers
+		// The quality tier's (RenderSettings): as the main view; a view draws every so many frames at least, at this share of its
+		// texture's width and height (its composite enlarges it)
+		bool SimpleLighting = false;
+		uint32_t Interval = 1;
+		float Scale = 1.0f;
 	};
 	// This frame's views, from the scene's cameras with a target (their render textures loaded the first time). Called before
 	// anything of the frame is recorded: a view that changed size may wait for the GPU.
@@ -112,7 +117,8 @@ private:
 		std::shared_ptr<::RenderTexture> RenderTexture; // nullptr: it can't be loaded (not tried again for this file)
 		bool Active = false;                                     // drawn this frame
 		bool Enabled = true;                                     // its camera's (CameraComponent::Enabled): kept while off
-		uint32_t Width = 0, Height = 0;                          // of its targets
+		uint32_t Width = 0, Height = 0;                          // its texture's
+		uint32_t SceneWidth = 0, SceneHeight = 0;                // of its scene pass: the same, or less (FrameInputs::Scale)
 		RenderTextureFormat Format = RenderTextureFormat::Color; // its texture's, as its picture was made for
 		// Draw Every: the frames it waits before it draws again, whether it has drawn yet, and its place among the views
 		// made (which frame of the N it draws in)
@@ -144,7 +150,7 @@ private:
 	};
 
 	void CreateView(View& view);
-	void ResizeView(View& view, uint32_t width, uint32_t height, RenderTextureFormat format, const RHI::FramebufferInfo& sceneTarget);
+	void ResizeView(View& view, uint32_t width, uint32_t height, float scale, RenderTextureFormat format, const RHI::FramebufferInfo& sceneTarget);
 	void DestroyView(View& view);
 	void RecordCopy(RHI::CommandList* commandList, View& view);
 

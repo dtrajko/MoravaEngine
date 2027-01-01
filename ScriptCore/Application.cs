@@ -67,7 +67,7 @@ namespace Morava
         /// Frames a second at most (0: no limit): the game waits for the next frame instead of drawing frames nobody needs,
         /// so the computer draws less power and stays cooler. With VSync on, a limit at or above the display's refresh rate
         /// is left to VSync. Set, it holds from the next frame; the player's choice is kept for the next runs too. Until the
-        /// player chooses: the project's (Project Settings: Frame Rate Limit). The editor's Play starts with the editor's
+        /// player chooses: the project's (Project Settings: Frame Rate Limit; On a Phone there: 30 a second). The editor's Play starts with the editor's
         /// (none, unless its View menu says so); set there, it holds until Stop.
         /// </summary>
         public static int FrameRateLimit

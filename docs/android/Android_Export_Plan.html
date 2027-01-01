@@ -135,7 +135,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
       <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a>, <a href="#phase-3-2-built">3.2</a> as built)</li>
-      <li><a href="#phase-4">Phase 4: mobile textures and rendering</a></li>
+      <li><a href="#phase-4">Phase 4: mobile textures and rendering</a> (<a href="#phase-4-1-built">4.1</a> as built)</li>
       <li><a href="#phase-5">Phase 5: touch controls and the app's life</a></li>
       <li><a href="#phase-6">Phase 6: Build Game for Android</a></li>
       <li><a href="#phase-7">Phase 7: Play Store release</a></li>
@@ -486,6 +486,32 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
   </ul>
   <div class="box warn"><b>The low end decides the renderer</b>The common phone GPUs are small: two to four cores (Mali-G52, Mali-G57, Adreno 610), often on 3–4 GB of RAM and screens of 2400×1080 or more. A deferred G-buffer, GTAO and bloom leave them little to spare. If Phase 2's frame times on the low-end phones are far from 33 ms even at a render scale of 0.5, a forward path for Mobile Low moves from "Risks" into this phase.</div>
   <div class="box note"><b>Done when</b>Coin Collector runs at 30 fps for 15 minutes on every phone in the matrix at the tier <code>QualityTier</code> picks for it, without thermal throttling bringing it under 25 fps. The APK size, peak memory and the tier and render scale each phone got are written here.</div>
+  <p>In three PRs: 4.1 the phone's quality levels and cheaper passes, 4.2 ASTC textures, 4.3 tiles, memory and frame pacing.</p>
+  <div class="box note" id="phase-4-1-built"><b>4.1, speed: as built (2027-01-01)</b>
+    <ul>
+      <li><b>Measured</b> on the Redmi (Mali-G57 MC2), Sample's Level 1, 2400 × 1080, the frame rate limit off:
+        <table>
+          <tr><th>Version</th><th>FPS</th><th>GPU, ms a frame</th></tr>
+          <tr><td>Before: Low at 50 %</td><td>5 to 6</td><td>170 to 200</td></tr>
+          <tr><td>Mobile Low, first version</td><td>13.7</td><td>67.8</td></tr>
+          <tr><td>4 probes in place of 8, shadows in turn, no prepass</td><td>17.6</td><td>55.4</td></tr>
+          <tr><td>The same with the Basic level's shaders</td><td>22.2</td><td>43.5</td></tr>
+          <tr><td>Cheaper probe math, no empty passes</td><td>22.6</td><td>42.6</td></tr>
+          <tr><td>The same without the debug overlay</td><td>24.3</td><td>38.8</td></tr>
+        </table>
+        The main menu: 44.8 FPS (overlay on). With the limit on, as a player gets it: main menu 30.0, Level 1 23.3, Level 2 25.6. <b>Level 1 is about four times as fast as before, but not yet at 30.</b></li>
+      <li><b>Two quality levels</b> below Low (<code>QualityTier.h</code>, <code>ApplyMobile</code> in <code>Quality.cpp</code>). <b>Mobile</b>: 75 % of the size, simpler lighting (4 light probes, 4 shadow lookups, the reflection darkened by the probes' light already found), one scaling pass, a smaller bloom, no water caustics or reflection pass, other cameras' pictures every 4th frame. <b>Mobile Low</b>: 50 %, no bloom, the sun's shadows only, other cameras every 8th frame. Differs from the plan: the probes stay, since without them rooms are lit like the open air.</li>
+      <li><b>Shadows in turn</b>: the nearest cascade every frame, the three others every 3rd frame each, never two of them together. The probes' own sun map every 8th update.</li>
+      <li><b>No prepass</b> where nothing needs it: the GPU sorts out hidden pixels by itself, and the meshes are drawn nearest first. Grass, decals and a weapon in view still need it; then it runs, with occlusion culling.</li>
+      <li><b>The choice on a phone</b>: the highest level that should be ready in 25 ms by the GPU's measured speed, else Mobile Low. The Redmi (speed 1.3) gets Mobile Low. Only phones get these two by themselves; the games' Settings list them only there. The Basic level of the renderer is used below speed 8 (<code>--no-basic</code>: not).</li>
+      <li><b>30 frames a second at most</b> on a phone until the player chooses: Project Settings &gt; On a Phone (<code>PhoneFrameRateLimit</code>).</li>
+      <li><b>Where the time goes now</b> (Mobile Low, no overlay): the opaque meshes 18.9 ms, the picture scaled up with the UI 3.8, the sun's shadows 3.3, the probes 2.6, glass 2.5 and its copy of the picture 2.0, FXAA 1.3, the window 1.2; other cameras 7.7 in every 8th frame.</li>
+      <li><b>The phone slows down after about 4 seconds</b>: every pass by 10 to 15 % at once, so its GPU's clock goes down. Level 2 held 29 to 30 FPS until then. A steady 30 needs a frame of about 28 ms, not 33 (4.3).</li>
+      <li><b>What is missing in the picture</b>: point lights cast no shadows at Mobile and Mobile Low, and can't at the Basic level, which has no cube map arrays. Level 1 is lit by a lamp, so there the hero and the moving platform have no shadow on the floor. That makes a jump harder to judge: a simple round shadow under the hero is an idea for 4.3.</li>
+      <li><b>Tried</b>: half precision in the lighting shader gave 24.2 FPS in place of 22.6, without a check of what it does to the picture: for 4.3. Without the probes' visibility test: 23.8, not worth light through walls.</li>
+      <li><b>Checked on the computer</b>: Sample, Outpost and Racing at the new levels and at Medium or High (no validation messages), all shaders for DirectX 12 and WebGPU. Not checked: other phones (the limits for Mobile and Low on faster ones are calculated), Outpost and Racing on a phone, 15 minutes of play and its heat.</li>
+    </ul>
+  </div>
 </section>
 
 <section id="phase-5">

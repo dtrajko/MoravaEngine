@@ -141,6 +141,10 @@ namespace RHI
 	RendererLevel GetRendererLevel() { return s_Level; }
 	const std::string& GetBasicReason() { return s_BasicReason; }
 
+	static bool s_KeepsNormalLevel = false;
+	void KeepNormalLevel() { s_KeepsNormalLevel = true; }
+	bool KeepsNormalLevel() { return s_KeepsNormalLevel; }
+
 	void UseBasicLevel(const std::string& reason)
 	{
 		s_Level = RendererLevel::Basic;

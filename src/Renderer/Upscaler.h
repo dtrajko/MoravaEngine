@@ -14,6 +14,9 @@
  * which are drawn at the view's size, go over it (ViewportOverlay.glsl).
  *
  * TAA doesn't use the first two: its resolve builds the large picture itself, from many frames (Antialiasing).
+ *
+ * Simple (a phone's quality levels, RenderSettings::SimpleUpscaling): one cheap pass in place of the two (UpscaleSimple.glsl). The
+ * two cost the view's pixels whatever the render scale: 22 of 33 ms on a phone of 2400 x 1080, 1 ms on a graphics card.
  */
 class Upscaler
 {
@@ -25,17 +28,17 @@ public:
 	void Destroy();
 
 	// The images for a picture of size, drawn up to viewSize (made or remade). spatial: false releases them (TAA, 100 %)
-	void Prepare(bool spatial, const glm::uvec2& size, const glm::uvec2& viewSize);
+	void Prepare(bool spatial, bool simple, const glm::uvec2& size, const glm::uvec2& viewSize);
 	void Release();
 
 	// The small picture: what the composite or the antialiasing's last pass draws into (RGBA8; between the passes in
 	// ShaderResource). Null: not prepared
 	RHI::Texture* GetInput() const { return m_Input.Get(); }
 
-	// Outside a render pass, after the input was drawn: the enlargement, and the states for RecordSharpen
+	// Outside a render pass, after the input was drawn: the enlargement (simple: none yet), and the states for RecordFinish
 	void RecordUpscale(RHI::CommandList* commandList);
-	// Inside a render pass of the picture's usual target (its format), as large as the view
-	void RecordSharpen(RHI::CommandList* commandList, RHI::Format format);
+	// Inside a render pass of the picture's usual target (its format), as large as the view: the sharpening (simple: all of it)
+	void RecordFinish(RHI::CommandList* commandList, RHI::Format format);
 
 	// The overlay and the outline (width 0: none) over the finished picture: PrepareOverlay outside a render pass (the
 	// images' states), RecordOverlay inside the picture's
@@ -44,10 +47,11 @@ public:
 		float outlineWidth);
 
 private:
-	RHIPass m_UpscalePass, m_SharpenPass, m_OverlayPass;
+	RHIPass m_UpscalePass, m_SharpenPass, m_SimplePass, m_OverlayPass;
 	RHI::TextureHandle m_Input;    // the small picture
-	RHI::TextureHandle m_Enlarged; // as large as the view, before the sharpening
-	RHI::BindingSetHandle m_UpscaleSet, m_SharpenSet, m_OverlaySet;
+	RHI::TextureHandle m_Enlarged; // as large as the view, before the sharpening (simple: none)
+	RHI::BindingSetHandle m_UpscaleSet, m_SharpenSet, m_SimpleSet, m_OverlaySet;
+	glm::uvec2 m_ViewSize = glm::uvec2(0);
 	RHI::Texture* m_Overlay = nullptr; // what m_OverlaySet was made with
 	RHI::Texture* m_SelectionMask = nullptr;
 };

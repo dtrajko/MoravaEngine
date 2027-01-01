@@ -87,6 +87,10 @@ int RunPlayer(int argc, char** argv)
 	{
 		RHI::UseBasicLevel("--basic");
 	}
+	if (commandLine.NoBasic)
+	{
+		RHI::KeepNormalLevel();
+	}
 	if (commandLine.NoVulkan)
 	{
 		VulkanSupport::PretendMissing();
@@ -159,7 +163,7 @@ int RunPlayer(int argc, char** argv)
 		}
 		window.VSync = !commandLine.NoVSync && player.VSync.value_or(project.Window.VSync);
 		// The frame rate limits (FrameLimiter): the player's, else the project's; --fps-limit for this run
-		FrameLimiter::SetLimit(commandLine.FrameRateLimit >= 0 ? commandLine.FrameRateLimit : player.FrameRateLimit.value_or(project.Window.FrameRateLimit));
+		FrameLimiter::SetLimit(commandLine.FrameRateLimit >= 0 ? commandLine.FrameRateLimit : player.FrameRateLimit.value_or(project.Window.GetFrameRateLimit()));
 		FrameLimiter::SetBatteryLimit(player.BatteryFrameRateLimit.value_or(project.Window.BatteryFrameRateLimit));
 		if (player.Resolution)
 		{
