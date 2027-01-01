@@ -44,6 +44,7 @@ struct ApplicationCommandLine
 	bool NoVulkan = false;         // --no-vulkan: as on a computer without Vulkan
 	float LoseWindow = 0.0f;       // --lose-window <seconds>: after each such time the application is paused and its window's surface goes for a second, as when an app leaves a phone's screen, a test
 	float PauseApp = 0.0f;         // --pause-app <seconds>: the same with the window staying, as when a call comes in over the app
+	std::string ScriptLibrary;     // --script-library <file>: the player takes the game's C# from this native library (ScriptCore/Aot), as on a phone, instead of starting .NET
 	std::string VulkanVersion;     // --vulkan 1.1|1.1-bare|1.2: the highest Vulkan version to use (RHI/Vulkan/VulkanTarget.h)
 	bool NoD3D12 = false;          // --no-d3d12: as on a computer without a GPU for DirectX 12
 	std::string GraphicsAPI;       // --rhi vulkan|webgpu|d3d12: the RHI's backend the window is drawn with (default: Vulkan; a finished game: its Build setting)

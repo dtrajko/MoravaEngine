@@ -1,0 +1,69 @@
+<!-- A game's finished C# scripts compiled ahead into one native library (NativeAOT), with ScriptCore and what they use of .NET:
+     how scripts run where nothing may be compiled at run time, as on a phone (docs/android/Android_Export_Plan.html). The engine
+     loads it through src/Scripting/ScriptHostAot.cpp; on the desktop MoravaPlayer does with the option script-library.
+     It compiles no C# of its own: it takes the .dlls the other projects build.
+
+       dotnet publish ScriptCore/Aot/MoravaGameAot.csproj -c Release -r win-x64 -o <folder>
+           -p:GameAssembly=<full path of the game's .dll> -p:MoravaScriptCoreDir=<folder of Morava.ScriptCore.dll>/
+           (artifacts-path as an option keeps bin/ and obj/ out of this folder)
+
+     Or the build's target Morava<Name>ScriptLibrary. For Android: -r linux-bionic-arm64, with the NDK's
+     toolchains/llvm/prebuilt/<host>/bin on the PATH (the linker is found by its name). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- A library is libMoravaGame.so where the system's libraries are named so -->
+    <AssemblyName>MoravaGame</AssemblyName>
+    <AssemblyName Condition="'$(RuntimeIdentifier)' != '' and !$(RuntimeIdentifier.StartsWith('win'))">libMoravaGame</AssemblyName>
+    <OutputType>Library</OutputType>
+    <PublishAot>true</PublishAot>
+    <NativeLib>Shared</NativeLib>
+    <SelfContained>true</SelfContained>
+    <!-- No ICU on a phone: texts and numbers are written the same way everywhere -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Scripts are found by reflection (their classes, fields and UI methods), which the compiler can't follow. Both assemblies are
+         kept whole below, so its warnings about that say nothing -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <SuppressAotAnalysisWarnings>true</SuppressAotAnalysisWarnings>
+    <NoWarn>$(NoWarn);IL2104;IL3000;IL3053</NoWarn>
+    <!-- Nothing to compile is on purpose -->
+    <NoWarn>$(NoWarn);CS2008</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('linux-bionic'))">
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <DisableUnsupportedError>true</DisableUnsupportedError>
+    <AndroidTriple Condition="'$(RuntimeIdentifier)' == 'linux-bionic-arm64'">aarch64-linux-android29</AndroidTriple>
+    <AndroidTriple Condition="'$(RuntimeIdentifier)' == 'linux-bionic-x64'">x86_64-linux-android29</AndroidTriple>
+    <CppCompilerAndLinker>clang</CppCompilerAndLinker>
+    <CppCompilerAndLinker Condition="'$(OS)' == 'Windows_NT'">clang.exe</CppCompilerAndLinker>
+    <CppLinker>$(CppCompilerAndLinker)</CppLinker>
+    <ObjCopyName>llvm-objcopy</ObjCopyName>
+    <ObjCopyName Condition="'$(OS)' == 'Windows_NT'">llvm-objcopy.exe</ObjCopyName>
+    <LinkerFlavor>lld</LinkerFlavor>
+    <SysRoot></SysRoot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(AndroidTriple)' != ''">
+    <LinkerArg Include="--target=$(AndroidTriple)" />
+    <!-- Google Play asks for 16 KB pages -->
+    <LinkerArg Include="-Wl,-z,max-page-size=16384" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Morava.ScriptCore">
+      <HintPath>$(MoravaScriptCoreDir)Morava.ScriptCore.dll</HintPath>
+    </Reference>
+    <Reference Include="$([System.IO.Path]::GetFileNameWithoutExtension('$(GameAssembly)'))" Condition="'$(GameAssembly)' != ''">
+      <HintPath>$(GameAssembly)</HintPath>
+    </Reference>
+    <TrimmerRootAssembly Include="Morava.ScriptCore" />
+    <TrimmerRootAssembly Include="$([System.IO.Path]::GetFileNameWithoutExtension('$(GameAssembly)'))" Condition="'$(GameAssembly)' != ''" />
+    <!-- Its morava_script_init is what the library exports -->
+    <UnmanagedEntryPointsAssembly Include="Morava.ScriptCore" />
+  </ItemGroup>
+
+  <Target Name="CheckGameAssembly" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameAssembly)')" Text="GameAssembly: the game's .dll '$(GameAssembly)' doesn't exist (-p:GameAssembly=full path)" />
+    <Error Condition="!Exists('$(MoravaScriptCoreDir)Morava.ScriptCore.dll')" Text="MoravaScriptCoreDir: no Morava.ScriptCore.dll in '$(MoravaScriptCoreDir)' (-p:MoravaScriptCoreDir=folder/)" />
+  </Target>
+</Project>

@@ -320,7 +320,7 @@ void GameSystems::LoadScripts()
 		return;
 	}
 	std::error_code error;
-	if (!std::filesystem::exists(std::filesystem::u8path(path), error))
+	if (!ScriptHost::HasGameLibrary() && !std::filesystem::exists(std::filesystem::u8path(path), error))
 	{
 		Log::GetLogger()->warn("Scripts: the project's script assembly '{0}' doesn't exist yet: build the project's scripts (dotnet build; "
 			"the editor loads them once they are built)", path);

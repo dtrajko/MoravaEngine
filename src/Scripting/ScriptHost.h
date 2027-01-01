@@ -23,7 +23,8 @@ enum class ScriptUnloadResult
 /**
  * C# on .NET in the engine (docs/engine/Game_Engine_Runtime_Guide.html, 4.2-4.3). Initialize starts the runtime from the
  * private .NET folder next to the executable (dotnet/: as in a shipped game, never an installed .NET), loads
- * Morava.ScriptCore.dll from the same folder and exchanges the two function tables of ScriptApi.h with it.
+ * Morava.ScriptCore.dll from the same folder and exchanges the two function tables of ScriptApi.h with it. Given a game library
+ * instead, it takes C# from there: the scripts compiled ahead into native code, as a phone needs them (ScriptHostBackend.h).
  *
  * A game's scripts are classes deriving from Morava.Entity in the game's assembly, loaded from bytes into a collectible
  * context (the file stays free for the next build) and unloaded again for a reload. .NET can't be stopped and started
@@ -36,13 +37,17 @@ class ScriptHost
 {
 public:
 	// Once per process, at startup (Application::OnInit); false when scripting isn't available
-	static bool Initialize();
+	// gameLibrary: a native library with the game's scripts in it; empty: .NET from its private folder
+	static bool Initialize(const std::filesystem::path& gameLibrary = {});
 	static void Shutdown();
 
 	static bool IsAvailable();
+	static bool HasGameLibrary(); // the game's scripts are in the library Initialize was given: they need no .dll
 	static const std::string& GetRuntimeVersion();             // "10.0.12"
-	static const std::filesystem::path& GetRuntimeDirectory(); // the base library's folder in dotnet/
+	static const std::filesystem::path& GetRuntimeDirectory(); // the base library's folder in dotnet/ (empty with a game library)
 
+	// With a game library only the file's name counts: the scripts of that name are in the library already. Unloading them there
+	// keeps their static fields as they are
 	static bool LoadGameAssembly(const std::filesystem::path& path);
 	static ScriptUnloadResult UnloadGameAssembly();
 	static bool IsGameAssemblyLoaded();

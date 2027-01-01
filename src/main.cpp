@@ -90,7 +90,13 @@ int main(int argc, char** argv)
 	SelectRendererAPI();
 
 	Application::Get()->SetClient(std::make_unique<EditorApplication>());
-	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse
+	ApplicationCommandLine commandLine = ApplicationCommandLine::Parse(argc, argv); // the options: see ApplicationCommandLine::Parse
+	if (!commandLine.ScriptLibrary.empty())
+	{
+		Log::GetLogger()->warn("Command line: --script-library is the player's: the editor loads the scripts it builds (ignored)");
+		commandLine.ScriptLibrary.clear();
+	}
+	Application::Get()->SetCommandLine(commandLine);
 #if defined(GRAPHICS_API_VULKAN)
 	if (!RHIContext::SelectGraphicsAPI(options)) // --rhi
 	{
