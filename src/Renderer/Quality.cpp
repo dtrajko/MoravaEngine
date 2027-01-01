@@ -25,9 +25,14 @@ static constexpr TierCost TierCosts[] = {
 	{ QualityTier::High, 0.62f, 1.82f, 0.3f, 7 * GB / 2 },
 	{ QualityTier::Medium, 0.33f, 1.16f, 0.0f, 7 * GB / 4 },
 	{ QualityTier::Low, 1.15f, 0.26f, 0.0f, 0 },
+	// Only for phones. Measured 2027-01-01 on a Mali-G57 MC2 (speed 1.3) with the Sample's Level1 at 2400 x 1080, and converted
+	{ QualityTier::Mobile, 0.08f, 0.24f, 0.0f, 0 },
+	{ QualityTier::MobileLow, 0.08f, 0.12f, 0.0f, 0 },
 };
 // Of a sixtieth of a second, 16.7 ms: the rest is for heavier views than the one the costs were measured in
 static constexpr float FrameBudgetMs = 10.0f;
+// On a phone of a thirtieth, 33.3 ms (ProjectWindow::PhoneFrameRateLimit)
+static constexpr float PhoneFrameBudgetMs = 25.0f;
 // A GPU in the processor shares its power with it, and was measured while the processor had nothing to do
 static constexpr float SharedPowerFactor = 0.75f;
 
@@ -49,23 +54,28 @@ QualityTier Quality::ChooseTier(const QualityGPU& gpu)
 {
 	if (gpu.Speed <= 0.0f || gpu.Pixels == 0)
 	{
-		return !gpu.Discrete ? QualityTier::Low : gpu.RayTracing ? QualityTier::High : QualityTier::Medium;
+		return gpu.Phone ? QualityTier::MobileLow : !gpu.Discrete ? QualityTier::Low : gpu.RayTracing ? QualityTier::High : QualityTier::Medium;
 	}
+	const float budget = gpu.Phone ? PhoneFrameBudgetMs : FrameBudgetMs;
 	for (const TierCost& cost : TierCosts)
 	{
+		if (IsMobileTier(cost.Tier) && !gpu.Phone)
+		{
+			continue;
+		}
 		const bool hasRays = cost.RayTracingShare == 0.0f || gpu.RayTracing;
 		const bool hasMemory = gpu.Memory == 0 || gpu.Memory >= cost.Memory;
-		if (hasRays && hasMemory && EstimateGpuMs(cost.Tier, gpu) <= FrameBudgetMs)
+		if (hasRays && hasMemory && EstimateGpuMs(cost.Tier, gpu) <= budget)
 		{
 			return cost.Tier;
 		}
 	}
-	return QualityTier::Low;
+	return gpu.Phone ? QualityTier::MobileLow : QualityTier::Low;
 }
 
 std::string Quality::DescribeChoice(const QualityGPU& gpu)
 {
-	std::string text = std::string(gpu.Discrete ? "a graphics card" : "in the processor") + (gpu.RayTracing ? ", with ray tracing" : ", without ray tracing");
+	std::string text = std::string(gpu.Phone ? "a phone's" : gpu.Discrete ? "a graphics card" : "in the processor") + (gpu.RayTracing ? ", with ray tracing" : ", without ray tracing");
 	if (gpu.Speed <= 0.0f || gpu.Pixels == 0)
 	{
 		return text + ", its speed not measured";
@@ -74,7 +84,13 @@ std::string Quality::DescribeChoice(const QualityGPU& gpu)
 	std::snprintf(numbers, sizeof(numbers), ", speed %.0f, %.1f GB, %.1f million pixels: a frame in about %.1f ms (High), %.1f ms (Medium), %.1f ms (Low)", gpu.Speed,
 		(double)gpu.Memory / (double)GB, (double)gpu.Pixels * 1e-6, EstimateGpuMs(QualityTier::High, gpu), EstimateGpuMs(QualityTier::Medium, gpu),
 		EstimateGpuMs(QualityTier::Low, gpu));
-	return text + numbers;
+	text += numbers;
+	if (gpu.Phone)
+	{
+		std::snprintf(numbers, sizeof(numbers), ", %.1f ms (Mobile), %.1f ms (MobileLow)", EstimateGpuMs(QualityTier::Mobile, gpu), EstimateGpuMs(QualityTier::MobileLow, gpu));
+		text += numbers;
+	}
+	return text;
 }
 
 bool Quality::SelfTest()
@@ -83,7 +99,7 @@ bool Quality::SelfTest()
 	struct Test
 	{
 		const char* Name;
-		QualityGPU GPU; // ray tracing, a card, speed, ray tracing speed, memory, pixels
+		QualityGPU GPU; // ray tracing, a card, speed, ray tracing speed, memory, pixels, a phone
 		QualityTier Expected;
 	};
 	const Test tests[] = {
@@ -102,6 +118,10 @@ bool Quality::SelfTest()
 		{ "an old card", { false, true, 8, 0, 2 * GB, FullHD }, QualityTier::Low },
 		{ "a small GPU in the processor", { false, false, 6, 0, 8 * GB, FullHD }, QualityTier::Low },
 		{ "a large GPU in the processor", { true, false, 45, 40, 16 * GB, FullHD }, QualityTier::Medium },
+		{ "a phone, not measured", { false, false, 0, 0, 8 * GB, 2400 * 1080, true }, QualityTier::MobileLow },
+		{ "a cheap phone (the Mali-G57 MC2)", { false, false, 1.3f, 0, 8 * GB, 2400 * 1080, true }, QualityTier::MobileLow },
+		{ "a phone three times as fast", { false, false, 4, 0, 8 * GB, 2400 * 1080, true }, QualityTier::Mobile },
+		{ "one of the fastest phones", { true, false, 12, 8, 12 * GB, 2400 * 1080, true }, QualityTier::Low },
 	};
 	bool passed = true;
 	for (const Test& test : tests)
@@ -121,6 +141,30 @@ bool Quality::SelfTest()
 	return passed;
 }
 
+
+// What the two tiers for phones have less than Low
+static void ApplyMobile(bool low, RenderSettings& settings)
+{
+	settings.SimpleLighting = true;
+	settings.ShadowsInTurn = true;
+	settings.SkipPrepass = true;
+	settings.SimpleUpscaling = true;
+	settings.SmallBloom = true;
+	settings.WaterCaustics = false;
+	settings.WaterReflection = false;
+	settings.ShadowedPointLights = 0;
+	settings.ShadowedSpotLights = low ? 0 : 1;
+	settings.RenderTextureInterval = low ? 8 : 4;
+	settings.RenderTextureScale = 0.5f;
+	settings.ProbeUpdateScale = 0.1f;
+	settings.ModelLodScale = 0.3f;
+	if (low)
+	{
+		settings.RenderScale = 0.5f;
+		settings.Bloom.Enabled = false;
+		settings.ParticleScale = 0.25f;
+	}
+}
 
 RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 {
@@ -152,6 +196,8 @@ RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 			settings.ShadowedSpotLights = 4;
 			settings.ShadowedPointLights = 2;
 			break;
+		case QualityTier::MobileLow:
+		case QualityTier::Mobile:
 		case QualityTier::Low:
 			settings.RayTracing = false;
 			settings.Shadows.Resolution = 1024;
@@ -170,6 +216,10 @@ RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 			settings.VolumetricLightSteps = 0;
 			settings.ShadowedSpotLights = 2;
 			settings.ShadowedPointLights = 1;
+			if (IsMobileTier(tier))
+			{
+				ApplyMobile(tier == QualityTier::MobileLow, settings);
+			}
 			break;
 	}
 	if (RHI::IsBasicLevel()) // (whatever the tier: the shaders have none of it)
@@ -184,7 +234,7 @@ RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 
 bool Quality::HasReducedTextures(QualityTier tier)
 {
-	return tier == QualityTier::Low;
+	return tier == QualityTier::Low || IsMobileTier(tier);
 }
 
 const char* Quality::Describe(QualityTier tier)
@@ -195,6 +245,8 @@ const char* Quality::Describe(QualityTier tier)
 		case QualityTier::High:   return "the scenes as they were made";
 		case QualityTier::Medium: return "no ray tracing (screen-space reflections), smaller shadow maps, fewer lamps' shadows";
 		case QualityTier::Low:    return "drawn at 75 % of the size, no ray tracing, the sky's reflections only, small shadow maps, the nearest lamps' shadows, no ambient occlusion, no light beams in the air, FXAA, half the particles, smaller textures (from the next scene on)";
+		case QualityTier::Mobile: return "as Low, for a phone's GPU: simple lighting and upscaling, a smaller bloom, no caustics or mirrored scene in the water, one spot light's shadows, other cameras' pictures every 4th frame";
+		case QualityTier::MobileLow: return "as Mobile at half the size, without bloom, with the sun's shadows only, other cameras' pictures every 8th frame";
 		case QualityTier::Auto:   return "the scenes as they were made";
 	}
 	return "";

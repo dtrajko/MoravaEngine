@@ -171,6 +171,7 @@ $problems = @($lines | Select-String -Pattern "Script error|self-test failed|cou
     Where-Object { $_.Line -notmatch "Could not find uniform" })
 "{0} ran {1:N0} s, log: {2} ({3} lines)" -f $exeName, $elapsed, $Log, $lines.Count
 if ($shell.ExitCode -ne 0) { "IT CRASHED or ended with an error: exit code $($shell.ExitCode)" }
+& (Join-Path $PSScriptRoot "Measured-Fps.ps1") -Lines $lines -Seconds $Seconds
 "Vulkan validation messages: $($validation.Count)"
 $validation | Select-Object -First 5 | ForEach-Object { "  $($_.Line)" }
 if ($webgpu.Count -gt 0 -or ($Extra -contains "webgpu"))

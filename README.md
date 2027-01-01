@@ -42,7 +42,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 **Platforms**: Windows 10 and 11 (Vulkan, DirectX 12, WebGPU), and Linux (Vulkan; built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
 
-**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts, menus that work by touch, and a gamepad to play with (there are no sticks on the screen yet): the main menu, the settings and the first level were tried. It is slow: 4 to 6 frames per second in the first level on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
+**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts, menus that work by touch, and a gamepad to play with (there are no sticks on the screen yet): the main menu, the settings and the first level were tried. It picks a quality level made for phones and runs at 22 to 24 frames per second in the first level and about 45 in the main menu, on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
 
 **Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
 
@@ -75,6 +75,10 @@ The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scri
 ![Level 1 of the Sample game on an Android phone, with one coin of 12 collected](Screenshots/2027-01-01_17-00-22.png)
 
 ![The settings of the Sample game on an Android phone, made for fingers](Screenshots/2027-01-01_19-04-51.png)
+
+The quality level made for phones, with the debug overlay on:
+
+![Level 1 on an Android phone at the quality level Mobile Low, 23 frames per second](Screenshots/2027-01-01_23-38-15.png)
 
 The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
 

@@ -157,12 +157,14 @@ static bool s_GameRunning = false;   // SetGameTime
 static float s_GameTimeScale = 1.0f;
 
 // Bloom (Resources/Shaders/BloomPass.glsl), with the settings of SceneHazelEnvMap's "Bloom Settings" panel
-static const uint32_t s_BloomLevelCount = 6; // level i is 1/2^(i+1) of the viewport size
+static const uint32_t s_MaxBloomLevels = 6; // level i is 1/2^(i+1) of the viewport size (small: 1/2^(i+2), one level less, as wide a glow)
 // Its chain, through the RHI (R2.3b): RHI textures the passes draw into and the composite samples
 struct BloomRHI
 {
-	RHI::TextureHandle Down[s_BloomLevelCount];
-	RHI::TextureHandle Up[s_BloomLevelCount - 1]; // the result is Up[0]
+	RHI::TextureHandle Down[s_MaxBloomLevels];
+	RHI::TextureHandle Up[s_MaxBloomLevels - 1]; // the result is Up[0]
+	bool Small = false;      // as made (RenderSettings::SmallBloom)
+	uint32_t GetLevelCount() const { return Small ? s_MaxBloomLevels - 1 : s_MaxBloomLevels; }
 	RHIPass Pass;
 	std::vector<RHI::BindingSetHandle> Sets; // one per pass: prefilter, downsamples, upsamples
 	RHI::Texture* SetsScene = nullptr;       // the scene's texture the sets read (made again for another one)
@@ -183,6 +185,7 @@ static ViewOptions s_ViewOptions;
 
 static Ref<Framebuffer> s_OverlayFramebuffer;
 static Ref<Framebuffer> s_SelectionMaskFramebuffer;
+static bool s_OverlayImagesEmpty = false; // both cleared, with nothing drawn since (RecordEditorOverlayPasses)
 static bool s_DebugDrawingsDrawn = false; // in the overlay, this frame
 // The overlay's and the selection mask's pipelines and their passes (R3.4: through the RHI)
 static OverlayPass s_OverlayPass;
@@ -262,6 +265,7 @@ static std::vector<glm::mat4> s_CulledBoxes; // the unit cube (0..1) to each cul
 static std::vector<glm::mat4> s_HiddenBoxes; // the same of those hidden behind others
 static Renderer::CullingStats s_CullingStats;
 static glm::mat4 s_CullingViewProjection = glm::mat4(1.0f);
+static bool s_PrepassSkipped = false; // by the last frame recorded (SkipsPrepass)
 static bool s_CullingFrozen = false; // s_CullingViewProjection is kept from an earlier frame (FreezeCulling)
 
 
@@ -862,6 +866,16 @@ static Probes s_Probes;
 // can't tell whether the sun reaches what a probe behind the camera sees.
 static ShadowMap s_ProbeSunShadowMap;
 static constexpr uint32_t ProbeSunShadowResolution = 2048;
+// The sun's shadow map of the probe volume kept for some updates (RenderSettings::ShadowsInTurn): the whole scene drawn into a map of 2048 x 2048
+// costs a phone more than the probe it is for. What moved since then lights the probes a moment later
+struct KeptProbeSunMap
+{
+	uint32_t UpdatesLeft = 0; // it is good for
+	glm::vec3 Sun = glm::vec3(0.0f), Center = glm::vec3(0.0f), Size = glm::vec3(0.0f);
+	glm::mat4 ViewProjection = glm::mat4(1.0f);
+};
+static KeptProbeSunMap s_KeptProbeSunMap;
+static constexpr uint32_t ProbeSunMapUpdates = 8;
 
 // A hash over bytes, continued from hash: for the numbers that tell whether something changed (the probes' scene version).
 // 8 bytes a step: each frame every mesh's matrix, every bone and every material goes through it. The shift brings a word's
@@ -999,6 +1013,9 @@ static EntityID s_WaterEntity = NoEntity; // the scene's water (at most one), No
 static void ExtractWater()
 {
 	s_WaterEntity = SceneData::ReadWater(*s_Scene, s_WaterSettings);
+	// (the quality tier's)
+	s_WaterSettings.Caustics = s_WaterSettings.Caustics && s_RenderSettings.WaterCaustics;
+	s_WaterSettings.PlanarReflection = s_WaterSettings.PlanarReflection && s_RenderSettings.WaterReflection;
 }
 
 // The scene's probe volume into s_ProbeVolumeSettings (Exists when the scene has one, see SceneData::ReadProbeVolume)
@@ -1031,7 +1048,7 @@ static float GetViewExposure()
 }
 static glm::vec4 GetDisplayTone()
 {
-	return glm::vec4(GetViewExposure(), s_TonemapHuePreservation, 0.0f, 0.0f);
+	return glm::vec4(GetViewExposure(), s_TonemapHuePreservation, 0.0f, s_RenderSettings.SimpleLighting ? 1.0f : 0.0f);
 }
 
 // Per-frame constant buffers of the mesh shaders (set 0): written once per frame, read by every mesh (s_FrameConstants).
@@ -1187,6 +1204,7 @@ static void CreateEditorOverlayResources()
 	s_OverlayFramebuffer = Framebuffer::Create(framebufferSpec);
 	framebufferSpec.DebugName = "SelectionMask";
 	s_SelectionMaskFramebuffer = Framebuffer::Create(framebufferSpec);
+	s_OverlayImagesEmpty = false;
 
 	// (Their pipelines: s_OverlayPass, made for their formats the first time they are drawn into)
 }
@@ -1213,10 +1231,21 @@ static float GetModelWorldSize(EntityID entry)
 	return boundsMin.x <= boundsMax.x ? glm::length(boundsMax - boundsMin) : 1.0f;
 }
 
-// Draws the editor overlays into s_OverlayFramebuffer and s_SelectionMaskFramebuffer. Both are rendered every frame (cleared
-// when there is nothing to show): the viewport composite samples them, so they always need valid content.
+// Draws the editor overlays into s_OverlayFramebuffer and s_SelectionMaskFramebuffer. The viewport composite samples them
+// every frame, so they always need valid content: with nothing to show they are cleared once and stay as they are (a game: always)
 static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 {
+	const bool nothing = s_ViewOptions.Selection.empty() && s_ViewOptions.PrimarySelection == NoEntity && s_ViewOptions.Overlays.Wireframe == OverlayScopeOff &&
+		s_ViewOptions.Overlays.BoundingBoxes == OverlayScopeOff && s_ViewOptions.Overlays.Vectors == OverlayScopeOff && !s_Probes.ShowsSpheres() &&
+		!s_ViewOptions.ShowCulled && !s_ViewOptions.ShowFoliageCells && !DebugDraw::HasDrawings();
+	if (nothing && s_OverlayImagesEmpty)
+	{
+		s_OverlayPass.ResetDrawn();
+		s_DebugDrawingsDrawn = false;
+		DebugDraw::Record(commandList, DebugDraw::RecordInfo());
+		return;
+	}
+	s_OverlayImagesEmpty = nothing;
 	const glm::mat4 viewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
 	s_OverlayPass.ResetDrawn();
 	// The models, when an overlay draws them (the player's view draws none: no walk through the scene each frame)
@@ -1966,6 +1995,7 @@ void Renderer::Init()
 		s_Probes.Create(s_ScenePass.GetFramebufferInfo());
 		// The probes' own shadow map of the sun, in the capture's descriptor set
 		s_ProbeSunShadowMap.Create(ProbeSunShadowResolution, 1);
+		s_KeptProbeSunMap = KeptProbeSunMap();
 		// The glass maps beside all the shadow maps (bindings 6, 8, 9 and 22 to 27 of set 0)
 		CreateGlassShadowMaps();
 		// binding 15: the ambient occlusion image, 16: the ray-traced reflection image (the water's reflection pass and the
@@ -2065,8 +2095,8 @@ void Renderer::Shutdown()
 // Instanced draws in the main view's passes, through the RHI: the foliage's copies (FoliageRenderer::CullMainView: a
 // draw per mesh of a species for each run of its cells in view) and the repeated static meshes (MeshInstancing),
 // the copies' transforms from the instance buffer in slot 1 (where the prepass's other draws have their previous
-// transforms). gbuffer: the G-buffer prepass's (drawn last there), else the scene pass's
-static void RecordInstanced(PassHelpers::DrawState& state, const std::vector<FoliageRenderer::Draw>& draws, RHI::Buffer* instances, bool gbuffer)
+// transforms). gbuffer: the G-buffer prepass's (drawn last there), else the scene pass's (tested: in a frame without the prepass)
+static void RecordInstanced(PassHelpers::DrawState& state, const std::vector<FoliageRenderer::Draw>& draws, RHI::Buffer* instances, bool gbuffer, bool tested = false)
 {
 	if (draws.empty() || !instances)
 	{
@@ -2077,7 +2107,7 @@ static void RecordInstanced(PassHelpers::DrawState& state, const std::vector<Fol
 	{
 		RHI::BindingSet* materialSet = draw.Material->GetBindingSet();
 		::Model* model = const_cast<::Model*>(draw.Model);
-		RHI::GraphicsPipeline* pipeline = gbuffer ? s_GBuffer.GetInstancedPipeline(draw.Material->IsCutout()) : s_ScenePass.GetInstancedPipeline();
+		RHI::GraphicsPipeline* pipeline = gbuffer ? s_GBuffer.GetInstancedPipeline(draw.Material->IsCutout()) : s_ScenePass.GetInstancedPipeline(tested);
 		if (!materialSet || !state.Set(pipeline, { s_Data.FrameSet.Get(), materialSet }, model->GetVertexBuffer()->GetRHIBuffer(),
 			model->GetIndexBuffer()->GetRHIBuffer(), instances))
 		{
@@ -2226,6 +2256,7 @@ struct MeshPassDraw
 	bool ViewModel = false;
 	const glm::vec4* CullPlanes = nullptr;
 	bool WholeTerrain = false;
+	bool Tested = false; // the main view's scene pass in a frame without the prepass (SkipsPrepass): with the depth-tested pipelines
 };
 
 // A model into a mesh pass, through the RHI (the frame set, the material's, the bones; the prepass's previous transforms in
@@ -2250,6 +2281,11 @@ static void RecordModel(PassHelpers::DrawState& state, const Ref<::Model>& model
 			pipeline = draws.Terrain ? s_GBuffer.GetTerrainPipeline() : s_GBuffer.GetPipeline(draws.Skinned, draw.Cutout);
 			break;
 		case MeshPass::Scene:
+			if (pass.Tested)
+			{
+				pipeline = draws.Terrain ? s_ScenePass.GetDepthTestedTerrainPipeline(false) : s_ScenePass.GetDepthTestedPipeline(draws.Skinned, draw.Cutout);
+				break;
+			}
 			pipeline = draws.Terrain ? s_ScenePass.GetTerrainPipeline() : s_ScenePass.GetMeshPipeline(draws.Skinned);
 			break;
 		default:
@@ -2277,12 +2313,13 @@ static void RecordModel(PassHelpers::DrawState& state, const Ref<::Model>& model
 }
 
 // A submitted model into one of the main view's passes
-static void RecordModel(PassHelpers::DrawState& state, const SubmittedModel& submitted, Renderer::MeshPass pass, bool viewModel = false)
+static void RecordModel(PassHelpers::DrawState& state, const SubmittedModel& submitted, Renderer::MeshPass pass, bool viewModel = false, bool tested = false)
 {
 	MeshPassDraw draw;
 	draw.Pass = pass;
 	draw.FrameSet = s_Data.FrameSet.Get();
 	draw.ViewModel = viewModel;
+	draw.Tested = tested;
 	RecordModel(state, submitted.Model, submitted.Transform, submitted.Materials, submitted.FirstDraw, draw);
 }
 
@@ -2762,31 +2799,57 @@ static void RecordGlassShadowLayer(ShadowPass& pass, const GlassShadowMap& map, 
 
 // The shadow map cascades of the sun (see Shadows.h), recorded at the start of the frame, before the geometry
 // pass that samples them. Every submitted model casts; the grid and the skybox don't.
+// Some cascades are kept for a frame or two: their layers and their matrices stay as they were drawn.
 // The farthest cascade is drawn every other frame (the speed PR, 2026-12-07: in the shooter's base it had most of the sun's
-// shadow draws, 900 of 1200, and half its time): in between, its layer and its matrix stay as they were drawn. Not kept when
-// the last frame didn't draw it, when the sun or the shadow settings changed, or when the cascade moved more than an
-// eighth of its width (the camera turned fast or jumped): then it is drawn as the others.
-static ShadowCascade s_FarCascade;     // as last drawn
-static bool s_FarCascadeDrawn = false;             // by the last frame (this one may keep it)
-static glm::vec3 s_FarCascadeSun = glm::vec3(0.0f);
-static ShadowSettings s_FarCascadeSettings;
-static uint32_t s_FarCascadeResolution = 0;
-static constexpr float FarCascadeDrift = 0.25f;    // of the map's clip space (-1 to 1): an eighth of its width
-
-static bool KeepFarCascade(const ShadowCascade& fresh, const glm::vec3& sun)
+// shadow draws, 900 of 1200, and half its time). On a phone's quality levels (RenderSettings::ShadowsInTurn) the nearest one is
+// drawn every frame and the three others one after the other, a cascade each frame: most of their cost is vertices, which
+// a phone's GPU has less speed for. Not kept when the sun or the shadow settings changed, or when the cascade moved more
+// than an eighth of its width (the camera turned fast or jumped).
+struct KeptCascade
 {
-	const ShadowSettings& settings = s_RenderSettings.Shadows;
-	const ShadowSettings& kept = s_FarCascadeSettings;
-	if (!s_FarCascadeDrawn || sun != s_FarCascadeSun || s_ShadowMap.GetResolution() != s_FarCascadeResolution || settings.Distance != kept.Distance ||
-		settings.Resolution != kept.Resolution || settings.SplitLambda != kept.SplitLambda || settings.DepthBias != kept.DepthBias ||
-		settings.SlopeBias != kept.SlopeBias)
+	ShadowCascade Cascade; // as last drawn
+	uint32_t Age = 0;      // frames since then, this one included; 0: nothing to keep
+};
+static std::array<KeptCascade, ShadowCascadeCount> s_KeptCascades;
+static glm::vec3 s_KeptCascadesSun = glm::vec3(0.0f); // what they were drawn with
+static ShadowSettings s_KeptCascadesSettings;
+static uint32_t s_KeptCascadesResolution = 0;
+static constexpr float KeptCascadeDrift = 0.25f; // of the map's clip space (-1 to 1): an eighth of its width
+
+static void ForgetKeptCascades()
+{
+	s_KeptCascades.fill(KeptCascade());
+}
+
+static bool KeepsCascade(uint32_t cascade, const ShadowCascade& fresh)
+{
+	const KeptCascade& kept = s_KeptCascades[cascade];
+	// How long a cascade is good for: until its next turn
+	const uint32_t frames = s_RenderSettings.ShadowsInTurn ? (cascade == 0 ? 1 : ShadowCascadeCount - 1) : (cascade == ShadowCascadeCount - 1 ? 2 : 1);
+	if (kept.Age == 0 || kept.Age >= frames)
 	{
 		return false;
 	}
 	// The fresh cascade's middle, seen through the kept one
 	const glm::vec4 middle = glm::inverse(fresh.ViewProjection) * glm::vec4(0.0f, 0.0f, 0.5f, 1.0f);
-	const glm::vec4 inKept = s_FarCascade.ViewProjection * (middle / middle.w);
-	return std::abs(inKept.x) < FarCascadeDrift && std::abs(inKept.y) < FarCascadeDrift;
+	const glm::vec4 inKept = kept.Cascade.ViewProjection * (middle / middle.w);
+	return std::abs(inKept.x) < KeptCascadeDrift && std::abs(inKept.y) < KeptCascadeDrift;
+}
+
+// Forgets all of them when they were drawn with another sun or other settings
+static void CheckKeptCascades(const glm::vec3& sun)
+{
+	const ShadowSettings& settings = s_RenderSettings.Shadows;
+	const ShadowSettings& kept = s_KeptCascadesSettings;
+	if (sun != s_KeptCascadesSun || s_ShadowMap.GetResolution() != s_KeptCascadesResolution || settings.Distance != kept.Distance ||
+		settings.Resolution != kept.Resolution || settings.SplitLambda != kept.SplitLambda || settings.DepthBias != kept.DepthBias ||
+		settings.SlopeBias != kept.SlopeBias)
+	{
+		ForgetKeptCascades();
+		s_KeptCascadesSun = sun;
+		s_KeptCascadesSettings = settings;
+		s_KeptCascadesResolution = s_ShadowMap.GetResolution();
+	}
 }
 
 static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& boundsMin, const glm::vec3& boundsMax)
@@ -2795,7 +2858,7 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 	if (!s_ShadowMap.IsValid() || !s_Lights.Sun.Enabled || !s_Lights.Sun.CastShadows || s_Lights.Sun.Intensity <= 0.0f ||
 		!s_ShadowPipeline.IsValid() || !s_ShadowPipelineAnim.IsValid())
 	{
-		s_FarCascadeDrawn = false;
+		ForgetKeptCascades();
 		WriteShadowUniforms(); // shadows off
 		return;
 	}
@@ -2815,19 +2878,31 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 	}
 	if (glm::any(glm::isnan(cameraPosition)) || glm::any(glm::isnan(cornerRays[0])))
 	{
-		s_FarCascadeDrawn = false;
+		ForgetKeptCascades();
 		WriteShadowUniforms(); // the camera has no valid matrices yet (first frame): no shadows
 		return;
 	}
 
 	ComputeShadowCascades(cameraPosition, cameraForward, cornerRays, camera.GetPerspectiveNearClip(), s_RenderSettings.Shadows, s_Lights.Sun.GetDirection(),
 		boundsMin, boundsMax, s_ShadowCascades);
-	constexpr uint32_t farCascade = ShadowCascadeCount - 1;
-	const glm::vec3 sun = s_Lights.Sun.GetDirection();
-	const bool keepFar = KeepFarCascade(s_ShadowCascades[farCascade], sun);
-	if (keepFar)
+	CheckKeptCascades(s_Lights.Sun.GetDirection());
+	std::array<bool, ShadowCascadeCount> keeps = {};
+	// In turn: the one kept longest is next, and the others stay (in the first frames, and after a jump, more are drawn)
+	for (uint32_t cascade = 0; cascade < ShadowCascadeCount; cascade++)
 	{
-		s_ShadowCascades[farCascade] = s_FarCascade; // its layer as it was drawn (the shaders read this matrix)
+		KeptCascade& kept = s_KeptCascades[cascade];
+		keeps[cascade] = KeepsCascade(cascade, s_ShadowCascades[cascade]);
+		if (keeps[cascade])
+		{
+			s_ShadowCascades[cascade] = kept.Cascade; // its layer as it was drawn (the shaders read this matrix)
+			kept.Age++;
+			continue;
+		}
+		// (drawn below. Before its turn, the first time or after a jump, the three are drawn in one frame and would stay in
+		// step: each is given its own place in the turn)
+		const bool early = s_RenderSettings.ShadowsInTurn && cascade > 0 && kept.Age < ShadowCascadeCount - 1;
+		kept.Cascade = s_ShadowCascades[cascade];
+		kept.Age = early ? cascade : 1;
 	}
 
 	Profiler::Scope sunScope(commandList, "Sun Shadows", "The sun's shadow map: the scene's depth seen from the sun, one cascade "
@@ -2838,7 +2913,7 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 	const float depthBias = s_RenderSettings.Shadows.DepthBias, slopeBias = s_RenderSettings.Shadows.SlopeBias;
 	for (uint32_t cascade = 0; cascade < ShadowCascadeCount; cascade++)
 	{
-		if (cascade == farCascade && keepFar)
+		if (keeps[cascade])
 		{
 			continue;
 		}
@@ -2850,14 +2925,6 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 		s_ShadowMap.EndPass(commandList, cascade);
 		RecordGlassShadowLayer(pass, s_ShadowGlass, s_ShadowMap, cascade, s_ShadowCascades[cascade].ViewProjection, glm::vec4(s_Lights.Sun.GetDirection(), 0.0f),
 			depthBias, slopeBias);
-	}
-	s_FarCascadeDrawn = !keepFar;
-	if (!keepFar)
-	{
-		s_FarCascade = s_ShadowCascades[farCascade];
-		s_FarCascadeSun = sun;
-		s_FarCascadeSettings = s_RenderSettings.Shadows;
-		s_FarCascadeResolution = s_ShadowMap.GetResolution();
 	}
 	s_ShadowsRendered = true;
 	WriteShadowUniforms();
@@ -3026,9 +3093,10 @@ static OcclusionCulling::View GetOcclusionView()
 	return view;
 }
 
+// (not after a frame without the prepass, as a phone's quality levels have them: it is found from the prepass's depth)
 static bool HidesMeshes()
 {
-	return s_ViewOptions.OcclusionCulling && s_ViewOptions.FrustumCulling && !Application::Get()->GetCommandLine().NoOcclusionCulling;
+	return !s_PrepassSkipped && s_ViewOptions.OcclusionCulling && s_ViewOptions.FrustumCulling && !Application::Get()->GetCommandLine().NoOcclusionCulling;
 }
 
 // Occlusion culling of the main view: of the meshes in the camera's frustum, the ones hidden behind others (OcclusionCulling)
@@ -3223,6 +3291,22 @@ const Renderer::LodStats& Renderer::GetLodStats()
 // ChooseChunk). A cube face is 32 x 32 pixels: a meter at 100 m is far below one of them
 static constexpr float ProbeCaptureTerrainTolerance = 8.0f;
 
+// The quality level's wish to draw the meshes only once (RenderSettings::SkipPrepass): without ambient occlusion and screen-space reflections the
+// prepass only saves pixels that are covered later, which a phone's GPU does by itself. Whether this frame can: nothing in it needs the
+// G-buffer or the depth before the scene pass (known after CullMainView). Foliage and a cutout mesh drawn instanced have no
+// shader that cuts away by itself; the view models would be cut by the walls they reach into
+static bool SkipsPrepass()
+{
+	if (!s_RenderSettings.SkipPrepass || s_RenderSettings.AmbientOcclusion.Enabled || s_ViewOptions.DebugView != 0 || GetViewAntialiasing() == AntialiasingMode::TAA ||
+		(s_RenderSettings.Reflections.Enabled && (s_RenderSettings.Reflections.ScreenSpace || ReflectionsTraceRays())) || Decals::HasDecals() ||
+		!s_SubmittedViewModels.empty() || (s_ViewOptions.Foliage && !FoliageRenderer::GetMainViewDraws().empty()))
+	{
+		return false;
+	}
+	const std::vector<FoliageRenderer::Draw>& instanced = MeshInstancing::GetDraws();
+	return std::none_of(instanced.begin(), instanced.end(), [](const FoliageRenderer::Draw& draw) { return draw.Material->IsCutout(); });
+}
+
 static void RecordProbeUpdate(RHI::CommandList* commandList)
 {
 	if (!s_Probes.HasCapture())
@@ -3252,6 +3336,7 @@ static void RecordProbeUpdate(RHI::CommandList* commandList)
 		s_ShadowPipeline.IsValid() && s_ShadowPipelineAnim.IsValid() && !s_SubmittedModels.empty();
 	glm::mat4 sunViewProjection(1.0f);
 	float sunTexelWorldSize = 0.0f;
+	bool keepsSunMap = false;
 	if (sunShadows)
 	{
 		const glm::vec3 towardsSun = s_Lights.Sun.GetDirection();
@@ -3272,7 +3357,25 @@ static void RecordProbeUpdate(RHI::CommandList* commandList)
 		const glm::mat4 view = glm::lookAt(center + towardsSun * eyeDistance, center, up);
 		sunViewProjection = glm::orthoRH_ZO(-radius, radius, -radius, radius, 0.0f, eyeDistance - away + 1.0f) * view;
 		sunTexelWorldSize = 2.0f * radius / (float)ProbeSunShadowResolution;
-
+		KeptProbeSunMap& kept = s_KeptProbeSunMap;
+		keepsSunMap = s_RenderSettings.ShadowsInTurn && kept.UpdatesLeft > 0 && kept.Sun == towardsSun && kept.Center == center && kept.Size == s_ProbeVolumeSettings.Size;
+		if (keepsSunMap)
+		{
+			kept.UpdatesLeft--;
+			sunViewProjection = kept.ViewProjection;
+		}
+		else
+		{
+			kept = { ProbeSunMapUpdates - 1, towardsSun, center, s_ProbeVolumeSettings.Size, sunViewProjection };
+		}
+	}
+	else
+	{
+		s_KeptProbeSunMap.UpdatesLeft = 0;
+	}
+	if (sunShadows && !keepsSunMap)
+	{
+		const glm::vec3 towardsSun = s_Lights.Sun.GetDirection();
 		Profiler::Scope sunScope(commandList, "Probe Sun Shadow", "The sun's shadow map of the whole probe volume: every shadow "
 			"caster drawn once from the sun. The scene's own cascades only cover what the camera sees, and a probe also sees "
 			"what is behind the camera.");
@@ -3772,6 +3875,9 @@ void Renderer::GeometryPass()
 
 		// The G-buffer prepass: the opaque meshes' normals, roughness, motion and depth, before the scene pass
 		CullMainView();
+		const bool skipsPrepass = SkipsPrepass();
+		s_PrepassSkipped = skipsPrepass;
+		if (!skipsPrepass)
 		{
 			Profiler::Scope prepassScope(drawList, "G-Buffer Prepass", "The surface data of every pixel (normal, "
 				"roughness, motion, depth) for the effects that need it before or after the lighting, such as ambient occlusion: "
@@ -3879,24 +3985,41 @@ void Renderer::GeometryPass()
 		sceneTarget.Color = sceneColor;
 		sceneTarget.Depth = sceneDepth;
 		sceneTarget.ClearColor = RHI::Color(0.1f, 0.1f, 0.1f, 1.0f); // (the skybox covers what no mesh does)
-		sceneTarget.KeepDepth = true;                                // the prepass's
+		sceneTarget.KeepDepth = !skipsPrepass;                       // the prepass's
 		s_ScenePass.Begin(scene, sceneTarget);
 
+		auto recordSkybox = [&]()
 		{
 			Profiler::Scope skyboxScope(drawList, "Skybox", "The environment map on a cube around the camera: the "
 				"background wherever no mesh is drawn (only those pixels are shaded: the prepass's depth hides the rest).");
 			Renderer::RenderSkybox(scene);
+		};
+		if (!skipsPrepass)
+		{
+			recordSkybox();
 		}
 
 		{
 			Profiler::Scope meshesScope(drawList, "Opaque Meshes", "Every mesh in the camera's view (the others are "
 				"culled by their boxes), one draw call per mesh, with its material: the PBR fragment shader runs once for each covered "
 				"pixel (the depth test keeps only the surface the G-buffer prepass found in front). Usually the biggest part of the frame.");
-			for (const SubmittedModel& submitted : s_SubmittedModels)
+			if (skipsPrepass)
 			{
-				RecordModel(scene, submitted, MeshPass::Scene);
+				// The nearest first, as the prepass does
+				SortNearestFirst(s_Data.SceneData.SceneCamera.Camera.GetPosition());
+				for (const auto& [distance, index] : s_NearestFirst)
+				{
+					RecordModel(scene, s_SubmittedModels[index], MeshPass::Scene, false, true);
+				}
 			}
-			RecordInstanced(scene, MeshInstancing::GetDraws(), MeshInstancing::GetInstanceBuffer(), false);
+			else
+			{
+				for (const SubmittedModel& submitted : s_SubmittedModels)
+				{
+					RecordModel(scene, submitted, MeshPass::Scene);
+				}
+			}
+			RecordInstanced(scene, MeshInstancing::GetDraws(), MeshInstancing::GetInstanceBuffer(), false, skipsPrepass);
 			if (s_ViewOptions.Foliage)
 			{
 				RecordInstanced(scene, FoliageRenderer::GetMainViewDraws(), FoliageRenderer::GetMainViewInstanceBuffer(), false);
@@ -3906,6 +4029,10 @@ void Renderer::GeometryPass()
 			{
 				RecordModel(scene, submitted, MeshPass::Scene, true);
 			}
+		}
+		if (skipsPrepass)
+		{
+			recordSkybox(); // where the meshes left the depth cleared
 		}
 		// The trails' marks on the opaque surfaces (the water and the glass, next, see them)
 		if (Trails::HasPoints())
@@ -4063,12 +4190,21 @@ void Renderer::RenderGrid(PassHelpers::DrawState& state)
 
 static uint32_t BloomLevelSize(uint32_t viewportSize, uint32_t level)
 {
-	return std::max<uint32_t>(viewportSize >> (level + 1), 1);
+	return std::max<uint32_t>(viewportSize >> (level + (s_Bloom.Small ? 2 : 1)), 1);
 }
 
 static void CreateBloomTextures()
 {
-	for (uint32_t i = 0; i < s_BloomLevelCount; i++)
+	s_Bloom.Small = s_RenderSettings.SmallBloom;
+	for (uint32_t i = 0; i < s_MaxBloomLevels; i++)
+	{
+		s_Bloom.Down[i] = nullptr; // (freed after the frames that use them)
+		if (i < s_MaxBloomLevels - 1)
+		{
+			s_Bloom.Up[i] = nullptr;
+		}
+	}
+	for (uint32_t i = 0; i < s_Bloom.GetLevelCount(); i++)
 	{
 		RHI::TextureDesc desc;
 		desc.Width = BloomLevelSize(s_ViewportWidth, i);
@@ -4080,7 +4216,7 @@ static void CreateBloomTextures()
 		desc.KeepInitialState = true;
 		desc.DebugName = "BloomDown" + std::to_string(i);
 		s_Bloom.Down[i] = RHI::GetDevice()->CreateTexture(desc);
-		if (i < s_BloomLevelCount - 1)
+		if (i < s_Bloom.GetLevelCount() - 1)
 		{
 			desc.DebugName = "BloomUp" + std::to_string(i);
 			s_Bloom.Up[i] = RHI::GetDevice()->CreateTexture(desc);
@@ -4135,14 +4271,15 @@ static void CreateBloomBindingSets(RHI::Texture* scene)
 		s_Bloom.Sets.push_back(s_Bloom.Pass.CreateBindingSet(desc));
 	};
 	addPass(scene, scene); // prefilter: scene -> down 0 (binding 1 only read by the upsample passes, but every binding needs a texture)
-	for (uint32_t i = 1; i < s_BloomLevelCount; i++)
+	const int levels = (int)s_Bloom.GetLevelCount();
+	for (int i = 1; i < levels; i++)
 	{
 		addPass(s_Bloom.Down[i - 1].Get(), s_Bloom.Down[i - 1].Get()); // down i-1 -> down i
 	}
-	for (int i = (int)s_BloomLevelCount - 2; i >= 0; i--)
+	for (int i = levels - 2; i >= 0; i--)
 	{
 		// up i = down i + (the smallest level, or up i+1) upsampled
-		addPass(s_Bloom.Down[i].Get(), i == (int)s_BloomLevelCount - 2 ? s_Bloom.Down[i + 1].Get() : s_Bloom.Up[i + 1].Get());
+		addPass(s_Bloom.Down[i].Get(), i == levels - 2 ? s_Bloom.Down[i + 1].Get() : s_Bloom.Up[i + 1].Get());
 	}
 	s_Bloom.SetsScene = scene;
 }
@@ -4202,11 +4339,12 @@ static void RecordBloomPasses()
 		commandList->SetTextureState(target, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 	};
 	drawPass(s_Bloom.Down[0].Get(), ModePrefilter);
-	for (uint32_t i = 1; i < s_BloomLevelCount; i++)
+	const int levels = (int)s_Bloom.GetLevelCount();
+	for (int i = 1; i < levels; i++)
 	{
 		drawPass(s_Bloom.Down[i].Get(), ModeDownsample);
 	}
-	for (int i = (int)s_BloomLevelCount - 2; i >= 0; i--)
+	for (int i = levels - 2; i >= 0; i--)
 	{
 		drawPass(s_Bloom.Up[i].Get(), ModeUpsample);
 	}
@@ -4384,7 +4522,7 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 	frame.CpuMs = Profiler::GetSmoothedCpuFrameMs();
 	frame.Antialiasing = DescribeAntialiasing(results);
 	frame.RenderScale = DescribeRenderScale(results);
-	frame.Level = RHI::IsBasicLevel() ? RHI::GetBasicReason() == "--basic" ? "Basic (--basic)" : "Basic (the GPU has no more)" : "";
+	frame.Level = RHI::IsBasicLevel() ? RHI::GetBasicReason() == "--basic" ? "Basic (--basic)" : RHI::GetBasicReason() == RHI::BasicForPhone ? "Basic (a phone)" : "Basic (the GPU has no more)" : "";
 	frame.SwitchedOff = RHI::DescribeSwitchedOff();
 	frame.GpuHealth = RHI::DescribeGpuHealth();
 	{
@@ -4859,7 +4997,7 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 		Profiler::CountRenderPass(width, height);
 		if (spatial)
 		{
-			s_Upscaler.RecordSharpen(commandList, pictureColor->GetDesc().Format);
+			s_Upscaler.RecordFinish(commandList, pictureColor->GetDesc().Format);
 		}
 		else
 		{
@@ -5355,8 +5493,13 @@ void Renderer::Draw(::Camera* camera)
 		s_ViewportCompositeFramebuffer->Resize(s_ViewportWidth, s_ViewportHeight);
 		s_OverlayFramebuffer->Resize(s_ViewportWidth, s_ViewportHeight);
 		s_SelectionMaskFramebuffer->Resize(s_ViewportWidth, s_ViewportHeight);
+		s_OverlayImagesEmpty = false;
 		ResizeBloomResources();
 		s_ViewportFBNeedsResize = false;
+	}
+	if (s_Bloom.Small != s_RenderSettings.SmallBloom)
+	{
+		ResizeBloomResources(); // another quality tier
 	}
 	if (s_SSAO.IsHalfResolution() != s_RenderSettings.AmbientOcclusion.HalfResolution)
 	{
@@ -5388,7 +5531,7 @@ void Renderer::Draw(::Camera* camera)
 	temporalImages.Motion = s_GBuffer.GetMotionTexture();
 	temporalImages.Depth = s_GBuffer.GetDepthTexture();
 	s_Antialiasing.Prepare(s_AntialiasingTarget, GetViewAntialiasing(), s_RenderSize.x, s_RenderSize.y, &temporalImages, s_ViewportWidth, s_ViewportHeight);
-	s_Upscaler.Prepare(IsUpscaling() && GetViewAntialiasing() != AntialiasingMode::TAA, s_RenderSize, glm::uvec2(s_ViewportWidth, s_ViewportHeight));
+	s_Upscaler.Prepare(IsUpscaling() && GetViewAntialiasing() != AntialiasingMode::TAA, s_RenderSettings.SimpleUpscaling, s_RenderSize, glm::uvec2(s_ViewportWidth, s_ViewportHeight));
 
 	// The per-frame set of what the renderer holds now (after everything above that may have replaced a part of it), and
 	// the water reflection's
@@ -5415,6 +5558,9 @@ void Renderer::Draw(::Camera* camera)
 		inputs.HuePreservation = s_TonemapHuePreservation;
 		inputs.HazeParams = s_HazeParams;
 		inputs.FrameSlot = FrameSlot();
+		inputs.SimpleLighting = s_RenderSettings.SimpleLighting;
+		inputs.Interval = s_RenderSettings.RenderTextureInterval;
+		inputs.Scale = s_RenderSettings.RenderTextureScale;
 		s_TextureViews.Update(*s_Scene, inputs);
 	}
 
@@ -5716,6 +5862,8 @@ const EyeAdaptation& Renderer::GetEyeAdaptation()
 
 void Renderer::OnSceneReplaced()
 {
+	s_KeptProbeSunMap = KeptProbeSunMap();
+	ForgetKeptCascades();
 	s_Probes.RequestReset(); // what the probes captured belongs to the scene that went
 	Antialiasing::ResetHistory(s_AntialiasingTarget); // and so does TAA's picture
 	s_HasLastSceneColor = false; // and what the reflections in screen space would show
@@ -5860,6 +6008,9 @@ QualityGPU Renderer::GetQualityGPU()
 	QualityGPU gpu;
 	gpu.RayTracing = RayTracing::IsSupported();
 	gpu.Discrete = RHI::GetDevice()->GetDeviceInfo().Discrete;
+#if defined(__ANDROID__)
+	gpu.Phone = true;
+#endif
 	const RHI::GpuSpeed speed = GpuSpeedTest::GetOrMeasure();
 	gpu.Speed = speed.Speed;
 	gpu.RayTracingSpeed = speed.RayTracingSpeed;

@@ -87,17 +87,23 @@ float GeometrySmith(vec3 N, vec3 V, vec3 L, float roughness)
     return ggx1 * ggx2;
 }
 
+// To the fifth power by multiplying: a phone's GPU is slow at pow
+float FifthPower(float x)
+{
+	return (x * x) * (x * x) * x;
+}
+
 // Shlick's approximation of the Fresnel factor. The cosine of two normalized vectors can come out as a little more than 1, and
 // pow of a negative number is undefined: Direct3D 12 makes it a NaN (single white dots on surfaces seen straight on, spread by
 // the bloom), so 1 - cosTheta is kept in 0..1.
 vec3 fresnelSchlick(vec3 F0, float cosTheta)
 {
-	return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+	return F0 + (1.0 - F0) * FifthPower(clamp(1.0 - cosTheta, 0.0, 1.0));
 }
 
 vec3 fresnelSchlickRoughness(vec3 F0, float cosTheta, float roughness)
 {
-    return F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+    return F0 + (max(vec3(1.0 - roughness), F0) - F0) * FifthPower(clamp(1.0 - cosTheta, 0.0, 1.0));
 } 
 
 // ---------------------------------------------------------------------------------------------------
@@ -323,6 +329,20 @@ vec3 IndirectSpecular(vec3 P, vec3 N, vec3 V, vec3 R, float roughness)
 	return environment * EnvironmentVisibility(P, N, V, R);
 }
 
+// The same for simple lighting, without asking the probes again: arriving is the diffuse light they gave for the point
+// (IndirectDiffuse). What hides the environment from the surface's whole half sphere hides it from the reflection too,
+// more or less.
+vec3 IndirectSpecularSimple(vec3 N, vec3 R, float roughness, vec3 arriving)
+{
+	vec3 environment = textureLod(u_EnvRadianceTex, RotateVectorAboutY(u_EnvMapRotation, R), roughness * textureQueryLevels(u_EnvRadianceTex)).rgb;
+	if (u_ProbeOrigin.w < 0.5 || u_ProbeBiases.z < 0.5)
+	{
+		return environment;
+	}
+	const vec3 brightness = vec3(0.2126, 0.7152, 0.0722);
+	return environment * clamp(dot(arriving, brightness) / max(dot(EnvironmentIrradiance(N), brightness), 0.0001), 0.0, 1.0);
+}
+
 // The ambient occlusion image's value for the pixel being drawn (the image has the viewport's size; of a single white
 // texel its edge is read)
 float ScreenAmbientOcclusion()
@@ -371,15 +391,17 @@ vec3 IndirectLight(vec3 F0, vec3 Lr, float ao)
 {
 	vec3 F = fresnelSchlickRoughness(F0, m_Params.NdotV, m_Params.Roughness);
 	vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
-	vec3 diffuse = m_Params.Albedo * IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+	vec3 arriving = IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+	vec3 diffuse = m_Params.Albedo * arriving;
 
 	// Sample BRDF Lut, 1.0 - roughness for y-coord because texture was generated (in Sparky) for gloss model
 	vec2 specularBRDF = SampleBRDFLUT(m_Params.NdotV, m_Params.Roughness);
 	// What the surface reflects: the environment (darkened by the probes and by the ambient occlusion, which both stand
 	// for what the scene hides of it), or where a ray found a reflection, what it found (it met whatever hides the
 	// environment, so nothing is taken off it)
-	vec3 reflected = IndirectSpecular(Input.WorldPosition, m_Params.Normal, m_Params.View, Lr, m_Params.Roughness) *
-		SpecularOcclusion(ao, m_Params.NdotV, m_Params.Roughness);
+	vec3 reflected = u_SimpleLighting ? IndirectSpecularSimple(m_Params.Normal, Lr, m_Params.Roughness, arriving) :
+		IndirectSpecular(Input.WorldPosition, m_Params.Normal, m_Params.View, Lr, m_Params.Roughness);
+	reflected *= SpecularOcclusion(ao, m_Params.NdotV, m_Params.Roughness);
 	vec4 traced = ScreenReflection();
 	reflected = mix(reflected, traced.rgb, traced.a);
 	vec3 specular = reflected * (F0 * specularBRDF.x + specularBRDF.y);

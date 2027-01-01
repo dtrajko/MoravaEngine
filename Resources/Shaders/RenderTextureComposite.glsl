@@ -42,7 +42,7 @@ DRAW_CONSTANTS Uniforms
 {
 	float Exposure;
 	float HuePreservation; // 0: ACES per channel, 1: hue-preserving (see Tonemap)
-	float Passthrough;     // 1: the view's texel as it is (an HDR texture), the same size: nothing filtered
+	float Passthrough;     // 1: the view's light as it is (an HDR texture); of the same size: nothing filtered
 } u_Uniforms;
 
 #include "Include/Tonemap.glslh"
@@ -51,7 +51,7 @@ void main()
 {
 	if (u_Uniforms.Passthrough > 0.5)
 	{
-		o_Color = texelFetch(u_Texture, ivec2(gl_FragCoord.xy), 0);
+		o_Color = texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord);
 		return;
 	}
 	const float gamma = 2.2;

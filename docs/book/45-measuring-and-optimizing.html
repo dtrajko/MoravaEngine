@@ -190,8 +190,8 @@ and only rows that can be seen are drawn. The panels fell to 2.2 ms, and with a 
 <p>What the table doesn't contain matters as much. No tier changes how many guards there are, how far they see, or where a wall stands. A quality setting must not make the game easier.</p>
 <p>At the first start the game has to choose. It measures the GPU's speed once, for a fraction of a second, and calculates from it how long a frame would take at each tier (chapter 41 has the details). If the speed can't be measured, two questions
 have to do:</p>
-<pre data-source="src/Renderer/Quality.cpp">return !gpu.Discrete ? QualityTier::Low : gpu.RayTracing ? QualityTier::High : QualityTier::Medium;</pre>
-<p>A GPU inside the processor gets Low, a separate one Medium, and one with ray tracing High. Until December 2026 this was the whole choice. It is coarse: it can't tell a new card from one that is ten years old. Ultra is never chosen by itself, and the player can always change the tier.</p>
+<pre data-source="src/Renderer/Quality.cpp">return gpu.Phone ? QualityTier::MobileLow : !gpu.Discrete ? QualityTier::Low : gpu.RayTracing ? QualityTier::High : QualityTier::Medium;</pre>
+<p>A phone gets the lowest of two tiers of its own (chapter 48). A GPU inside the processor gets Low, a separate one Medium, and one with ray tracing High. Until December 2026 this was the whole choice. It is coarse: it can't tell a new card from one that is ten years old. Ultra is never chosen by itself, and the player can always change the tier.</p>
 <p>The tiers have a budget each. For the racing game, Medium has to reach 120 fps and may not fall under 60, counted on the 1% lows. The firefight in the shooter shows how close that can be:</p>
 <div class="table"><table>
   <tr><th>Average, 1% low</th><th>Guards coming, up to 7 fight</th><th>Eleven fight at once</th></tr>

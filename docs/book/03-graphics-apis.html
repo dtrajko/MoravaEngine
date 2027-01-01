@@ -223,8 +223,8 @@ explains what is wrong. It costs a lot of CPU time, so finished games run withou
 raised it to a power. Rounding can make the cosine slightly larger than 1, and a power of a negative number is undefined. One API's compiled shader
 gave a harmless number, the other's "not a number", which the glow effect spread around. In 100 frames 765 pixels were broken; after the
 fix, none:</p>
-<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);</pre>
-<p>The bug was in the shader all the time. A second API is also a second pair of eyes.</p></div>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">return F0 + (1.0 - F0) * FifthPower(clamp(1.0 - cosTheta, 0.0, 1.0));</pre>
+<p>The clamp is the fix. (<code>FifthPower</code> was <code>pow</code> then; today it multiplies, which is faster on a phone.) The bug was in the shader all the time. A second API is also a second pair of eyes.</p></div>
 <div class="box warn"><b>Different ideas of up and near</b>
 <p>After the camera's math a point's depth goes from −1 to 1 in OpenGL, and from 0 to 1 in the other APIs. Use an OpenGL matrix with
 Vulkan, and the nearer half of that range is cut away. With a near limit of 0.05 m you hardly notice, since only the first 10 cm are missing.

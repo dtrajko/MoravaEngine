@@ -74,7 +74,9 @@ void main()
 	indirectLight *= WaterSkylightAt(Input.WorldPosition);
 
 	color = vec4(directLight + indirectLight + emissive, 1.0);
-	// Debug views (Environment panel): one part of the lighting by itself, exposed and tonemapped as usual
+	// Debug views (Environment panel): one part of the lighting by itself, exposed and tonemapped as usual. The ones that
+	// light the surface a second time aren't at the Basic level: a phone's GPU is slower for code it never runs (4 ms of a
+	// frame, measured), and there they show the picture as it is
 	if (u_ShadowDebug.z > 9.5)
 	{
 		// Light Grid: how many point and spot lights the pixel's cell of the light grid lists (Include/PBRCommon.glslh)
@@ -84,17 +86,20 @@ void main()
 	{
 		// Haze: below, over the finished surface
 	}
+#ifndef RENDERER_BASIC
 	else if (u_ShadowDebug.z > 7.5)
 	{
 		// Shadow Transmittance: the color the sun's light has at the surface, as it is: white lit, black in shadow, the
 		// glass's color behind tinted glass
 		color.rgb = SunShadow(Input.WorldPosition, normalize(Input.Normal));
 	}
+#endif
 	else if (u_ShadowDebug.z > 5.5)
 	{
 		// Ambient Occlusion: the AO image by itself (white: open, black: closed in), without the material's map
 		color.rgb = vec3(screenAO);
 	}
+#ifndef RENDERER_BASIC
 	else if (u_ShadowDebug.z > 4.5)
 	{
 		// Reflection Occlusion: how much of the environment's reflection the probes let through (white: all of it)
@@ -116,6 +121,7 @@ void main()
 		SurfacePoint surface = SurfaceFromMaterial(int(MaterialBufferIndex()), Input.WorldPosition, surfaceNormal, m_Params.View);
 		color.rgb = ShadeSurfaceDiffuse(surface, true);
 	}
+#endif
 	else if (u_ShadowDebug.z > 1.5)
 	{
 		color.rgb = indirectLight;
@@ -147,6 +153,7 @@ void main()
 				u_WaterVolumeBounds, u_WaterVolumeParams.w, u_WaterVolumeAbsorption.rgb, u_WaterVolumeScatter.rgb);
 		}
 	}
+#ifndef RENDERER_BASIC
 	if (u_ShowCascades > 0.5 && u_ShadowsEnabled > 0.5)
 	{
 		color.rgb *= CascadeDebugColor(Input.WorldPosition);
@@ -155,6 +162,7 @@ void main()
 	{
 		color = vec4(vec3(ShadowDebugValue()), 1.0); // shown as it is: the composite skips exposure, bloom and tonemapping
 	}
+#endif
 
 	// color = vec4(Input.WorldPosition, 1.0);
 	// color = texture(u_RoughnessTexture, Input.TexCoord);

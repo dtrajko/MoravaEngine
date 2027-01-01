@@ -133,6 +133,7 @@ void RenderServices::Init()
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingTAASharpen.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/UpscaleSpatial.glsl");    // EditorAppScene: the render scale (Upscaler)
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/UpscaleSharpen.glsl");
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/UpscaleSimple.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ViewportOverlay.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/UI.glsl");                // EditorAppScene: the game UI over the composite
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/BloomPass.glsl");         // EditorAppScene: bloom downsample/upsample chain

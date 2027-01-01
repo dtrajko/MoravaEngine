@@ -281,9 +281,42 @@ pad-&gt;Keys[button] = down;</pre>
 </section>
 
 <section>
+<h2 id="speed">From 5 frames to 24</h2>
+<p>The first version of the first level took 170 to 250 ms per frame on this phone, even at half the resolution in each direction. That is 4 to 6 frames per second. The PC's graphics card needs 1.4 ms for its picture of the same scene. It would be easy to blame the phone. But a small demo made for exactly this phone, without the engine, ran at 55 to 60 frames per second. So the phone can do it, but not in our way: many passes and many images that are read again, all built for a graphics card with a fast memory of its own. Chapter 47 said why tiles don't like this.</p>
+<p>Think of moving from a house into a small flat. You don't buy everything again in a smaller size. You ask of each thing: how often do I need it, and would something simpler do? We asked this of every pass, with a stopwatch in hand.</p>
+<h3 id="simpler">Would something simpler do?</h3>
+<p>A point in a room gets its indirect light from the eight probes around it (chapter 28). Eight are the corners of a box. But a box can be cut into pyramids with four corners each, and the point lies in one of them. So four probes are enough, and the light still changes smoothly from place to place. The shadow's soft edge takes four lookups now. And the picture is scaled up in one pass.</p>
+<h3 id="how-often">How often do I need it?</h3>
+<p>The sun's shadow is drawn into four maps, from near to far (chapter 23). The near one is drawn in every frame, because you would see a hero's shadow limp behind. The other three take turns, one in each frame. A far tree's shadow that is two frames old fools everybody.</p>
+<h3 id="twice">Not at all</h3>
+<p>On the PC every mesh is drawn twice, first only its depth, so that no pixel is lit and then covered by another. A phone's GPU sorts that out by itself inside a tile, so the first pass only costs time. We leave it out if no effect needs its result. In Outpost, grass and the weapon in the player's hands need it. There it stays.</p>
+<h3 id="unused">Code that never runs, and still costs</h3>
+<p>The biggest surprise was the shader itself. It can do many things that this level never asks for. We had a smaller version of it, made for GPUs that can't run the full one. This phone can, so at first we didn't think of it. The same scene went from 17.6 to 22.2 frames per second. One likely reason: a shader gets its registers for the worst case, so what it <i>could</i> do takes room from what it does. Now every phone uses the small version, except the very fastest:</p>
+<pre data-source="src/RHI/GpuChoice.cpp">constexpr float LeastSpeedForNormalLevel = 8.0f;
+if (choice.Index &gt;= 0 &amp;&amp; !IsBasicLevel() &amp;&amp; !KeepsNormalLevel() &amp;&amp; gpus[choice.Index].Speed &lt; LeastSpeedForNormalLevel)
+{
+	UseBasicLevel(BasicForPhone);
+}</pre>
+<p>The speed is the number from chapter 41, where our PC's card has 100. This phone has 1.3.</p>
+<div class="table"><table>
+  <tr><th>The first level, 2400 × 1080</th><th>Frames per second</th><th>GPU, ms per frame</th></tr>
+  <tr><td>Before, the level Low at half the resolution</td><td>5 to 6</td><td>170 to 200</td></tr>
+  <tr><td>A quality level of its own for phones</td><td>13.7</td><td>67.8</td></tr>
+  <tr><td>Four probes, shadows in turn, meshes drawn once</td><td>17.6</td><td>55.4</td></tr>
+  <tr><td>The small version of the shaders</td><td>22.2</td><td>43.5</td></tr>
+  <tr><td>Cheaper math for the probes, empty passes left out</td><td>22.6</td><td>42.6</td></tr>
+  <tr><td>The same without the debug overlay on the screen</td><td>24.3</td><td>38.8</td></tr>
+</table></div>
+<p>All but the first and the last row were measured with the overlay that shows these numbers. It costs 1.7 frames per second itself. Who measures should know what the stopwatch weighs.</p>
+<h3 id="thirty">Why not more than 30?</h3>
+<p>On a phone the engine draws at most 30 frames per second, unless the player wants something else. It sounds like giving up. But a steady 30 looks calmer than a rate that jumps between 25 and 45, and a GPU that rests in between stays cool. A hot phone slows itself down, as chapter 47 told.</p>
+</section>
+
+<section>
 <h2 id="state">How far we are</h2>
-<p>The first level takes 170 to 250 ms per frame on this phone, even at half the resolution in each direction. That is 4 to 6 frames per second. The PC's graphics card needs 1.4 ms for its picture of the same scene. It would be easy to blame the phone. But a small demo made for exactly this phone, without the engine, ran at 55 to 60 frames per second. So the phone can do it, but not in our way: many passes and many images that are read again, all built for a graphics card with a fast memory of its own. Chapter 47 said why tiles don't like this.</p>
-<p>So the first picture is a beginning, and a useful one. Everything that follows can be seen and measured on the real device: scripts, gamepads and touch are done, and next come smaller textures and a renderer that suits the phone. Sticks drawn on the glass come after that, so for now walking still needs a gamepad.</p>
+<p>We wanted 30 and have 24 at best. So the work isn't done. Something was lost, too: lamps cast no shadows at this level. In a room lit by a lamp the hero stands on the floor without a shadow, and it is harder to see where a jump will end.</p>
+<p>And there was a surprise in the log. For the first four seconds a frame took 35 ms, and then 40, in the same place with the same picture. Every pass had become slower at once. That isn't our code. The phone had turned its GPU down, to save power. So a game that just reaches its goal in the first seconds doesn't reach it. It needs some room to spare.</p>
+<p>Half of the time goes into lighting the meshes. Their textures lie in memory uncompressed, because this phone can't read the PC's compressed formats, and every read goes over the slow way out of the tile. The phone has a format of its own, and that comes next. Scripts, gamepads and touch are done. Sticks drawn on the glass come later, so for now walking still needs a gamepad.</p>
 </section>
 
 <section>

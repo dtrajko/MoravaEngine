@@ -294,6 +294,16 @@ namespace RHI
 			}
 			UseBasicLevel(reason);
 		}
+#if defined(__ANDROID__)
+		// A phone's GPU is slower the more a shader could do, even what it never does: Level1 of the Sample took 55 ms a frame
+		// at the normal level and 44 at the Basic one (Mali-G57 MC2, speed 1.3). Only the fastest phones' have the time for
+		// more. Not measured yet (the first start): as a slow one
+		constexpr float LeastSpeedForNormalLevel = 8.0f;
+		if (choice.Index >= 0 && !IsBasicLevel() && !KeepsNormalLevel() && gpus[choice.Index].Speed < LeastSpeedForNormalLevel)
+		{
+			UseBasicLevel(BasicForPhone);
+		}
+#endif
 	}
 
 	const std::vector<GpuDescription>& GetGpus() { return s_Gpus; }

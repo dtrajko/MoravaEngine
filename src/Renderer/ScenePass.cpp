@@ -49,6 +49,7 @@ bool ScenePass::Create(RHI::Format colorFormat, RHI::Format depthFormat)
 	m_TestedStaticCutoutPipeline = meshPipeline("HazelPBR_Cutout_Static", MeshVertex::Static, false, testedState);
 	m_TestedSkinnedCutoutPipeline = meshPipeline("HazelPBR_Cutout_Anim", MeshVertex::Skinned, false, testedState);
 	m_TestedTerrainPipeline = meshPipeline("HazelPBR_Terrain", MeshVertex::Static, false, testedState);
+	m_TestedInstancedPipeline = meshPipeline("HazelPBR_Instanced", MeshVertex::Static, true, testedState);
 	RHI::RenderState wholeState = testedState;
 	wholeState.RasterState.DepthClipEnable = !device->QueryFeatureSupport(RHI::Feature::DepthClamp);
 	m_WholeTerrainPipeline = meshPipeline("HazelPBR_Terrain", MeshVertex::Static, false, wholeState);
@@ -107,7 +108,7 @@ bool ScenePass::Create(RHI::Format colorFormat, RHI::Format depthFormat)
 		}
 	}
 	return m_StaticPipeline && m_SkinnedPipeline && m_TerrainPipeline && m_InstancedPipeline && m_TestedStaticPipeline && m_TestedSkinnedPipeline &&
-		m_TestedStaticCutoutPipeline && m_TestedSkinnedCutoutPipeline && m_TestedTerrainPipeline && m_WholeTerrainPipeline && m_SkyboxPipeline &&
+		m_TestedStaticCutoutPipeline && m_TestedSkinnedCutoutPipeline && m_TestedTerrainPipeline && m_TestedInstancedPipeline && m_WholeTerrainPipeline && m_SkyboxPipeline &&
 		m_GridPipeline;
 }
 
@@ -124,7 +125,7 @@ void ScenePass::Destroy()
 {
 	// (freed after the frames in flight that use them)
 	for (RHI::GraphicsPipelineHandle* pipeline : { &m_StaticPipeline, &m_SkinnedPipeline, &m_TerrainPipeline, &m_InstancedPipeline, &m_TestedStaticPipeline,
-		&m_TestedSkinnedPipeline, &m_TestedStaticCutoutPipeline, &m_TestedSkinnedCutoutPipeline, &m_TestedTerrainPipeline, &m_WholeTerrainPipeline,
+		&m_TestedSkinnedPipeline, &m_TestedStaticCutoutPipeline, &m_TestedSkinnedCutoutPipeline, &m_TestedTerrainPipeline, &m_TestedInstancedPipeline, &m_WholeTerrainPipeline,
 		&m_SkyboxPipeline, &m_GridPipeline })
 	{
 		*pipeline = nullptr;

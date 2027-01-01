@@ -270,6 +270,7 @@ if ($crash.Count -gt 0) { "IT CRASHED:"; $crash | Select-Object -First 30 | ForE
 elseif ($ended.Count -eq 0) { "IT DIDN'T END by itself" }
 else { "Exit code: $($ended[-1].Matches[0].Groups[1].Value)" }
 if ($silent.Count -gt 0) { "IT DIDN'T ANSWER THE SYSTEM for 5 seconds ('isn't responding'):"; $silent | ForEach-Object { "  $_" } }
+& (Join-Path $PSScriptRoot "Measured-Fps.ps1") -Lines $lines -Seconds $Seconds
 "Vulkan validation messages: $($validation.Count)"
 # (a message's text is in the lines after it)
 $validation | Select-Object -First 5 | ForEach-Object { ($lines[($_.LineNumber - 1)..([Math]::Min($_.LineNumber + 2, $lines.Count - 1))] | ForEach-Object { "  $($_.Substring(0, [Math]::Min(600, $_.Length)))" }) }

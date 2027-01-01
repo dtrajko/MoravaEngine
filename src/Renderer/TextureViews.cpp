@@ -78,13 +78,21 @@ void TextureViews::CreateView(View& view)
 	}
 }
 
-void TextureViews::ResizeView(View& view, uint32_t width, uint32_t height, RenderTextureFormat format, const RHI::FramebufferInfo& sceneTarget)
+// A view's scene pass at a share of its texture's size
+static uint32_t ScaleSize(uint32_t size, float scale)
 {
+	return std::max((uint32_t)std::lround((float)size * scale), 1u);
+}
+
+void TextureViews::ResizeView(View& view, uint32_t width, uint32_t height, float scale, RenderTextureFormat format, const RHI::FramebufferInfo& sceneTarget)
+{
+	view.SceneWidth = ScaleSize(width, scale);
+	view.SceneHeight = ScaleSize(height, scale);
 	// The old textures are freed after the frames in flight that use them
 	RHI::Device* device = RHI::GetDevice();
 	RHI::TextureDesc desc;
-	desc.Width = width;
-	desc.Height = height;
+	desc.Width = view.SceneWidth;
+	desc.Height = view.SceneHeight;
 	desc.IsRenderTarget = true;
 	// The scene's color: sampled by the composite between command lists
 	desc.Format = sceneTarget.ColorFormats.empty() ? RHI::Format::RGBA16_FLOAT : sceneTarget.ColorFormats[0];
@@ -94,10 +102,14 @@ void TextureViews::ResizeView(View& view, uint32_t width, uint32_t height, Rende
 	view.SceneColor = device->CreateTexture(desc);
 	// The picture, in the texture's format (copied into it bit for bit)
 	desc.Format = format == RenderTextureFormat::HDR ? RHI::Format::RGBA32_FLOAT : RHI::Format::RGBA8_UNORM;
+	desc.Width = width;
+	desc.Height = height;
 	desc.DebugName = "Texture view picture";
 	view.Picture = device->CreateTexture(desc);
 	Upload::InitializeTextures({ view.SceneColor.Get(), view.Picture.Get() });
 	// The depth: only its scene pass's (cleared there)
+	desc.Width = view.SceneWidth;
+	desc.Height = view.SceneHeight;
 	desc.Format = sceneTarget.DepthFormat;
 	desc.InitialState = RHI::ResourceStates::Unknown;
 	desc.KeepInitialState = false;
@@ -107,9 +119,9 @@ void TextureViews::ResizeView(View& view, uint32_t width, uint32_t height, Rende
 	if (!view.Glass)
 	{
 		view.Glass = std::make_unique<Glass>();
-		view.Glass->Create(sceneTarget, width, height);
+		view.Glass->Create(sceneTarget, view.SceneWidth, view.SceneHeight);
 	}
-	view.Glass->Resize(width, height);
+	view.Glass->Resize(view.SceneWidth, view.SceneHeight);
 	view.Width = width;
 	view.Height = height;
 	view.Format = format;
@@ -189,9 +201,10 @@ void TextureViews::Update(const Scene& scene, const FrameInputs& inputs)
 			return;
 		}
 		const RenderTextureSettings& settings = view.RenderTexture->GetSettings();
-		if (settings.Width != view.Width || settings.Height != view.Height || settings.Format != view.Format || !view.SceneColor)
+		if (settings.Width != view.Width || settings.Height != view.Height || settings.Format != view.Format || !view.SceneColor ||
+			ScaleSize(settings.Width, inputs.Scale) != view.SceneWidth || ScaleSize(settings.Height, inputs.Scale) != view.SceneHeight)
 		{
-			ResizeView(view, settings.Width, settings.Height, settings.Format, *inputs.SceneTarget);
+			ResizeView(view, settings.Width, settings.Height, inputs.Scale, settings.Format, *inputs.SceneTarget);
 			view.FramesUntilDraw = 0; // a new texture: its picture at once
 		}
 		// Not TAA: a texture view has no G-buffer and no history
@@ -200,7 +213,7 @@ void TextureViews::Update(const Scene& scene, const FrameInputs& inputs)
 
 		// Every DrawEvery frames (the texture keeps its picture in between). A new view draws at once; after that the views
 		// made together are spread over the frames, so they don't all draw in the same one
-		const uint32_t drawEvery = std::max(lens.DrawEvery, 1u);
+		const uint32_t drawEvery = std::max({ lens.DrawEvery, inputs.Interval, 1u });
 		view.FramesUntilDraw = std::min(view.FramesUntilDraw, 2 * (drawEvery - 1)); // Draw Every made smaller: no long wait
 		if (view.FramesUntilDraw > 0)
 		{
@@ -232,7 +245,7 @@ void TextureViews::Update(const Scene& scene, const FrameInputs& inputs)
 		SceneDataGPU sceneData;
 		sceneData.CameraPosition = view.Draw.Position;
 		sceneData.EnvMapRotation = inputs.EnvMapRotation;
-		sceneData.DisplayTone = glm::vec4(inputs.Exposure, inputs.HuePreservation, 0.0f, 0.0f); // its composite's (a Color texture)
+		sceneData.DisplayTone = glm::vec4(inputs.Exposure, inputs.HuePreservation, 0.0f, inputs.SimpleLighting ? 1.0f : 0.0f); // its composite's (a Color texture)
 		sceneData.HazeParams = inputs.HazeParams;
 		if (!lens.Haze)
 		{

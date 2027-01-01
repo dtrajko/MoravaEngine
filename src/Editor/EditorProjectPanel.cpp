@@ -444,6 +444,13 @@ void OnImGuiRenderProjectPanel()
 			"battery or charger that can't give the GPU's full power doesn't turn the computer off.\n"
 			"Until the player chooses (Application.BatteryFrameRateLimit)");
 	}
+	save |= inputLimit("On a Phone (player)", project->Window.PhoneFrameRateLimit);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("Frames a second at most on a phone, in place of Frame Rate Limit (0: no limit): a steady rate it can hold\n"
+			"without getting hot and slow. The automatic quality and render scale aim at it too.\n"
+			"Until the player chooses (Application.FrameRateLimit)");
+	}
 	ImGui::PopItemWidth();
 
 	ImGui::Spacing();

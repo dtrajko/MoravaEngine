@@ -32,7 +32,8 @@ struct SceneDataGPU
 	glm::vec4 CausticsRegion = glm::vec4(0.0f);        // the caustics map's corner (x, z), 1 / its size, 1 / fade width (map units)
 	glm::vec4 CausticsParams = glm::vec4(0.0f);        // x = strength (0: no caustics this frame), y = focus depth
 	glm::vec4 DisplayTone = glm::vec4(1.0f, 0.5f, 0.0f, 0.0f); // x = the exposure the view's composite applies, y = its hue
-	                                                   // preservation: Display surfaces undo them (Include/HazelPBR_Fragment.glslh)
+	                                                   // preservation: Display surfaces undo them (Include/HazelPBR_Fragment.glslh);
+	                                                   // z = the material maps' mip bias, w = 1: simple lighting (Include/FrameSet.glslh)
 	glm::vec4 HazeParams = glm::vec4(0.0f);            // the distance haze (Include/Haze.glslh, EnvironmentComponent::Haze): x = density
 	                                                   // per meter at the base (0: none), y = start distance, z = height falloff, w = base height
 	// The light grid of the pass's camera (LightGrid): the main view's only. Another camera's pass leaves them

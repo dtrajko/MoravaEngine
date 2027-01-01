@@ -2663,7 +2663,7 @@ static int32_t QualityGetLevel()
 
 static void QualitySetLevel(int32_t level)
 {
-	if (!s_Context || level < (int32_t)QualityTier::Auto || level > (int32_t)QualityTier::Ultra)
+	if (!s_Context || level < (int32_t)QualityTier::MobileLow || level > (int32_t)QualityTier::Ultra)
 	{
 		return;
 	}

@@ -102,8 +102,11 @@ namespace Racing
         Binding[] bindings = Array.Empty<Binding>();
         int rebinding = -1; // the binding waiting for a press
 
-        // The quality list's options in order: automatic (the GPU's), then the levels
-        static readonly QualityLevel?[] QualityOptions = { null, QualityLevel.Low, QualityLevel.Medium, QualityLevel.High, QualityLevel.Ultra };
+        // The quality list's options in order: automatic (the GPU's), then the levels, on a phone from its own two on
+        static readonly QualityLevel?[] ComputerQualities = { null, QualityLevel.Low, QualityLevel.Medium, QualityLevel.High, QualityLevel.Ultra };
+        static readonly QualityLevel?[] PhoneQualities = { null, QualityLevel.MobileLow, QualityLevel.Mobile, QualityLevel.Low, QualityLevel.Medium, QualityLevel.High };
+        static QualityLevel?[] QualityOptions => Application.IsMobile ? PhoneQualities : ComputerQualities;
+        static string QualityName(QualityLevel? level) => level == QualityLevel.MobileLow ? "Mobile Low" : $"{level}";
 
         // The render scale's choices (0: automatic, the quality level's)
         static readonly float[] RenderScaleOptions = { 0.0f, 1.0f, 0.85f, 0.75f, 0.67f, 0.5f };
@@ -308,8 +311,8 @@ namespace Racing
         {
             if (Dropdown(QualityDropdown) is UIDropdown quality)
             {
-                string automatic = Quality.IsAutomatic ? $"Automatic ({Quality.Level})" : "Automatic";
-                quality.Options = new[] { automatic, "Low", "Medium", "High", "Ultra" };
+                string automatic = Quality.IsAutomatic ? $"Automatic ({QualityName(Quality.Level)})" : "Automatic";
+                quality.Options = Array.ConvertAll(QualityOptions, level => level == null ? automatic : QualityName(level));
             }
             if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale)
             {
