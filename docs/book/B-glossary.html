@@ -27,6 +27,7 @@
   <li><b>acceleration structure</b>: A tree of boxes around the triangles of a scene. With it, a ray is tested against a few boxes and triangles instead of all of them. <a href="29-ray-tracing.html#idea">Chapter 29</a></li>
   <li><b>acquire</b>: To take the next free image from the swapchain before drawing into it. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
   <li><b>action, binding (input)</b>: An action is what a player wants to do, such as Jump; a binding is the key, button or stick that does it. <a href="37-input.html#actions">Chapter 37</a></li>
+  <li><b>activity</b>: On Android, the part of an app that fills the screen. It is a class in Java, and the system starts an app with it. <a href="48-android.html#start">Chapter 48</a></li>
   <li><b>albedo</b>: The share of the arriving light that a surface sends back in all directions, for each color. In everyday words: its color. <a href="28-indirect-light.html#update">Chapter 28</a></li>
   <li><b>alignment</b>: The rule that a value may only start at an address that is a multiple of a certain number, for example 16. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
   <li><b>alpha (blending)</b>: How much a new color covers the old one: 0 not at all, 1 completely. <a href="11-the-graphics-pipeline.html#blending">Chapter 11</a></li>
@@ -34,6 +35,7 @@
   <li><b>anchor</b>: The point of the parent to which a UI element is attached, so that it stays in its corner on every screen. <a href="39-game-ui-and-text.html#idea-layout">Chapter 39</a></li>
   <li><b>anisotropic filtering</b>: Reading a texture several times along the direction in which it is squeezed, so that a floor seen at a flat angle stays sharp. <a href="07-textures-and-samplers.html#exercise">Chapter 7</a></li>
   <li><b>antialiasing</b>: Everything that smooths the jagged edges which arise because a picture consists of pixels. <a href="30-antialiasing-and-post-processing.html#idea">Chapter 30</a></li>
+  <li><b>APK</b>: The file an Android app is installed from: a signed archive with the program, the files and a description in it. <a href="48-android.html#package">Chapter 48</a></li>
   <li><b>asset</b>: A file a game needs that isn't code: a model, an image, a sound, a scene. <a href="32-assets-and-cooking.html#problem">Chapter 32</a></li>
   <li><b>asset ID</b>: A number that belongs to an asset for good, also after its file has been renamed or moved. <a href="32-assets-and-cooking.html#idea">Chapter 32</a></li>
   <li><b>async compute</b>: Compute work in a queue of its own, at the same time as the drawing. <a href="12-synchronization.html#queues">Chapter 12</a></li>
@@ -72,6 +74,7 @@
   <li><b>clustered shading</b>: Cutting the view into many small cells and keeping a list of the lights for each, so that a pixel only looks at the lights near it. <a href="23-lights-and-shadows.html#idea-grid">Chapter 23</a></li>
   <li><b>command list</b>: The commands of a frame, written down by the CPU and handed to the GPU as a whole. Vulkan calls it a <i>command buffer</i>. <a href="09-command-lists.html#recording">Chapter 9</a></li>
   <li><b>component</b>: A piece of data attached to an entity: a transform, a model, a light. <a href="31-scenes-entities-prefabs.html#idea">Chapter 31</a></li>
+  <li><b>compositor</b>: The part of the operating system that puts the pictures of all programs together for the screen. <a href="48-android.html#prerotation">Chapter 48</a></li>
   <li><b>compute shader</b>: A program for the GPU that doesn't draw: it reads and writes buffers and textures. <a href="26-compute-and-particles.html#compute">Chapter 26</a></li>
   <li><b>continuous integration</b>: Computers that build and test the code after every change, starting from nothing (CI). <a href="46-testing-and-porting.html#ci">Chapter 46</a></li>
   <li><b>cooking</b>: Converting a source file once into the form the engine loads quickest. <a href="32-assets-and-cooking.html#idea">Chapter 32</a></li>
@@ -186,6 +189,7 @@
   <li><b>planar reflection</b>: A mirror image made by drawing the scene a second time, turned upside down at the mirror's plane. <a href="24-glass-water-decals-trails.html#water-look">Chapter 24</a></li>
   <li><b>player</b>: The program that runs a finished game, without the editor. <a href="41-player-and-game-build.html#idea">Chapter 41</a></li>
   <li><b>prefab</b>: A small piece of a scene in a file of its own, of which copies are placed. <a href="31-scenes-entities-prefabs.html#idea">Chapter 31</a></li>
+  <li><b>pre-rotation</b>: Drawing the picture already turned the way a phone's screen takes it, so that the system doesn't have to turn it in every frame. <a href="48-android.html#prerotation">Chapter 48</a></li>
   <li><b>present mode</b>: How a finished picture reaches the screen: at the next refresh, or at once. <a href="02-one-frame.html#present">Chapter 2</a></li>
   <li><b>probe</b>: A point in the scene at which the light from all directions is stored; surfaces near it use it as their indirect light. <a href="28-indirect-light.html#idea">Chapter 28</a></li>
   <li><b>proof of work</b>: A puzzle that can only be solved by trying many numbers. Its solution shows that somebody has done the work. <a href="26-compute-and-particles.html#not-only-games">Chapter 26</a></li>
@@ -234,6 +238,7 @@
   <li><b>stop</b>: A photographer's step of brightness: one stop more is twice as bright. <a href="30-antialiasing-and-post-processing.html#eye-adaptation">Chapter 30</a></li>
   <li><b>stride</b>: The distance in bytes from one element of an array to the next. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
   <li><b>submit</b>: To hand a finished command list to the GPU. <a href="09-command-lists.html#recording">Chapter 9</a></li>
+  <li><b>surface</b>: The place in a window where a program's pictures appear; a swapchain belongs to one. <a href="13-the-swapchain.html#make">Chapter 13</a></li>
   <li><b>swapchain</b>: The small set of images that take turns between being drawn and being shown. <a href="13-the-swapchain.html#canvases">Chapter 13</a></li>
 </ul>
 <h3 id="t">T</h3>

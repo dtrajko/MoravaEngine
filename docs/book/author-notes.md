@@ -392,7 +392,7 @@ On the link "further down" in chapter 1:
 
 > I think we should have a References section, and maintain it as needed.
 
-### Platforms and stores (chapters 47 and 48)
+### Platforms and stores (chapters 47 to 49)
 
 *December 24, 2026*
 
@@ -408,6 +408,16 @@ On the link "further down" in chapter 1:
 > detail: just the basic information about what a game engine must have for it.
 >
 > About consoles we use only public information.
+
+### Android (chapter 48)
+
+*January 1, 2027*
+
+> Please consider adding one or more Android chapters to the book, as soon as it makes sense.
+>
+> How is the swapchain implemented on Android? How is it different from a desktop swapchain?
+
+(The chapter's table "The swapchain on a phone" answers the second question.)
 
 ### Where the book can be read
 
@@ -745,6 +755,7 @@ removed before the book is published.
 | 2026-12-25 | Wish list for the engine: eye adaptation, volumetric light, occlusion culling. |
 | 2026-12-26 | The swapchain, the graphics pipeline and the render pass get a chapter each, and these words are in the table of contents (done on December 27). |
 | 2026-12-26 | New texts go straight into the book. Only the author's comments wait until the author has confirmed them. |
+| 2027-01-01 | Android gets a chapter of its own, 48, between the platforms and the stores. The stores are now chapter 49. Touch, scripts and textures on the phone follow with the engine. |
 
 ## 4. Proposed texts, not confirmed
 
@@ -855,7 +866,7 @@ Asked by Claude. The author will answer when there is time: the answers can't be
 - Terminator 2, checked on December 25, 2026 and used in chapter 29 (sources there): reflections from a cube of photographs in RenderMan, no
   ray tracing, one night for the shot of the floor, about 50 shots in about six months, stickers on the hospital floor. **Not found**: a
   reliable time per frame. From the same sources, not in the book: about a million dollars' worth of computers was bought for the film.
-- Revenue in 2025, checked on December 25, 2026 and used in chapter 48 (sources there): games $201.6 billion, cinema tickets $33.55 billion,
+- Revenue in 2025, checked on December 25, 2026 and used in chapter 49 (sources there): games $201.6 billion, cinema tickets $33.55 billion,
   recorded music $31.7 billion. Conditions: without video streaming, television and concerts; the music figure is wholesale; $113.3 billion of the
   games' money is mobile.
 - The film studios' techniques: Debevec 1998, Disney 2012 and Epic 2013 were checked and are in chapter 29. Which studio did what first was not.

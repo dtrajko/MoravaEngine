@@ -16,14 +16,14 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 * One renderer on three modern graphics APIs, through the engine's own graphics API layer: Vulkan, DirectX 12 and WebGPU show the same picture
 * Hardware ray tracing on Vulkan and DirectX 12: reflections, ambient occlusion and global illumination, with raster fallbacks for GPUs without it, and a path tracer as the reference
-* Vulkan: the main API, on Windows and Linux
+* Vulkan: the main API, on Windows and Linux, and the one the Android version uses
 * DirectX 12 (Windows): a native backend with everything the Vulkan one draws, ray tracing included, and within 0 to 6 % of its frame rates (measured on an RTX 3070 Ti)
 * WebGPU (Windows), running on Vulkan or Direct3D 12: without ray tracing, with reflections in screen space
 * Physically based materials, image based lighting, glass, water and cutout materials
 * Sun, point and spot lights with shadows
 * Terrain, foliage with impostors, particles, decals and levels of detail
 * Volumetric light: the beams of lamps and of the sun in the air
-* Render scale: the scene drawn at 50 to 100 % of the resolution and scaled up, by TAA over many frames or along the edges, with the game's UI always sharp
+* Render scale: the scene drawn at 50 to 100 % of the resolution and scaled up, by TAA over many frames or along the edges, with the game's UI always sharp; on a slow GPU the engine lowers it by itself
 * SMAA and TAA antialiasing, bloom, auto exposure, eye adaptation and tonemapping
 
 **Gameplay**
@@ -41,6 +41,8 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 * A debug overlay (F3) with CPU and GPU times, and debug views of the renderer's passes
 
 **Platforms**: Windows 10 and 11 (Vulkan, DirectX 12, WebGPU), and Linux (Vulkan; built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
+
+**Android** is in the making: the player runs on a phone and draws the Sample game's main menu and first level with Vulkan, as on the desktop. Touch, gamepads and C# scripts don't work there yet, and it is slow: 3 to 4 frames per second on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
 
 **Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
 
@@ -67,6 +69,10 @@ The racing game in the editor, on WebGPU (running on Vulkan):
 Outpost by night: the floodlights' beams show in the air:
 
 ![A floodlight's beam in the night's yard, with crates and the moon](Screenshots/2026-12-28_08-00-00.png)
+
+The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), the first pictures there; the scripts, which count the coins, don't run on it yet:
+
+![Level 1 of the Sample game on an Android phone](Screenshots/2027-01-01_05-18-55.png)
 
 The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
 
@@ -112,7 +118,7 @@ The build is one CMake project, `CMakeLists.txt` in the repository's root. It bu
 * Python 3 (used by the shaderc build)
 * Git
 
-On Linux: see "Building on Linux" below.
+On Linux: see "Building on Linux" below. For a phone: "Building for Android".
 
 ### Get the sources
 
@@ -208,6 +214,30 @@ Run it from the same folder:
 ```
 
 In WSL2 the window opens on the Windows desktop (WSLg). There the engine uses X11 (through XWayland) rather than Wayland, because WSLg gives X11 windows a full frame (minimize, maximize, close, resizable edges). The only Vulkan device there is Mesa's llvmpipe, which renders on the CPU: the editor works, but at a few frames per second. Recent Mesa versions also emulate ray tracing there, so the ray-traced features run too, even slower; `--no-ray-tracing` switches them off. For full speed, run on native Linux with the GPU's Vulkan driver. Building in WSL2 is also much faster when the build folder is on the Linux file system, e.g. `-B ~/morava-build` instead of `-B build-linux`.
+
+### Building for Android
+
+Work in progress (see [Platforms](#about)): an app with a game's assets in it, which shows the scenes but can't be played yet. It needs a phone with Android 10 or newer, a 64-bit ARM processor and Vulkan 1.1. Besides the requirements above, install with Android Studio's SDK Manager:
+
+* the Android SDK with a platform, the build tools and CMake (tested: Android 36, build tools 36.1.0)
+* the NDK (tested: 28.2.13676358)
+
+The Java compiler is Android Studio's own, or that of the JDK in `JAVA_HOME`.
+
+Gradle isn't used: a PowerShell script calls the SDK's tools. Its first run downloads Google's GameActivity and the libraries it needs (10 MB) into `build/Android`. From the repository's root folder, with the editor already built:
+
+```
+build\Release\MoravaEngine.exe --build-pack Projects/Sample/Sample.mproject --pack-output build/SamplePack --background
+Tools\Android\Build-App.ps1 -Config Release -Pack build\SamplePack\Game.mpak
+```
+
+The app is then `build\Android\arm64-v8a-Release\app\MoravaPlayer.apk`. To install and run it on a phone connected by USB, with USB debugging turned on:
+
+```
+Tools\Testing\Run-Android.ps1 -Apk build\Android\arm64-v8a-Release\app\MoravaPlayer.apk -Scene Scenes/Level1.mscene -Seconds 30
+```
+
+More about tests on a phone: [Tools/Testing/README.md](Tools/Testing/README.md). How the app works inside: chapter 48 of [the book](docs/book/index.html).
 
 ### Select the graphics APIs and the scene
 

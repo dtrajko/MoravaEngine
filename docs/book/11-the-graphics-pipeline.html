@@ -212,7 +212,8 @@ if (m_Pipelines.size() &gt;= Kept)
 <h3 id="cache">The pipeline cache: compile once per computer</h3>
 <p>Compiling is slow, and the result is the same at every start of the program: same shader, same GPU, same driver. So it is worth
 keeping on the disk.</p>
-<p>On Vulkan the engine leaves this to the GPU's driver, which has a cache of its own. On WebGPU it does the work itself. Dawn, the library behind our WebGPU
+<p>On Vulkan the engine leaves this to the GPU's driver, which on a PC has a cache of its own. The driver of the phone we use has none. There the engine keeps a <code>VkPipelineCache</code> in a file:
+its 79 pipelines take 10 to 16 seconds at the first start and 0.02 at the next (<a href="48-android.html#first-start">chapter 48</a>). On WebGPU it does the work itself. Dawn, the library behind our WebGPU
 backend, asks the engine two questions: "do you have something for this key?" and "please keep this for that key". The key contains
 everything the result depends on: the shader, the pipeline's state, the GPU, its driver and Dawn's version. After a driver update the
 keys are different, so an old result is never used by mistake. It just isn't found.</p>
@@ -235,7 +236,7 @@ is fast enough already. So this backend has no file, and we know why. <b>First m
 <h2 id="apis">In other APIs</h2>
 <div class="table"><table>
   <tr><th></th><th>The object</th><th>What is not in it</th><th>Kept between runs</th></tr>
-  <tr><th>Vulkan</th><td><code>VkPipeline</code></td><td>what is named as dynamic state; newer versions allow more and more</td><td><code>VkPipelineCache</code> (we don't use it), the driver's own cache</td></tr>
+  <tr><th>Vulkan</th><td><code>VkPipeline</code></td><td>what is named as dynamic state; newer versions allow more and more</td><td><code>VkPipelineCache</code> (we use it on phones only), the driver's own cache</td></tr>
   <tr><th>WebGPU</th><td><code>GPURenderPipeline</code></td><td>viewport, scissor, blend constant, stencil reference</td><td>up to the implementation; in Dawn, by callbacks</td></tr>
   <tr><th>DirectX 12</th><td>pipeline state object (PSO)</td><td>viewport, scissor, blend factor, stencil reference</td><td><code>ID3D12PipelineLibrary</code> or a cached PSO (we use neither), the driver's own cache</td></tr>
   <tr><th>Metal</th><td><code>MTLRenderPipelineState</code></td><td>the depth test, which is an object of its own, and which side is drawn</td><td><code>MTLBinaryArchive</code></td></tr>

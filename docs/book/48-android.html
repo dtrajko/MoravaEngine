@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>48. Android: the first picture on a phone</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part VI · Chapter 48</div>
+<h1>Android: the first picture on a phone</h1>
+<p class="lede">How a C++ program becomes an app, what the system expects of it, and why a phone likes its pictures lying on their side.</p>
+<p class="meta" data-checked="67858c1d"><span class="status draft">draft</span> · Last checked against commit <code>67858c1d</code>
+  (January 1, 2027).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>The NDK, Google's set of tools for C and C++, can compile our player for a phone's processor. What comes out is a file with the right machine code. And there it stays, because a phone has no place where one could start it. There is no <code>main</code> that the system would call, no folder next to the program with the game's files, and no window that one could ask for.</p>
+<p>Android starts <b>apps</b>. An app is a package with a description in it, and its first lines run in Java. The system decides when it may draw, when it has to stop, and when it is over. Chapter 47 listed these differences. This chapter shows what we did about them, up to the day when the first level of Coin Collector appeared on the screen of a phone.</p>
+<figure>
+<img src="images/phone-level1.jpg" width="1200" height="540" alt="Level 1 of Coin Collector on a phone: the archer from behind, colored blocks, a coin. The display says: Coins 0 / 0">
+<figcaption>Sample's Level 1 on a Xiaomi Redmi Note 13 Pro, January 1, 2027. The picture is right. "Coins 0 / 0" and the clock at 0:00 show what is still missing: the scripts, which count the coins and the time, don't run on the phone yet.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="hotel">A guest in a hotel</h3>
+<p>On a PC a game is at home. It orders a window and keeps it until it closes it itself. On a phone it is a guest in a hotel:</p>
+<ul>
+  <li><b>The room is given to it.</b> The guest waits at the reception until there is one. The room is the <b>surface</b>, the place where the app's pictures appear.</li>
+  <li><b>The room can be taken away.</b> The player presses Home, and the room is gone at once. The luggage stays: the loaded scene, the textures on the GPU. When the player comes back there is a room again, but it is another one.</li>
+  <li><b>The reception calls, and wants an answer.</b> If nobody picks up for five seconds, it believes that something has happened to the guest. On the screen this reads: "Morava Player isn't responding".</li>
+  <li><b>When the hotel is full, guests have to leave.</b> Those who are out at the time aren't asked.</li>
+</ul>
+<p>The comparison ends in one place: a hotel guest knows for how many nights the room is booked. An app never knows.</p>
+
+<h3 id="threads">Two threads</h3>
+<p>A game that loads a level for ten seconds can't pick up the phone. So an app like ours has two threads. One belongs to Android's Java side and talks to the system. The other runs our C++ code, with the same loop as on the desktop (chapter 2). Between them is a queue of messages.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 262" role="img" aria-label="Two threads over time. The upper one is Android's: the icon is touched, the surface is there, Home is pressed, the app is back. The lower one is ours: android_main waits for the surface, loads the level, draws frames, gives the surface back, sleeps, and draws again. Arrows go down with each message, and one goes up when the surface has been given back">
+  <text class="title" x="10" y="24">Android's thread (Java)</text>
+  <rect class="node" x="10" y="36" width="104" height="44" rx="6"/><text x="62" y="55" text-anchor="middle">icon</text><text class="small" x="62" y="71" text-anchor="middle">touched</text>
+  <rect class="node" x="150" y="36" width="104" height="44" rx="6"/><text x="202" y="55" text-anchor="middle">surface</text><text class="small" x="202" y="71" text-anchor="middle">is there</text>
+  <rect class="node" x="468" y="36" width="140" height="44" rx="6"/><text x="538" y="55" text-anchor="middle">Home pressed</text><text class="small" x="538" y="71" text-anchor="middle">waits for the answer</text>
+  <rect class="node" x="676" y="36" width="94" height="44" rx="6"/><text x="723" y="55" text-anchor="middle">back</text><text class="small" x="723" y="71" text-anchor="middle">another surface</text>
+  <path class="arrow" d="M62 80 V158"/><path class="head" d="M62 166 l-5 -9 h10z"/>
+  <path class="arrow" d="M202 80 V158"/><path class="head" d="M202 166 l-5 -9 h10z"/>
+  <path class="arrow" d="M496 80 V158"/><path class="head" d="M496 166 l-5 -9 h10z"/>
+  <path class="arrow" d="M576 168 V90"/><path class="head" d="M576 82 l-5 9 h10z"/>
+  <path class="arrow" d="M700 80 V158"/><path class="head" d="M700 166 l-5 -9 h10z"/>
+  <text class="small" x="68" y="124">start</text><text class="small" x="208" y="124">the window</text><text class="small" x="490" y="124" text-anchor="end">give it back</text><text class="small" x="582" y="124">done</text><text class="small" x="694" y="124" text-anchor="end">a new window</text>
+  <rect class="wait" x="42" y="168" width="156" height="44" rx="6"/><text x="120" y="194" text-anchor="middle">waits</text>
+  <rect class="gpu" x="200" y="168" width="130" height="44" rx="6"/><text x="265" y="194" text-anchor="middle">loads the level</text>
+  <rect class="gpu" x="334" y="168" width="36" height="44" rx="6"/><rect class="gpu" x="374" y="168" width="36" height="44" rx="6"/><rect class="gpu" x="414" y="168" width="36" height="44" rx="6"/><rect class="gpu" x="454" y="168" width="36" height="44" rx="6"/>
+  <text class="small" x="412" y="230" text-anchor="middle">frames</text>
+  <rect class="hot" x="494" y="168" width="84" height="44" rx="6"/><text x="536" y="194" text-anchor="middle">gives back</text>
+  <rect class="wait" x="582" y="168" width="112" height="44" rx="6"/><text x="638" y="194" text-anchor="middle">sleeps</text>
+  <rect class="gpu" x="698" y="168" width="34" height="44" rx="6"/><rect class="gpu" x="736" y="168" width="34" height="44" rx="6"/>
+  <text class="title" x="10" y="250">Our thread (C++)</text>
+</svg>
+</div>
+<figcaption>The system's messages go down. At one of them Android's thread stands still until ours has answered: nobody may take away a surface that is still being drawn into.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="start">From the icon to our own code</h3>
+<p>An app that shows something on the screen is an <b>activity</b>, a class in Java. Ours is called <code>MoravaActivity</code>. It is built on Google's <code>GameActivity</code>, which Google recommends for new games. Our class has little to do: it loads the C++ library, fills the screen, shows the app's icon with a turning circle until the first picture is there, and can show a message. <code>GameActivity</code> does the rest. It creates the second thread, and on it calls the function that takes the place of <code>main</code>:</p>
+<pre data-source="src/Platform/Android/AndroidMain.cpp">void android_main(android_app* app)
+{
+	AndroidApp::Set(app);
+	Log::Init();
+...
+	const int exitCode = RunPlayer((int)argv.size(), argv.data());</pre>
+<p><code>RunPlayer</code> is the same function that the desktop's <code>main</code> calls. From here on the player doesn't know where it is. <code>argv</code>, the options from a command line, exist here too: a test script on the PC sends them along when it starts the app over the USB cable. Only an app built for debugging accepts them, since any other app on the phone could send some as well.</p>
+<p>The player soon asks for its window, and the class behind it is now <code>AndroidWindow</code>. It can't make one. It waits until the system has handed one over:</p>
+<pre data-source="src/Platform/Android/AndroidWindow.cpp">while ((!m_App-&gt;window || m_Width == 0) &amp;&amp; !m_App-&gt;destroyRequested) // (the surface comes a moment after the start)
+{
+	Poll(10);
+	UpdateSize();
+}</pre>
+<p><code>Poll</code> takes the messages out of the queue, as <code>glfwPollEvents</code> does on the desktop. Everything that is Android's own lies in one folder, <code>src/Platform/Android</code>: about 800 lines of C++, and less than 200 of Java beside them. That is so little because the questions to the system had been moved to one place each before (chapter 47).</p>
+
+<h3 id="package">What is in the package</h3>
+<p>An app comes as one file, an <b>APK</b>. It is a zip archive with a signature. Ours, with Coin Collector in it:</p>
+<div class="table"><table>
+  <tr><th>In the APK</th><th>What it is</th><th>Size</th></tr>
+  <tr><td><code>assets/Game.mpak</code></td><td>the game: scenes, models, textures, shaders in one pack (chapter 32)</td><td>62.9 MB</td></tr>
+  <tr><td><code>lib/arm64-v8a/libMoravaPlayer.so</code></td><td>the engine and the player, in machine code</td><td>11.6 MB</td></tr>
+  <tr><td><code>lib/arm64-v8a/libc++_shared.so</code></td><td>the C++ standard library</td><td>9.2 MB</td></tr>
+  <tr><td><code>classes.dex</code></td><td>the Java code: our class, and what is used of Google's</td><td>0.7 MB</td></tr>
+  <tr><td><code>AndroidManifest.xml</code>, <code>res</code></td><td>the description (name, landscape, needs Vulkan 1.1), the icon</td><td>small</td></tr>
+</table></div>
+<p>Where do the game's files go when the app is installed? Nowhere. They stay in the APK, and the engine reads them there. That is possible because the pack is stored in the archive <i>without compression</i>. It is then a plain piece of a larger file, and the system tells where that piece begins and how long it is:</p>
+<pre data-source="src/Platform/Android/AndroidFiles.cpp">off64_t start = 0, size = 0;
+const int descriptor = AAsset_openFileDescriptor64(asset, &amp;start, &amp;size);
+...
+return std::make_unique&lt;FilePartStream&gt;(descriptor, start, size);</pre>
+<p><code>FilePartStream</code> is a C++ stream that adds <code>start</code> to every position. The code that reads packs takes any stream, so it didn't have to change, and nothing lies on the phone twice. What the game writes, its settings and its progress, goes into a private folder of the app, which disappears with it.</p>
+
+<h3 id="life">The surface goes, the game stays</h3>
+<p>The player presses Home. Two messages come: first "pause", then "the surface is going". This is what the engine does, until the player is back:</p>
+<div class="table"><table>
+  <tr><th>Android says</th><th>The engine calls it</th><th>What it does</th></tr>
+  <tr><td><code>PAUSE</code></td><td><code>Pause</code></td><td>the game and its sound stop, settings and progress are written</td></tr>
+  <tr><td><code>TERM_WINDOW</code></td><td><code>SurfaceLost</code></td><td>waits for the GPU, gives back the swapchain and the surface</td></tr>
+  <tr><td>nothing</td><td></td><td>our thread sleeps</td></tr>
+  <tr><td><code>RESUME</code></td><td><code>Resume</code></td><td>the player is back, but there is no window yet: the game still waits</td></tr>
+  <tr><td><code>INIT_WINDOW</code></td><td><code>SurfaceCreated</code></td><td>makes a surface and a swapchain for the new window, and the game goes on where it stopped</td></tr>
+</table></div>
+<p>A swapchain can't outlive its surface. So at the second message everything that hangs on the window is taken down, in the reverse order in which it was made:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">vkDeviceWaitIdle(device);
+m_Device.WaitForIdle(); // (what the submissions held goes)
+DestroyBackBuffers();
+if (m_Swapchain)
+{
+	vkDestroySwapchainKHR(device, m_Swapchain, nullptr);
+...
+vkDestroySurfaceKHR(::VulkanContext::GetInstance(), m_Surface, nullptr);</pre>
+<p>The textures, the meshes and the pipelines stay on the GPU. They belong to the device (chapter 3) and not to the window. That is why the picture is back quickly when the player returns, without loading anything.</p>
+<p>And in between? On the desktop the loop looks for events a hundred times per second while the window is minimized. On a phone that would cost battery for nothing. One number makes the difference. Zero means "take what is there and go on", and -1 means "wake me when something comes":</p>
+<pre data-source="src/Platform/Android/AndroidWindow.cpp">// Off the screen the app waits for the system and uses no processor
+Poll(m_HasWindow ? 0 : -1);</pre>
+<p>Most of this was finished before the engine saw a phone. On the PC the option <code>--lose-window 3</code> takes the player's surface away every three seconds and gives it back a second later. A debugger on the desk is a better place for such mistakes than a phone on a cable.</p>
+
+<h3 id="answer">Five seconds</h3>
+<p>The very first start on the phone ended with a message from the system: "Morava Player isn't responding". The player hadn't crashed. It was making the game's font: a picture with all its letters (chapter 39). On the phone, in a debug build, that took 11.6 seconds. Meanwhile a message lay in the queue, and Android's limit for an answer to a touch is 5 seconds.</p>
+<p>We did two things. The first is the better one: <b>don't do the work</b>. The finished picture of the letters is now in the pack, so no player's device ever makes it. But not all work can be avoided. Models have to be loaded, and pipelines compiled. So the second: <b>answer in between</b>. Long work is made of many short pieces, and after each of them the code says "I'm still here":</p>
+<pre data-source="src/Scene/SceneLoader.cpp">for (EntityID entity : models)
+{
+	if (scene.Exists(entity) &amp;&amp; !AttachModel(scene, entity, materialRefs))
+	{
+		scene.DestroyEntity(entity);
+	}
+	SystemEvents::Answer();
+}</pre>
+<p>On the desktop <code>Answer</code> does nothing. On the phone it takes the messages out of the queue, so the system is content. But what if one of them says that the surface is going, in the middle of loading a level? The renderer may be counting on it. So at this moment <code>AndroidWindow</code> only <i>notes</i> what was said. The application hears of it at the usual place, at the start of the next frame.</p>
+
+<h3 id="first-start">Thirty seconds, then four</h3>
+<p>Nobody waits half a minute for a game without thinking that it is broken. But that is how long the first start took. Two parts of it could be removed:</p>
+<ul>
+  <li><b>79 pipelines</b> had to be compiled, which took 10 to 16 seconds. On PCs the graphics driver often keeps the results by itself. This phone's driver keeps nothing. So the engine now keeps them in a file of its own (<a href="11-the-graphics-pipeline.html#cache">chapter 11</a>). The file has 1 MB, and the next start needs 0.02 seconds for all of them.</li>
+  <li><b>A sky that nobody saw.</b> The engine made light maps (chapter 22) from a default sky, and a moment later the level brought its own. On the PC nobody had noticed. On the phone it took 3.6 seconds. A tiny stand-in now does it in 0.2.</li>
+</ul>
+<p>The first start now takes 17 to 20 seconds, and each later one 4. The first is still too long. Most of it is the compiling, and that is work for later.</p>
+
+<h3 id="swapchain">The swapchain on a phone</h3>
+<p>Chapter 13 explained the small set of images that take turns. On a phone the set is the same, and the Vulkan functions are too. Only the circumstances differ:</p>
+<div class="table"><table>
+  <tr><th></th><th>On the desktop</th><th>On the phone</th></tr>
+  <tr><td>Where does the window come from?</td><td>the program orders it</td><td>the system hands it over, when it wants to</td></tr>
+  <tr><td>How large is it?</td><td>as the player drags it</td><td>the whole screen, nearly always</td></tr>
+  <tr><td>When the player goes away</td><td>minimized; the surface is still there</td><td>the surface is gone</td></tr>
+  <tr><td>Is the screen turned?</td><td>hardly ever</td><td>in every game in landscape</td></tr>
+  <tr><td>How many images, without VSync?</td><td>3 with Vulkan</td><td>8 or 9, this driver's wish: about 90 MB</td></tr>
+</table></div>
+<p>The last row will have to change. More images than the screen can show are of no use to anybody, and least of all on a phone, where they take memory away from the game.</p>
+
+<h3 id="prerotation">The picture is drawn turned</h3>
+<p>Someone hangs pictures in a shop window every day. The frame there hangs on its side and can't be moved. If the pictures are delivered upright, somebody in the shop has to turn each one before it fits. A painter who knows about the frame paints on a canvas that is already turned, and the picture goes straight in.</p>
+<p>The frame is the phone's panel. It is built upright: 1080 pixels wide and 2400 high. For a game in landscape the phone is turned, but the panel still takes its picture in the old direction. So somebody has to turn it. If the game doesn't, the system's <b>compositor</b> does. That is the part of Android that puts the pictures of all apps together for the screen. Often it does so with the GPU, the same one that the game needs, and it does it again in every frame. In an example from Google it takes 1 to 3 ms of the game's time.</p>
+<p>A game can do this itself, for nearly nothing. This is called <b>pre-rotation</b>:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 372" role="img" aria-label="On the left a phone held in landscape with the picture upright. On the right the same picture in memory: an image 1080 wide and 2400 high, in which the picture lies turned by a quarter, clockwise. What is left on the phone is at the top of the image">
+  <text class="title" x="20" y="24">What the player sees</text>
+  <rect class="empty" x="20" y="88" width="424" height="196" rx="16"/>
+  <image href="images/phone-level1.jpg" x="36" y="98" width="392" height="176.4" preserveAspectRatio="none"/>
+  <text class="small" x="20" y="306">The phone's upper edge is on the left here.</text>
+  <text class="small" x="20" y="324">The picture is 2400 × 1080.</text>
+  <path class="arrow" d="M466 186 H536"/><path class="head" d="M546 186 l-9 -5 v10z"/>
+  <text class="small" x="506" y="174" text-anchor="middle">90°</text>
+  <text class="title" x="566" y="24">What is in the swapchain's image</text>
+  <rect class="empty" x="564" y="34" width="145" height="308"/>
+  <g transform="translate(704 38) rotate(90)"><image href="images/phone-level1.jpg" x="0" y="0" width="300" height="135" preserveAspectRatio="none"/></g>
+  <text class="small" x="636" y="360" text-anchor="middle">The image is 1080 × 2400, as the panel is.</text>
+</svg>
+</div>
+<figcaption>The same pixels twice. The image on the right goes to the panel as it is. The player has turned the phone to the left, so the picture in it has to be turned to the right.</figcaption>
+</figure>
+<p>Vulkan tells how the screen is turned, in the field <code>currentTransform</code>. The program answers in <code>preTransform</code>. If the two agree, this means: "I have turned the picture already". For a quarter turn, width and height also change places:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">m_QuarterTurns = m_Desc.PreRotation ? GetTurns(capabilities.currentTransform) : 0;
+...
+if (m_QuarterTurns % 2 == 1)
+{
+	std::swap(extent.width, extent.height);
+}
+...
+info.preTransform = m_Transform;</pre>
+<p>That is only the promise. Now somebody has to draw the picture turned. Google's guide turns the whole 3D scene, by multiplying the camera's matrix by one more rotation. Then every part of the renderer is affected that thinks in "right" and "down" on the screen: the text, the buttons, the ambient occlusion, the reflections in screen space. That would be a long list, with a small mistake in each.</p>
+<p>Our renderer has a better place for it. All passes draw upright into images of their own. Only at the very end is the finished picture drawn into the swapchain's image, as a rectangle with a texture on it (chapter 30). So it is enough to turn this one rectangle. Its four corners are in a vertex buffer, and now they are there four times, each time a quarter turn further:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 214" role="img" aria-label="Four upright images. In each the letter F is turned a quarter further clockwise. Under them: vertices 0 to 3, 4 to 7, 8 to 11, 12 to 15">
+  <rect class="node" x="60" y="24" width="72" height="140"/><text x="96" y="94" text-anchor="middle" dominant-baseline="central" style="font-size:44px;font-weight:600">F</text>
+  <rect class="node" x="254" y="24" width="72" height="140"/><text transform="translate(290 94) rotate(90)" text-anchor="middle" dominant-baseline="central" style="font-size:44px;font-weight:600">F</text>
+  <rect class="node" x="448" y="24" width="72" height="140"/><text transform="translate(484 94) rotate(180)" text-anchor="middle" dominant-baseline="central" style="font-size:44px;font-weight:600">F</text>
+  <rect class="node" x="642" y="24" width="72" height="140"/><text transform="translate(678 94) rotate(270)" text-anchor="middle" dominant-baseline="central" style="font-size:44px;font-weight:600">F</text>
+  <text x="96" y="186" text-anchor="middle">not turned</text><text class="small" x="96" y="203" text-anchor="middle">vertices 0 to 3</text>
+  <text x="290" y="186" text-anchor="middle">90°</text><text class="small" x="290" y="203" text-anchor="middle">vertices 4 to 7</text>
+  <text x="484" y="186" text-anchor="middle">180°</text><text class="small" x="484" y="203" text-anchor="middle">vertices 8 to 11</text>
+  <text x="678" y="186" text-anchor="middle">270°</text><text class="small" x="678" y="203" text-anchor="middle">vertices 12 to 15</text>
+</svg>
+</div>
+<figcaption>One buffer, four rectangles. Which one is drawn depends on how the phone is held.</figcaption>
+</figure>
+<pre data-source="src/Renderer/Renderer.cpp">data[i].Position = glm::vec3(last.Position.y, -last.Position.x, last.Position.z);</pre>
+<p>This line makes a corner of the next rectangle out of one of the last. The corner at the right, (1, 0), goes to (0, -1), the bottom: a quarter turn clockwise. And this one chooses the rectangle:</p>
+<pre data-source="src/Renderer/Renderer.cpp">draw.StartVertexLocation = swapchain-&gt;GetQuarterTurns() * 4; // (the quad turned as the screen is)</pre>
+<p>That is all. No shader was changed, there is no additional pass, and the games know nothing of it. On the desktop the number is always 0.</p>
+<p>How much did we gain? We can't say. At 3 or 4 frames per second one doesn't see a millisecond. What we do know is that the validation layer used to warn of this with every new swapchain, and now it has nothing to say.</p>
+
+<h3 id="build">Making the package</h3>
+<p>Android apps are normally built with Gradle, a large program that downloads many others. We wanted to see what really happens, so a script calls the tools of Android's SDK directly, one after the other:</p>
+<ol>
+  <li><b>CMake</b> and the NDK's compiler make <code>libMoravaPlayer.so</code>, without the editor and without everything that only a desktop needs.</li>
+  <li><b><code>aapt2</code></b> turns the description and the icon into Android's own format. It gives every resource a number, and writes a Java file with these numbers.</li>
+  <li><b><code>javac</code></b> compiles the Java code. <b>R8</b> then translates it for the phone and throws away what nobody uses. Of <code>GameActivity</code> and about forty small libraries behind it, 0.7 MB remain.</li>
+  <li><b><code>zipalign</code></b> moves the uncompressed files in the archive to addresses that are multiples of 16 KB. Newer phones manage their memory in pages of this size, and a library can only be used directly from the archive if it begins where a page begins. From February 1, 2027, Google Play no longer accepts updates of apps that can't do this.</li>
+  <li><b><code>apksigner</code></b> signs the package. The phone installs nothing without a signature.</li>
+</ol>
+<p>Should everybody who makes a game with this engine have to install all these tools? No. Steps 1 to 3 give the same result for every game. CI therefore makes a <b>template</b>: an app without a game. What remains is to put a pack, a name and an icon into it, and to sign it. We have tried this by hand and it works. Build Game in the editor can't do it yet.</p>
+</section>
+
+<section>
+<h2 id="state">How far we are</h2>
+<p>The first level takes about 300 ms per frame on this phone, even at half the resolution in each direction. That is 3 to 4 frames per second. The PC's graphics card needs 1.4 ms for its picture of the same scene. It would be easy to blame the phone. But a small demo made for exactly this phone, without the engine, ran at 55 to 60 frames per second. So the phone can do it, but not in our way: many passes and many images that are read again, all built for a graphics card with a fast memory of its own. Chapter 47 said why tiles don't like this.</p>
+<p>So the first picture is a beginning, and a useful one. Everything that follows can be seen and measured on the real device: touch, gamepads and scripts first, then smaller textures and a renderer that suits the phone.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs and engines</h2>
+<ul>
+  <li><b>DirectX</b> knows turned screens as well, for example on Windows tablets. <code>IDXGISwapChain1::SetRotation</code> tells the system how the images in the swapchain are turned. Our DirectX 12 backend doesn't use it.</li>
+  <li><b>Metal</b> on iOS is strict about the background. An app that gives the GPU work after it has left the screen gets an error instead of a picture. Apple's advice is to stop sending work as soon as the app is deactivated.</li>
+  <li><b>Unity</b> lets a project choose between two kinds of activity. For new projects <code>GameActivity</code> is the default there too.</li>
+  <li><b>Godot</b> makes a phone game from a template as well, an APK that its developers have built beforehand.</li>
+</ul>
+<p class="meta">Of these, nothing is tested in this engine. It comes from the documentation named below.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The window that answers with our own words</b>
+<p>After the phone was turned, the picture kept its old shape. The engine had asked the window for its size, as one does, and the window gave the old one. Once there is a swapchain, the window repeats the size that <i>we</i> gave the swapchain. So the question went round in a circle. Now Java tells the size, because there the system says it itself.</p></div>
+<div class="box warn"><b>A room that no longer exists</b>
+<p>Home was pressed while the first picture was being made. The system took the window back, and our code noted it, to tell the application later. But the swapchain noticed by itself that something was wrong, and made a new surface, from a window that had already been freed. The app crashed. Such an object has a counter that says how many still need it. <code>AndroidWindow</code> now counts itself in and lets go only when the application has been told. Whoever delays a message must keep alive what the message is about.</p></div>
+<div class="box warn"><b>Turned, and still the same size</b>
+<p>A player turns the phone from one landscape to the other, by half a turn. Before and after, the picture is 2400 × 1080. If a program makes a new swapchain only when the size changes, the picture now stands on its head. So we compare the turn as well as the size. Google's guide warns of exactly this case: one of the system's messages about changes doesn't come here.</p></div>
+<div class="box warn"><b>The app that wasn't really gone</b>
+<p>When a game ends on the PC, its process ends. Android likes to keep the process, in case the player returns soon. The next start would then find all global variables with their old values, in a program that believes it is new. Our player therefore ends its process itself once the system has said goodbye.</p></div>
+<div class="box warn"><b>Numbers that were copied</b>
+<p>The Java code in the template doesn't know the resources by name but by number, and the numbers were fixed when it was compiled. If a new app is put together and <code>aapt2</code> numbers the resources again, the code may ask for an icon and get a color. So the list of numbers is part of the template, and <code>aapt2</code> gets it with <code>--stable-ids</code>.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>The author's comment</b>
+<p>A place kept for the author's comment. One idea: the first picture on your own phone, compared with the first one on a computer.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The phone's screen has 2400 × 1080 pixels with 4 bytes each. How much memory do 8 images of a swapchain take, and how much do 3?</li>
+  <li><code>currentTransform</code> says 270 degrees. The game's picture is 2400 × 1080. How large are the swapchain's images, and which vertices does the last step draw?</li>
+  <li>A level has 40 models, and the phone needs 0.3 seconds for each. Does the system complain? What if one of the models is so large that it takes 6 seconds alone?</li>
+  <li>Why does the game write its progress at <code>Pause</code>, and not when it ends?</li>
+  <li>Someone stores the pack compressed in the APK, to save space. What has to change in the engine, and what gets worse?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>One image has 10.4 MB. Eight take 83 MB, three 31 MB.</li>
+  <li>1080 × 2400, because 270 degrees are three quarter turns, an odd number. Vertices 12 to 15.</li>
+  <li>All together take 12 seconds, but the code answers after each model, so never later than after 0.3 seconds. The one large model is too long, since nobody answers during its 6 seconds. It has to be loaded in parts, or on another thread.</li>
+  <li>It may never get to the end. While the app is away from the screen, the system can end its process without asking.</li>
+  <li><code>AAsset_openFileDescriptor64</code> then returns an error, since there is no piece of the file that could simply be read. The pack would have to be unpacked to a file first. Then it takes space twice, and the first start takes longer. Textures in the pack are compressed already (chapter 32), so there would be little to save.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://developer.android.com/games/agdk/game-activity">GameActivity</a> and <a href="https://developer.android.com/games/agdk/game-activity/get-started">its first steps</a> (Google): the activity, <code>android_main</code>, and the loop that takes the messages.</li>
+  <li><a href="https://developer.android.com/guide/components/activities/activity-lifecycle">The activity lifecycle</a> (Google): the order of the messages, and when the system ends a process.</li>
+  <li><a href="https://developer.android.com/topic/performance/vitals/anr">ANRs</a> (Google): "application not responding", and the 5 seconds.</li>
+  <li><a href="https://developer.android.com/games/optimize/vulkan-prerotation">Handle device orientation with Vulkan pre-rotation</a> (Google): why, how, and the 1 to 3 ms (on a Pixel 4 XL). <a href="https://docs.vulkan.org/samples/latest/samples/performance/surface_rotation/README.html">Surface rotation</a> (Khronos, Vulkan Samples): the same with measurements of the memory traffic.</li>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkSwapchainCreateInfoKHR.html">VkSwapchainCreateInfoKHR</a> and <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkSurfaceTransformFlagBitsKHR.html">VkSurfaceTransformFlagBitsKHR</a> (Khronos): <code>preTransform</code>, and that 90 degrees are meant clockwise. <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_android_surface.html">VK_KHR_android_surface</a>: a surface made of Android's window.</li>
+  <li><a href="https://developer.android.com/guide/practices/page-sizes">Support 16 KB page sizes</a> (Google): the alignment, and the date for Google Play.</li>
+  <li><a href="https://developer.android.com/tools/aapt2">AAPT2</a> (Google): <code>compile</code>, <code>link</code>, <code>--emit-ids</code> and <code>--stable-ids</code>. <a href="https://developer.android.com/ndk/reference/group/asset">Asset</a> (Google, NDK): reading files in the APK.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-setrotation">IDXGISwapChain1::SetRotation</a> (Microsoft); <a href="https://developer.apple.com/documentation/metal/preparing-your-metal-app-to-run-in-the-background">Preparing your Metal app to run in the background</a> (Apple).</li>
+  <li><a href="https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/android/developing/application-entries">Android application entry points</a> (Unity); <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html">Exporting for Android</a> (Godot).</li>
+</ul>
+<p class="meta">Opened and checked on January 1, 2027.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>
