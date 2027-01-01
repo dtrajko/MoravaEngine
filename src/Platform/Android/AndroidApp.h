@@ -7,9 +7,9 @@ struct android_app;
 
 
 /**
- * The Android app around the player: NativeActivity (Platforms/Android) starts libMoravaPlayer.so, whose android_main
- * (AndroidMain.cpp) keeps the system's side of it here for the window, the files and the dialogs. What is NativeActivity's own stays in
- * src/Platform/Android: Google's GameActivity is to replace it (docs/android/Android_Export_Plan.html, phase 2).
+ * The Android app around the player: MoravaActivity (Platforms/Android), a GameActivity of Google's Android Game Development Kit,
+ * starts libMoravaPlayer.so, whose android_main (AndroidMain.cpp) keeps the system's side of it here for the window, the files and
+ * the dialogs.
  *
  * The system talks to the app on a thread of its own and waits for the answer: events are taken between two frames
  * (AndroidWindow::ProcessEvents).

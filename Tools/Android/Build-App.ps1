@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Builds the Android app of the player with a game's pack in it: compiles libMoravaPlayer.so, then makes and signs the APK, all with
-    the Android SDK's and NDK's command-line tools (no Gradle, no Android Studio).
+    the Android SDK's and NDK's command-line tools (no Gradle, no Android Studio). The first time it downloads the app's Java libraries
+    (Google's GameActivity and what it needs, 10 MB, Libraries.txt) into build\Android\libraries.
 
 .DESCRIPTION
     Needs the Android SDK (ANDROID_HOME, else Android Studio's default folder) with an NDK, build tools, a platform and CMake's
@@ -66,18 +67,22 @@ if (-not $java) { throw "No JDK found: set JAVA_HOME" }
 $env:JAVA_HOME = $java
 $javaExe = Join-Path $java "bin/java$exe"
 
+# ---- The Java libraries
+$libraryFolders = @(& (Join-Path $PSScriptRoot "Get-Libraries.ps1"))
+$gameActivity = ($libraryFolders | Where-Object { (Split-Path $_ -Leaf) -like "games-activity-*" }).Replace("\", "/")
+
 # ---- The native library
 if (-not $BuildFolder) { $BuildFolder = Join-Path $repo "build/Android/$Abi-$Config" }
 Invoke-Tool "cmake" @("-G", "Ninja", "-S", $repo, "-B", $BuildFolder, "-DCMAKE_MAKE_PROGRAM=$ninja", "-DCMAKE_BUILD_TYPE=$Config",
     "-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake", "-DANDROID_ABI=$Abi", "-DANDROID_PLATFORM=android-29", "-DANDROID_STL=c++_shared",
-    "--log-level=WARNING")
+    "-DMORAVA_GAME_ACTIVITY=$gameActivity", "--log-level=WARNING")
 Invoke-Tool "cmake" @("--build", $BuildFolder, "--target", "MoravaPlayer")
 
 # ---- The APK's parts
 $app = Join-Path $BuildFolder "app"
 if (Test-Path $app) { Remove-Item -Recurse -Force $app }
 $libraries = Join-Path $app "lib/$Abi"
-foreach ($folder in $libraries, "$app/assets", "$app/classes", "$app/res/values") { New-Item -ItemType Directory -Force $folder | Out-Null }
+foreach ($folder in $libraries, "$app/assets", "$app/classes", "$app/R", "$app/libraries", "$app/dex", "$app/res/values") { New-Item -ItemType Directory -Force $folder | Out-Null }
 $target = if ($Abi -eq "x86_64") { "x86_64-linux-android" } else { "aarch64-linux-android" }
 $toolchain = Get-ChildItem (Join-Path $ndk "toolchains/llvm/prebuilt") -Directory | Select-Object -First 1 -ExpandProperty FullName
 # (without its debug information, which stays in the build folder's: for ndk-stack)
@@ -97,18 +102,42 @@ $values = [System.IO.File]::ReadAllText("$source/res/values/values.xml")
 $label = [System.Security.SecurityElement]::Escape($Name).Replace("&apos;", "\'")
 [System.IO.File]::WriteAllText("$app/res/values/values.xml", $values.Replace(">Morava Player<", ">$label<"), $utf8)
 
-# ---- The APK: its resources and the pack, the Java class, the libraries. The pack and the libraries are stored as they are: the
+# ---- The APK: its resources and the pack, the Java classes, the native libraries. The pack and the libraries are stored as they are: the
 #      player reads the pack in place, and the system maps the libraries from the APK
 $raw = Join-Path $app "raw.apk"
 Invoke-Tool "$buildTools/aapt2$exe" @("compile", "--dir", "$app/res", "-o", "$app/res.zip")
-Invoke-Tool "$buildTools/aapt2$exe" @("link", "-I", $platform, "--manifest", "$app/AndroidManifest.xml", "-A", "$app/assets", "-0", "mpak",
-    "--rename-manifest-package", $Package, "--version-name", $Version, "--version-code", "$VersionCode", "-o", $raw, "$app/res.zip")
-Invoke-Tool (Join-Path $java "bin/javac$exe") @("-nowarn", "-Xlint:-options", "-source", "11", "-target", "11", "-classpath", $platform, "-d", "$app/classes",
-    "$source/java/com/moravaengine/player/MoravaActivity.java")
-$classes = Get-ChildItem "$app/classes" -Recurse -Filter *.class | ForEach-Object FullName
-Invoke-Tool $javaExe (@("-cp", "$buildTools/lib/d8.jar", "com.android.tools.r8.D8", "--release", "--min-api", "29", "--lib", $platform, "--output", $app) + $classes)
+# The libraries' resources, which the app's own may replace, and a class R with the numbers of them all for each library: it asks its
+# own for them. (What the libraries' manifests add isn't taken over: receivers and providers a game has no use for)
+$resources = @()
+$packages = @()
+foreach ($folder in $libraryFolders)
+{
+    if (Test-Path "$folder/res")
+    {
+        $zip = "$app/libraries/$(Split-Path $folder -Leaf).zip"
+        Invoke-Tool "$buildTools/aapt2$exe" @("compile", "--dir", "$folder/res", "-o", $zip)
+        $resources += "-R", $zip
+    }
+    if ((Test-Path "$folder/R.txt") -and (Get-Item "$folder/R.txt").Length -gt 0)
+    {
+        $packages += ([xml][System.IO.File]::ReadAllText("$folder/AndroidManifest.xml")).manifest.package
+    }
+}
+Invoke-Tool "$buildTools/aapt2$exe" (@("link", "-I", $platform, "--manifest", "$app/AndroidManifest.xml", "-A", "$app/assets", "-0", "mpak",
+    "--rename-manifest-package", $Package, "--version-name", $Version, "--version-code", "$VersionCode", "--java", "$app/R",
+    "--extra-packages", ($packages -join ":"), "--proguard", "$app/layouts.txt", "--auto-add-overlay", "-o", $raw) + $resources + @("-R", "$app/res.zip"))
+$jars = @($libraryFolders | ForEach-Object { "$_/classes.jar" })
+$sources = @("$source/java/com/moravaengine/player/MoravaActivity.java") + @(Get-ChildItem "$app/R" -Recurse -Filter *.java | ForEach-Object FullName)
+Invoke-Tool (Join-Path $java "bin/javac$exe") (@("-nowarn", "-Xlint:-options", "-source", "11", "-target", "11", "-encoding", "UTF-8",
+    "-classpath", ((@($platform) + $jars) -join [System.IO.Path]::PathSeparator), "-d", "$app/classes") + $sources)
+Invoke-Tool (Join-Path $java "bin/jar$exe") @("--create", "--file", "$app/classes.jar", "-C", "$app/classes", ".")
+# R8 leaves out what the app doesn't use, which is most of the libraries. layouts.txt: the classes only the resources name
+$rules = @("--pg-conf", "$source/keep.txt", "--pg-conf", "$app/layouts.txt") + @($libraryFolders | Where-Object { Test-Path "$_/proguard.txt" } | ForEach-Object { "--pg-conf", "$_/proguard.txt" })
+Invoke-Tool $javaExe (@("-cp", "$buildTools/lib/d8.jar", "com.android.tools.r8.R8", "--release", "--min-api", "29", "--lib", $platform, "--output", "$app/dex",
+    "--map-diagnostics", "info", "none") +
+    $rules + @("$app/classes.jar") + $jars)
 # (jar: aapt compresses what it adds, and a phone refuses the app then)
-Invoke-Tool (Join-Path $java "bin/jar$exe") @("--update", "--file", $raw, "--no-compress", "--no-manifest", "-C", $app, "classes.dex", "-C", $app, "lib")
+Invoke-Tool (Join-Path $java "bin/jar$exe") @("--update", "--file", $raw, "--no-compress", "--no-manifest", "-C", "$app/dex", "classes.dex", "-C", $app, "lib")
 
 # ---- Aligned to 16 KB pages, and signed
 $aligned = Join-Path $app "aligned.apk"

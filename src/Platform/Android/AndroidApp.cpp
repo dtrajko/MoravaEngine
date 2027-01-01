@@ -1,6 +1,6 @@
 #include "AndroidApp.h"
 
-#include <android_native_app_glue.h>
+#include <game-activity/native_app_glue/android_native_app_glue.h>
 #include <jni.h>
 
 #include <atomic>
@@ -52,7 +52,7 @@ namespace AndroidApp
 		JNIEnv* operator->() const { return m_Env; }
 		explicit operator bool() const { return m_Env != nullptr; }
 
-		jobject Activity() const { return s_App->activity->clazz; } // (the object, whatever its name says)
+		jobject Activity() const { return s_App->activity->javaGameActivity; }
 		jmethodID Find(const char* name, const char* signature) const // (nullptr: the activity hasn't got it)
 		{
 			const jmethodID method = m_Env->GetMethodID(m_Env->GetObjectClass(Activity()), name, signature);

@@ -126,7 +126,7 @@ From `Tools/Testing`:
 
 ### On a phone
 
-The app is made by `Tools/Android/Build-App.ps1` from a pack, and run by `Run-Android.ps1`. The phone needs USB debugging (Developer options), on Xiaomi also "Install via USB"; HyperOS asks on the phone's screen before a new app is installed, for about 10 seconds. Only an app built for debugging (the default; `-Shipping`: not) takes the engine's options.
+The app is made by `Tools/Android/Build-App.ps1` from a pack, and run by `Run-Android.ps1`. The first build downloads Google's GameActivity and the libraries it needs (10 MB) into `build/Android/libraries`. The phone needs USB debugging (Developer options), on Xiaomi also "Install via USB"; HyperOS asks on the phone's screen before a new app is installed, for about 10 seconds. Only an app built for debugging (the default; `-Shipping`: not) takes the engine's options.
 
 ```powershell
 build\RelWithDebInfo\MoravaEngine.exe --build-pack Projects/Sample/Sample.mproject --pack-output C:/Workspace/Temp/SamplePack --background

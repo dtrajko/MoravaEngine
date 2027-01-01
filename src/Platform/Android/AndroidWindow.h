@@ -5,6 +5,7 @@
 #include "Renderer/Resources/RendererContext.h"
 
 struct android_app;
+struct ANativeWindow;
 
 
 /**
@@ -44,7 +45,8 @@ public:
 
 	Ref<RendererContext> GetRenderContext() override { return m_RendererContext; }
 
-	// The ANativeWindow of now (nullptr: the app isn't on the screen), in the type the shared code passes on without looking at it
+	// The ANativeWindow the application draws into (nullptr: the app isn't on the screen), in the type the shared code passes on
+	// without looking at it
 	GLFWwindow* GetHandle() override;
 	GLFWwindow* GetNativeWindow() override { return GetHandle(); }
 
@@ -71,9 +73,13 @@ private:
 	void HandleCommand(int32_t command);
 	void Poll(int timeout); // milliseconds (-1: until something happens); then all there is
 	void TellLate();        // the application hears of what happened during long work
+	void Hold(ANativeWindow* window); // m_Window
 	void UpdateSize();
 
 	android_app* m_App = nullptr;
+	// The application's: kept alive until it was told that the surface is gone. The system lets go of its own before, when that happens
+	// during long work
+	ANativeWindow* m_Window = nullptr;
 	EventCallbackFn m_EventCallback;
 	Ref<RendererContext> m_RendererContext;
 	std::string m_Title;

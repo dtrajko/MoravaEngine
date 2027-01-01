@@ -1,0 +1,5 @@
+# What R8 (Tools/Android/Build-App.ps1) keeps of the app's Java classes although no Java code uses it: native code calls it by its name.
+# The names stay as they are, so a crash's call stack can be read.
+-dontobfuscate
+-keep class com.moravaengine.player.** { *; }
+-keep class com.google.androidgamesdk.** { *; }

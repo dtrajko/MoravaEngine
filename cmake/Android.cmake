@@ -2,7 +2,8 @@
 # app. Configured with the NDK's toolchain file; Tools/Android/Build-App.ps1 does that and makes the app:
 #
 #     cmake -G Ninja -DCMAKE_TOOLCHAIN_FILE=<ndk>/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a
-#           -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Debug <source folder>
+#           -DANDROID_PLATFORM=android-29 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Debug
+#           -DMORAVA_GAME_ACTIVITY=<games-activity's folder of Tools/Android/Get-Libraries.ps1> <source folder>
 #
 # Included at the top of CMakeLists.txt when the system is Android, before the options are read.
 
@@ -29,13 +30,18 @@ set(MORAVA_SOURCES_NOT_ON_ANDROID
     "^EnvMap/EditorLayerLegacy\\."
 )
 
-# The system's side: NativeActivity's loop from the NDK, which the core's window takes its events from, and the system's libraries.
-# The system calls two functions nothing in the program does, so the linker has to be told to keep them
+# The system's side: the native half of Google's GameActivity, a finished library with the loop the core's window takes its events
+# from, and the system's libraries. Java calls two functions nothing in the program does, so the linker has to be told to keep them
+set(MORAVA_GAME_ACTIVITY "" CACHE PATH "The unpacked games-activity library (Tools/Android/Get-Libraries.ps1)")
 function(morava_link_android core player)
-    set(glue_dir ${ANDROID_NDK}/sources/android/native_app_glue)
-    add_library(native_app_glue STATIC ${glue_dir}/android_native_app_glue.c)
-    target_include_directories(native_app_glue PUBLIC ${glue_dir})
-    target_link_libraries(${core} PUBLIC native_app_glue android log)
-    target_link_options(${player} PRIVATE "-Wl,-u,ANativeActivity_onCreate" "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_setSurfaceSize")
+    set(module ${MORAVA_GAME_ACTIVITY}/prefab/modules/game-activity_static)
+    set(library ${module}/libs/android.${ANDROID_ABI}/libgame-activity_static.a)
+    if(NOT EXISTS ${library})
+        message(FATAL_ERROR "GameActivity isn't in MORAVA_GAME_ACTIVITY ('${MORAVA_GAME_ACTIVITY}'): Tools/Android/Build-App.ps1 downloads it and sets this")
+    endif()
+    add_library(game_activity STATIC IMPORTED GLOBAL)
+    set_target_properties(game_activity PROPERTIES IMPORTED_LOCATION ${library} INTERFACE_INCLUDE_DIRECTORIES ${module}/include)
+    target_link_libraries(${core} PUBLIC game_activity android log)
+    target_link_options(${player} PRIVATE "-Wl,-u,Java_com_google_androidgamesdk_GameActivity_initializeNativeCode" "-Wl,-u,Java_com_moravaengine_player_MoravaActivity_setSurfaceSize")
     set_target_properties(${player} PROPERTIES DEBUG_POSTFIX "") # (a library's setting gives Debug libraries a d at the end: the app loads it by its name)
 endfunction()
