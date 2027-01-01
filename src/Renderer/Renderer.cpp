@@ -1885,7 +1885,9 @@ void Renderer::Init()
 		glm::vec2 TexCoord;
 	};
 
-	QuadVertex* data = new QuadVertex[4];
+	// Four times, each a quarter turn further clockwise on the screen: the first for every pass, the others for a window whose picture
+	// is drawn turned (CompositePass)
+	QuadVertex* data = new QuadVertex[4 * 4];
 
 	data[0].Position = glm::vec3(x, y, 0.1f);
 	data[0].TexCoord = glm::vec2(0, 0);
@@ -1899,7 +1901,14 @@ void Renderer::Init()
 	data[3].Position = glm::vec3(x, y + height, 0.1f);
 	data[3].TexCoord = glm::vec2(0, 1);
 
-	s_Data.QuadVertexBuffer = VertexBuffer::Create(data, 4 * sizeof(QuadVertex));
+	for (int i = 4; i < 4 * 4; i++)
+	{
+		const QuadVertex& last = data[i - 4];
+		data[i].Position = glm::vec3(last.Position.y, -last.Position.x, last.Position.z);
+		data[i].TexCoord = last.TexCoord;
+	}
+
+	s_Data.QuadVertexBuffer = VertexBuffer::Create(data, 4 * 4 * sizeof(QuadVertex));
 	uint32_t indices[6] = { 0, 1, 2, 2, 3, 0 };
 	s_Data.QuadIndexBuffer = IndexBuffer::Create(indices, 6 * sizeof(uint32_t));
 	PassHelpers::Init(s_Data.QuadVertexBuffer->GetRHIBuffer(), s_Data.QuadIndexBuffer->GetRHIBuffer(),
@@ -4946,8 +4955,8 @@ void Renderer::CompositePass()
 	}
 	else if (bindings)
 	{
-		const uint32_t width = swapchain->GetDesc().BackBufferWidth;
-		const uint32_t height = swapchain->GetDesc().BackBufferHeight;
+		const uint32_t width = backBuffer->GetDesc().Width; // (a turned screen's: height and width of the picture)
+		const uint32_t height = backBuffer->GetDesc().Height;
 		// (No pipeline statistics query here: as before, the user interface's draws aren't counted)
 		Profiler::BeginScope(list, "Window + UI", "The window's image: the viewport image and every ImGui panel "
 			"(text, buttons, this one too) drawn into the swapchain image that goes to the screen.", false);
@@ -4978,6 +4987,7 @@ void Renderer::CompositePass()
 		list->SetGraphicsState(state);
 		RHI::DrawArguments draw;
 		draw.VertexCount = s_Data.QuadIndexBuffer->GetCount();
+		draw.StartVertexLocation = swapchain->GetQuarterTurns() * 4; // (the quad turned as the screen is)
 		list->DrawIndexed(draw);
 		Profiler::CountDraw(s_Data.QuadIndexBuffer->GetCount() / 3);
 

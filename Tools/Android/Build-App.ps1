@@ -13,6 +13,11 @@
     The app is signed with the debug key Android Studio uses (%USERPROFILE%\.android\debug.keystore, made when it is missing): good for
     a phone on a cable, not for a store.
 
+    -Template makes a player template beside it, what Build Game will make a game's app of without compiling anything (CI uploads the
+    Release one: player-template-android-arm64, docs/android/Android_Export_Plan.html, phase 6): the native libraries without their
+    debug information, classes.dex, the manifest, the app's resources (res), the Java libraries' compiled ones (libraries), the numbers
+    the classes know the resources by (ids.txt: for aapt2's --stable-ids), and the license notices.
+
 .EXAMPLE
     .\Build-App.ps1 -Pack C:\Workspace\Temp\SamplePack\Game.mpak -Validation C:\Workspace\Temp\VulkanLayer\arm64-v8a
     .\Build-App.ps1 -Config Release -Pack C:\Workspace\Temp\SamplePack\Game.mpak
@@ -31,7 +36,9 @@ param(
     [string]$Validation,                      # the folder with libVkLayer_khronos_validation.so of this ABI: into the app
     [switch]$Shipping,                        # not for debugging: no options from Run-Android.ps1, as a store wants it
     [string]$BuildFolder,                     # default: build\Android\<abi>-<config>
-    [string]$Output                           # default: <BuildFolder>\app\MoravaPlayer.apk
+    [string]$Output,                          # default: <BuildFolder>\app\MoravaPlayer.apk
+    [string]$Template,                        # a folder (made anew) for the player template
+    [string[]]$CMakeOptions = @()             # more options for the native code's CMake
 )
 
 $ErrorActionPreference = "Stop"
@@ -39,12 +46,19 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $onWindows = $env:OS -eq "Windows_NT"
 $exe = if ($onWindows) { ".exe" } else { "" }
 
+# The newest of the versions in a folder (finished ones: no previews and extensions, as android-37.2-beta3)
 function Find-Newest([string]$folder, [string]$what)
 {
-    $found = Get-ChildItem $folder -Directory -ErrorAction SilentlyContinue |
+    $found = Get-ChildItem $folder -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match "^(android-)?[0-9.]+$" } |
         Sort-Object { [version](($_.Name -replace "[^0-9.]", "").Trim(".") + $(if ($_.Name -notmatch "\.") { ".0" })) } | Select-Object -Last 1
     if (-not $found) { throw "No $what in '$folder': install it with Android Studio's SDK Manager" }
     return $found.FullName
+}
+# The version the app is tested with, else the newest
+function Find-Tool([string]$folder, [string]$tested, [string]$what)
+{
+    $path = Join-Path $folder $tested
+    if (Test-Path $path) { $path } else { Find-Newest $folder $what }
 }
 function Invoke-Tool([string]$tool, [string[]]$arguments)
 {
@@ -56,10 +70,9 @@ function Invoke-Tool([string]$tool, [string[]]$arguments)
 # ---- The tools
 $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, "$env:LOCALAPPDATA\Android\Sdk", "$HOME/Android/Sdk") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
 if (-not $sdk) { throw "No Android SDK found: set ANDROID_HOME" }
-$ndk = if ($env:ANDROID_NDK_HOME) { $env:ANDROID_NDK_HOME } else { Join-Path $sdk "ndk/28.2.13676358" } # (the version the engine is tested with)
-if (-not (Test-Path $ndk)) { $ndk = Find-Newest (Join-Path $sdk "ndk") "NDK" }
-$buildTools = Find-Newest (Join-Path $sdk "build-tools") "build tools"
-$platform = Join-Path (Find-Newest (Join-Path $sdk "platforms") "platform") "android.jar"
+$ndk = if ($env:ANDROID_NDK_HOME) { $env:ANDROID_NDK_HOME } else { Find-Tool (Join-Path $sdk "ndk") "28.2.13676358" "NDK" }
+$buildTools = Find-Tool (Join-Path $sdk "build-tools") "36.1.0" "build tools"
+$platform = Join-Path (Find-Tool (Join-Path $sdk "platforms") "android-36" "platform") "android.jar"
 $ninja = (Get-Command ninja -ErrorAction SilentlyContinue).Source
 if (-not $ninja) { $ninja = Join-Path (Find-Newest (Join-Path $sdk "cmake") "CMake (for its Ninja)") "bin/ninja$exe" }
 $java = @($env:JAVA_HOME, "$env:ProgramFiles\Android\Android Studio\jbr") | Where-Object { $_ -and (Test-Path (Join-Path $_ "bin/javac$exe")) } | Select-Object -First 1
@@ -73,9 +86,9 @@ $gameActivity = ($libraryFolders | Where-Object { (Split-Path $_ -Leaf) -like "g
 
 # ---- The native library
 if (-not $BuildFolder) { $BuildFolder = Join-Path $repo "build/Android/$Abi-$Config" }
-Invoke-Tool "cmake" @("-G", "Ninja", "-S", $repo, "-B", $BuildFolder, "-DCMAKE_MAKE_PROGRAM=$ninja", "-DCMAKE_BUILD_TYPE=$Config",
+Invoke-Tool "cmake" (@("-G", "Ninja", "-S", $repo, "-B", $BuildFolder, "-DCMAKE_MAKE_PROGRAM=$ninja", "-DCMAKE_BUILD_TYPE=$Config",
     "-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake", "-DANDROID_ABI=$Abi", "-DANDROID_PLATFORM=android-29", "-DANDROID_STL=c++_shared",
-    "-DMORAVA_GAME_ACTIVITY=$gameActivity", "--log-level=WARNING")
+    "-DMORAVA_GAME_ACTIVITY=$gameActivity", "--log-level=WARNING") + $CMakeOptions)
 Invoke-Tool "cmake" @("--build", $BuildFolder, "--target", "MoravaPlayer")
 
 # ---- The APK's parts
@@ -125,7 +138,7 @@ foreach ($folder in $libraryFolders)
 }
 Invoke-Tool "$buildTools/aapt2$exe" (@("link", "-I", $platform, "--manifest", "$app/AndroidManifest.xml", "-A", "$app/assets", "-0", "mpak",
     "--rename-manifest-package", $Package, "--version-name", $Version, "--version-code", "$VersionCode", "--java", "$app/R",
-    "--extra-packages", ($packages -join ":"), "--proguard", "$app/layouts.txt", "--auto-add-overlay", "-o", $raw) + $resources + @("-R", "$app/res.zip"))
+    "--extra-packages", ($packages -join ":"), "--proguard", "$app/layouts.txt", "--emit-ids", "$app/ids.txt", "--auto-add-overlay", "-o", $raw) + $resources + @("-R", "$app/res.zip"))
 $jars = @($libraryFolders | ForEach-Object { "$_/classes.jar" })
 $sources = @("$source/java/com/moravaengine/player/MoravaActivity.java") + @(Get-ChildItem "$app/R" -Recurse -Filter *.java | ForEach-Object FullName)
 Invoke-Tool (Join-Path $java "bin/javac$exe") (@("-nowarn", "-Xlint:-options", "-source", "11", "-target", "11", "-encoding", "UTF-8",
@@ -136,6 +149,18 @@ $rules = @("--pg-conf", "$source/keep.txt", "--pg-conf", "$app/layouts.txt") + @
 Invoke-Tool $javaExe (@("-cp", "$buildTools/lib/d8.jar", "com.android.tools.r8.R8", "--release", "--min-api", "29", "--lib", $platform, "--output", "$app/dex",
     "--map-diagnostics", "info", "none") +
     $rules + @("$app/classes.jar") + $jars)
+
+# ---- The player template
+if ($Template)
+{
+    if (Test-Path $Template) { Remove-Item -Recurse -Force $Template }
+    New-Item -ItemType Directory -Force $Template | Out-Null
+    Copy-Item -Recurse "$app/lib", "$app/libraries", "$app/ids.txt", "$app/dex/classes.dex", "$source/AndroidManifest.xml", "$source/res" $Template
+    Invoke-Tool "cmake" @("-DSOURCE_DIR=$($repo.Replace('\', '/'))", "-DANDROID_LIBRARIES=$((Split-Path $gameActivity).Replace('\', '/'))",
+        "-DANDROID_NDK=$($ndk.Replace('\', '/'))", "-DOUTPUT=$((Resolve-Path $Template).Path.Replace('\', '/'))/THIRD_PARTY_NOTICES.txt",
+        "-P", "$repo/cmake/ThirdPartyNotices.cmake")
+}
+
 # (jar: aapt compresses what it adds, and a phone refuses the app then)
 Invoke-Tool (Join-Path $java "bin/jar$exe") @("--update", "--file", $raw, "--no-compress", "--no-manifest", "-C", "$app/dex", "classes.dex", "-C", $app, "lib")
 

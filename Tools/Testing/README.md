@@ -135,6 +135,9 @@ Tools\Testing\Run-Android.ps1 -Apk build\Android\arm64-v8a-Release\app\MoravaPla
 # The app's life: Home and back every 4 seconds; and Home during a first start, which takes longest
 Tools\Testing\Run-Android.ps1 -Seconds 16 -HomeEvery 4
 Tools\Testing\Run-Android.ps1 -Seconds 6 -FirstStart -HomeWhileLoading
+# The phone turned all the way round, and from one side to the other (an app made with -Orientation Both)
+Tools\Testing\Run-Android.ps1 -Seconds 20 -Rotate
+Tools\Testing\Run-Android.ps1 -Seconds 16 -Flip
 ```
 
 With `-Validation <folder>` the app has Khronos' validation layer for Android (`libVkLayer_khronos_validation.so`, from the releases of KhronosGroup/Vulkan-ValidationLayers; not in the repository), and the summary counts its messages.

@@ -303,6 +303,9 @@ void RHIContext::CreateDevice()
 	desc.Swapchain.BackBufferWidth = m_Window->GetWidth();
 	desc.Swapchain.BackBufferHeight = m_Window->GetHeight();
 	desc.Swapchain.VSyncEnabled = m_Window->IsVSync();
+#if defined(__ANDROID__)
+	desc.Swapchain.PreRotation = true; // (Renderer::CompositePass turns the picture; ImGui, which can't, isn't on a phone)
+#endif
 	desc.FramesInFlight = (uint32_t)std::clamp(commandLine.FramesInFlight, 1, (int)RHI::MaxFramesInFlight);
 	desc.EnableValidation = commandLine.Validation;
 	desc.RecordLostWork = !commandLine.AfterLostGpu.empty(); // (it happened a moment ago: if it does again, the log says where)

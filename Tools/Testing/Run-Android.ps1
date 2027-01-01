@@ -25,6 +25,7 @@ param(
     [switch]$HomeWhileLoading,     # the same once, a second after the launch
     [switch]$FirstStart,           # without the compiled pipelines of the runs before, as right after the installation
     [switch]$Rotate,               # turns the picture a quarter every four seconds (an app built with -Orientation Both; the phone's own setting is put back at the end)
+    [switch]$Flip,                 # from one side to the other every four seconds (landscape both times: another turn, the same size); as -Rotate
     [int]$StartTimeout = 120,      # seconds the start may take
     [string]$Log,                  # default: Output\Android.log
     [string]$Extra = ""            # further options of the player, as one text
@@ -68,7 +69,7 @@ if ("$(Invoke-Adb @("shell", "dumpsys power | grep mWakefulness="))" -notmatch "
 # Until the main loop runs, which --exit-after counts from
 $loopStarted = $null
 $userRotation = $null
-if ($Rotate) { $userRotation = "$(Invoke-Adb @("shell", "cmd window user-rotation"))".Trim() } # ("free" or "lock 1")
+if ($Rotate -or $Flip) { $userRotation = "$(Invoke-Adb @("shell", "cmd window user-rotation"))".Trim() } # ("free" or "lock 1")
 $captured = $false
 function Switch-Home
 {
@@ -108,9 +109,9 @@ while ($process -and (Get-AppProcess) -eq $process)
         Switch-Home
         $lastHome = ((Get-Date) - $loopStarted).TotalSeconds
     }
-    if ($Rotate -and $running - $lastTurn -ge 4)
+    if (($Rotate -or $Flip) -and $running - $lastTurn -ge 4)
     {
-        $turn = ($turn + 1) % 4
+        $turn = if ($Flip) { if ($turn -eq 1) { 3 } else { 1 } } else { ($turn + 1) % 4 }
         Invoke-Adb @("shell", "cmd window user-rotation lock $turn") | Out-Null
         $lastTurn = $running
     }

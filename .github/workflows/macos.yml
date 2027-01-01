@@ -81,6 +81,7 @@ jobs:
         with:
           key: macos-${{ matrix.name }}
           max-size: 2G
+          evict-old-files: job
 
       - name: Configure
         run: >

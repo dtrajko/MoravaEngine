@@ -15,6 +15,13 @@
 
 namespace RHI::Vulkan
 {
+	// A turned surface's quarter turns clockwise (upright, and the mirrored ones no screen has: 0)
+	static uint32_t GetTurns(VkSurfaceTransformFlagBitsKHR transform)
+	{
+		return transform == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR ? 1 : transform == VK_SURFACE_TRANSFORM_ROTATE_180_BIT_KHR ? 2 :
+			transform == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR ? 3 : 0;
+	}
+
 	VulkanSwapchain::~VulkanSwapchain()
 	{
 		const VkDevice device = m_Device.GetVkDevice();
@@ -197,20 +204,30 @@ namespace RHI::Vulkan
 			}
 		}
 
+		// Turned (a phone on its side): the picture is drawn turned into images of the panel's own shape, where the one who draws
+		// can do that. Else the system turns it in every frame
+		m_QuarterTurns = m_Desc.PreRotation ? GetTurns(capabilities.currentTransform) : 0;
+		m_Transform = m_QuarterTurns > 0 ? capabilities.currentTransform :
+			(capabilities.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR : capabilities.currentTransform;
+		VkExtent2D extent = { m_Desc.BackBufferWidth, m_Desc.BackBufferHeight };
+		if (m_QuarterTurns % 2 == 1)
+		{
+			std::swap(extent.width, extent.height);
+		}
+
 		VkSwapchainCreateInfoKHR info = {};
 		info.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
 		info.surface = m_Surface;
 		info.minImageCount = imageCount;
 		info.imageFormat = m_Format;
 		info.imageColorSpace = m_ColorSpace;
-		info.imageExtent = { m_Desc.BackBufferWidth, m_Desc.BackBufferHeight };
+		info.imageExtent = extent;
 		info.imageArrayLayers = 1;
 		// Drawn into, and copied to and from where the surface allows (as every RHI texture can be)
 		info.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
 			(capabilities.supportedUsageFlags & (VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT));
 		info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		info.preTransform = (capabilities.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) ? VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR :
-			capabilities.currentTransform;
+		info.preTransform = m_Transform;
 		info.compositeAlpha = compositeAlpha;
 		info.presentMode = mode;
 		info.clipped = VK_TRUE;
@@ -238,8 +255,8 @@ namespace RHI::Vulkan
 		for (uint32_t i = 0; i < count; i++)
 		{
 			TextureDesc desc;
-			desc.Width = m_Desc.BackBufferWidth;
-			desc.Height = m_Desc.BackBufferHeight;
+			desc.Width = extent.width;
+			desc.Height = extent.height;
 			desc.Format = m_Desc.BackBufferFormat;
 			desc.IsRenderTarget = true;
 			desc.IsShaderResource = false;
@@ -260,16 +277,18 @@ namespace RHI::Vulkan
 		{
 			vkCreateSemaphore(device, &semaphoreInfo, nullptr, &m_RenderComplete.emplace_back());
 		}
-		Log::GetLogger()->info("RHI Vulkan: swapchain {0} x {1}, {2} images, {3}", m_Desc.BackBufferWidth, m_Desc.BackBufferHeight, count,
-			mode == VK_PRESENT_MODE_FIFO_KHR ? "VSync" : mode == VK_PRESENT_MODE_FIFO_RELAXED_KHR ? "VSync relaxed" : mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : "immediate");
+		Log::GetLogger()->info("RHI Vulkan: swapchain {0} x {1}, {2} images, {3}{4}", m_Desc.BackBufferWidth, m_Desc.BackBufferHeight, count,
+			mode == VK_PRESENT_MODE_FIFO_KHR ? "VSync" : mode == VK_PRESENT_MODE_FIFO_RELAXED_KHR ? "VSync relaxed" : mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : "immediate",
+			m_QuarterTurns > 0 ? ", drawn turned by " + std::to_string(m_QuarterTurns * 90) + " degrees" : std::string());
 		return true;
 	}
 
-	bool VulkanSwapchain::HasOtherSize() const
+	bool VulkanSwapchain::HasOtherShape() const
 	{
 		VkSurfaceCapabilitiesKHR capabilities = {};
 		return vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_Device.GetVkPhysicalDevice(), m_Surface, &capabilities) != VK_SUCCESS ||
-			capabilities.currentExtent.width != m_Desc.BackBufferWidth || capabilities.currentExtent.height != m_Desc.BackBufferHeight;
+			capabilities.currentExtent.width != m_Desc.BackBufferWidth || capabilities.currentExtent.height != m_Desc.BackBufferHeight ||
+			(m_Desc.PreRotation && GetTurns(capabilities.currentTransform) != m_QuarterTurns);
 	}
 
 	void VulkanSwapchain::DestroyBackBuffers()
@@ -404,9 +423,9 @@ namespace RHI::Vulkan
 		info.pSwapchains = &m_Swapchain;
 		info.pImageIndices = &m_Image;
 		const VkResult result = vkQueuePresentKHR(m_Device.GetQueue(), &info);
-		// Suboptimal: made again only for another size. Android says so in every frame while the phone is turned from its own upright
-		// position and the system turns the picture
-		if (result == VK_ERROR_OUT_OF_DATE_KHR || (result == VK_SUBOPTIMAL_KHR && HasOtherSize()))
+		// Suboptimal: made again only for another size, or for a phone turned another way (from one side to the other the size stays).
+		// Android says so in every frame in which the system has to turn the picture
+		if (result == VK_ERROR_OUT_OF_DATE_KHR || (result == VK_SUBOPTIMAL_KHR && HasOtherShape()))
 		{
 			ResizeSwapchain(m_Desc.BackBufferWidth, m_Desc.BackBufferHeight);
 		}
