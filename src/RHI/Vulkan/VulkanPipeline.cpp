@@ -315,7 +315,7 @@ namespace RHI::Vulkan
 		}
 	}
 
-	bool VulkanGraphicsPipeline::Create(VkDevice device, VkRenderPass renderPass, VkDescriptorSetLayout emptySetLayout)
+	bool VulkanGraphicsPipeline::Create(VkDevice device, VkRenderPass renderPass, VkDescriptorSetLayout emptySetLayout, VulkanPipelineCache& cache)
 	{
 		m_Device = device;
 		if (!m_Desc.VS || !renderPass || !m_Layout.Create(device, m_Desc.BindingLayouts, emptySetLayout))
@@ -442,7 +442,10 @@ namespace RHI::Vulkan
 		info.pDynamicState = &dynamic;
 		info.layout = m_Layout.Layout;
 		info.renderPass = renderPass;
-		if (vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &info, nullptr, &m_Pipeline) != VK_SUCCESS)
+		const VulkanPipelineCache::Time start = std::chrono::steady_clock::now();
+		const VkResult result = vkCreateGraphicsPipelines(device, cache.Get(), 1, &info, nullptr, &m_Pipeline);
+		cache.NoteMade(start);
+		if (result != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: graphics pipeline ({0}) not made", m_Desc.VS->GetDesc().DebugName);
 			return false;
@@ -473,7 +476,7 @@ namespace RHI::Vulkan
 		}
 	}
 
-	bool VulkanComputePipeline::Create(VkDevice device, VkDescriptorSetLayout emptySetLayout)
+	bool VulkanComputePipeline::Create(VkDevice device, VkDescriptorSetLayout emptySetLayout, VulkanPipelineCache& cache)
 	{
 		m_Device = device;
 		if (!m_Desc.CS || !m_Layout.Create(device, m_Desc.BindingLayouts, emptySetLayout))
@@ -488,7 +491,10 @@ namespace RHI::Vulkan
 		info.stage.module = static_cast<VulkanShader*>(m_Desc.CS.Get())->GetModule();
 		info.stage.pName = m_Desc.CS->GetDesc().EntryName.c_str();
 		info.layout = m_Layout.Layout;
-		if (vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &info, nullptr, &m_Pipeline) != VK_SUCCESS)
+		const VulkanPipelineCache::Time start = std::chrono::steady_clock::now();
+		const VkResult result = vkCreateComputePipelines(device, cache.Get(), 1, &info, nullptr, &m_Pipeline);
+		cache.NoteMade(start);
+		if (result != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: compute pipeline ({0}) not made", m_Desc.CS->GetDesc().DebugName);
 			return false;

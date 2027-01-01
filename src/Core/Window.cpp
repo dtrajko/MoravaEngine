@@ -2,7 +2,11 @@
 
 #include "Renderer/Resources/RendererAPI.h"
 
-#include "Platform/GLFW/GLFWWindow.h"
+#if defined(__ANDROID__)
+	#include "Platform/Android/AndroidWindow.h"
+#else
+	#include "Platform/GLFW/GLFWWindow.h"
+#endif
 
 #if defined(GRAPHICS_API_DIRECTX11)
 	#include "Platform/DX11/DX11Window.h"
@@ -17,5 +21,9 @@ Window* Window::Create(const WindowSpecification& windowSpecification)
 		return new DX11Window(windowSpecification);
 	}
 #endif
+#if defined(__ANDROID__)
+	return new AndroidWindow(windowSpecification);
+#else
 	return new GLFWWindow(windowSpecification);
+#endif
 }

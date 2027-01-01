@@ -2,6 +2,8 @@
 // (docs/engine/Game_Engine_Runtime_Guide.html, Phase 1): MoravaPlayer --project <file.mproject> plays the project's start
 // scene in the project's window; MoravaPlayer --scene <file.mscene> plays a scene (see PlayerLayer).
 
+#include "PlayerMain.h"
+
 #include "PlayerApplication.h"
 #include "PlayerProduct.h"
 
@@ -30,10 +32,16 @@
 #include <vector>
 
 
+#if !defined(__ANDROID__) // (an app's start: Platform/Android/AndroidMain.cpp)
 int main(int argc, char** argv)
 {
 	Log::Init();
+	return RunPlayer(argc, argv);
+}
+#endif
 
+int RunPlayer(int argc, char** argv)
+{
 	// The game's pack: named, or when nothing else is named Game.mpak beside the executable (in a macOS app: in its Resources),
 	// or else in the current folder. A game beside its pack works in that folder, so a shortcut or another folder it is started
 	// from doesn't matter

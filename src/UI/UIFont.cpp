@@ -19,6 +19,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <thread>
 #include <unordered_set>
 
@@ -142,6 +143,66 @@ uint32_t UIFont::NextCodepoint(const std::string& text, size_t& index)
 	return codepoint;
 }
 
+// The font's contents and the atlas settings: another key, another atlas
+static uint64_t GetKey(const std::vector<char>& bytes)
+{
+	char settings[128];
+	snprintf(settings, sizeof(settings), "%u %.3f %.3f %.3f %.3f %zu", CacheVersion, AtlasEmSize, AtlasDistanceRange, AtlasMiterLimit,
+		AtlasCornerAngle, GetCharset().size());
+	return HashBytes(settings, strlen(settings), HashBytes(bytes.data(), bytes.size()));
+}
+
+static std::string GetCachePath(const std::string& filePath, uint64_t key)
+{
+	char keyText[17];
+	snprintf(keyText, sizeof(keyText), "%016llx", (unsigned long long)key);
+	return GetCacheFolder() + "/" + std::filesystem::path(filePath).stem().string() + "_" + keyText + ".mfontcache";
+}
+
+bool UIFont::MakePackEntry(const std::string& filePath, std::vector<uint8_t>& entry)
+{
+	std::vector<uint8_t> fileBytes;
+	if (!AssetFiles::Read(filePath, fileBytes))
+	{
+		return false;
+	}
+	const uint64_t key = GetKey(std::vector<char>(fileBytes.begin(), fileBytes.end()));
+	const std::string cachePath = GetCachePath(filePath, key);
+	UIFont font;
+	if (!font.ReadCache(cachePath))
+	{
+		if (!font.Make(filePath, font.m_PendingPixels))
+		{
+			return false;
+		}
+		font.WriteCache(cachePath, font.m_PendingPixels);
+	}
+	std::ostringstream out(std::ios::binary);
+	out.write((const char*)&key, sizeof(key));
+	font.WriteAtlas(out, font.m_PendingPixels);
+	const std::string bytes = out.str();
+	entry.assign(bytes.begin(), bytes.end());
+	return true;
+}
+
+// A finished game's: its first start makes nothing
+bool UIFont::ReadPacked(const std::string& filePath, uint64_t key)
+{
+	std::vector<uint8_t> entry;
+	uint64_t packedKey = 0;
+	if (!AssetFiles::ReadCooked(filePath, AssetPack::Kind::Font, entry) || entry.size() < sizeof(packedKey))
+	{
+		return false;
+	}
+	memcpy(&packedKey, entry.data(), sizeof(packedKey));
+	if (packedKey != key)
+	{
+		return false; // (an older pack's)
+	}
+	std::istringstream in(std::string(entry.begin() + sizeof(packedKey), entry.end()), std::ios::binary);
+	return ReadAtlas(in, filePath);
+}
+
 bool UIFont::Load(const std::string& filePath)
 {
 	m_FilePath = filePath;
@@ -153,18 +214,13 @@ bool UIFont::Load(const std::string& filePath)
 	}
 	const std::vector<char> bytes(fileBytes.begin(), fileBytes.end());
 
-	// The cache file: named by the font's contents and the atlas settings
-	char settings[128];
-	snprintf(settings, sizeof(settings), "%u %.3f %.3f %.3f %.3f %zu", CacheVersion, AtlasEmSize, AtlasDistanceRange, AtlasMiterLimit,
-		AtlasCornerAngle, GetCharset().size());
-	const uint64_t key = HashBytes(settings, strlen(settings), HashBytes(bytes.data(), bytes.size()));
-	char keyText[17];
-	snprintf(keyText, sizeof(keyText), "%016llx", (unsigned long long)key);
-	const std::string cachePath = GetCacheFolder() + "/" + std::filesystem::path(filePath).stem().string() + "_" + keyText + ".mfontcache";
+	const uint64_t key = GetKey(bytes);
+	const std::string cachePath = GetCachePath(filePath, key);
 
 	std::vector<uint8_t> pixels;
 	const auto start = std::chrono::steady_clock::now();
-	if (ReadCache(cachePath))
+	const bool packed = ReadPacked(filePath, key);
+	if (packed || ReadCache(cachePath))
 	{
 		pixels.swap(m_PendingPixels);
 	}
@@ -178,7 +234,7 @@ bool UIFont::Load(const std::string& filePath)
 		WriteCache(cachePath, pixels);
 	}
 	const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-	Log::GetLogger()->info("UI font: '{}' {} ({}x{} atlas, {} glyphs, {:.0f} ms)", filePath, m_MadeNow ? "made" : "from the cache",
+	Log::GetLogger()->info("UI font: '{}' {} ({}x{} atlas, {} glyphs, {:.0f} ms)", filePath, m_MadeNow ? "made" : packed ? "from the pack" : "from the cache",
 		m_AtlasWidth, m_AtlasHeight, m_Glyphs.size(), ms);
 
 	m_Atlas = Texture2D::Create(ImageFormat::RGBA, m_AtlasWidth, m_AtlasHeight, pixels.data());
@@ -304,13 +360,13 @@ bool UIFont::Make(const std::string& filePath, std::vector<uint8_t>& pixels)
 
 // The cache file: "MFNT", the version, the atlas's size and metrics, the glyphs, the kerning pairs, then the RGBA texels
 template<typename T>
-static void Put(std::ofstream& out, const T& value)
+static void Put(std::ostream& out, const T& value)
 {
 	out.write((const char*)&value, sizeof(T));
 }
 
 template<typename T>
-static bool Take(std::ifstream& in, T& value)
+static bool Take(std::istream& in, T& value)
 {
 	return (bool)in.read((char*)&value, sizeof(T));
 }
@@ -325,6 +381,11 @@ void UIFont::WriteCache(const std::string& cachePath, const std::vector<uint8_t>
 		Log::GetLogger()->warn("UI font: can't write the atlas cache '{}' (it is made again next time)", cachePath);
 		return;
 	}
+	WriteAtlas(out, pixels);
+}
+
+void UIFont::WriteAtlas(std::ostream& out, const std::vector<uint8_t>& pixels) const
+{
 	out.write(CacheMagic, 4);
 	Put(out, CacheVersion);
 	Put(out, m_AtlasWidth);
@@ -357,10 +418,11 @@ void UIFont::WriteCache(const std::string& cachePath, const std::vector<uint8_t>
 bool UIFont::ReadCache(const std::string& cachePath)
 {
 	std::ifstream in(cachePath, std::ios::binary);
-	if (!in)
-	{
-		return false;
-	}
+	return in && ReadAtlas(in, cachePath);
+}
+
+bool UIFont::ReadAtlas(std::istream& in, const std::string& name)
+{
 	char magic[4] = {};
 	uint32_t version = 0, glyphCount = 0, kerningCount = 0;
 	in.read(magic, 4);
@@ -396,7 +458,7 @@ bool UIFont::ReadCache(const std::string& cachePath)
 	ok = ok && in.read((char*)m_PendingPixels.data(), (std::streamsize)m_PendingPixels.size());
 	if (!ok)
 	{
-		Log::GetLogger()->warn("UI font: the atlas cache '{}' is incomplete: made again", cachePath);
+		Log::GetLogger()->warn("UI font: the finished atlas '{}' is incomplete: made again", name);
 		m_Glyphs.clear();
 		m_Kerning.clear();
 		m_PendingPixels.clear();

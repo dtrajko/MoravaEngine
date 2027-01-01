@@ -359,6 +359,10 @@ static bool s_EnvMapIntensityOnlyLoad = false;
 static bool s_ReducedTextures = false;
 static uint32_t s_EnvMapReflectionSize = 0; // of the last load
 static uint32_t GetReflectionCubeSize() { return s_ReducedTextures ? 512 : 1024; }
+// The environment made at the start stands in until a scene says which one it has: its reflections in this size take no time (in
+// the full size 3.6 s on a phone, for a sky the first scene replaced at once)
+static constexpr uint32_t StandInReflectionSize = 64;
+static bool s_EnvMapIsStandIn = false;
 // The environment's Sun Glow (EnvironmentComponent): the extracted sun on the skybox only (GetSkyboxConstants)
 static float s_EnvMapSunGlow = 1.0f;
 static float s_EnvMapSunDiscSize = 0.3f;       // degrees
@@ -671,6 +675,15 @@ static void ExtractEnvironment()
 // sun (Extract Sun). Called at the start of Draw, before any command buffer of the frame is recorded.
 static void UpdateEnvironmentMap()
 {
+	if (s_EnvMapIsStandIn)
+	{
+		s_EnvMapIsStandIn = false;
+		const EnvironmentComponent* own = s_Scene->TryGet<EnvironmentComponent>(s_EnvironmentEntity);
+		if (!own || own->FilePath.empty())
+		{
+			LoadEnvironmentMap(std::string(s_EnvMapFilename)); // the scene has none: the default one, in its full size
+		}
+	}
 	if (!s_EnvMapFilename.empty() && s_EnvMapReflectionSize != GetReflectionCubeSize())
 	{
 		s_EnvMapFilename.clear(); // the reflections' cube in the other size (SetReducedTextures)
@@ -1908,6 +1921,7 @@ void Renderer::Init()
 	{
 		s_EnvMapFilename = TEXTURES_DIR "/HDR/quarry_04_puresky_2k.hdr";
 	}
+	s_EnvMapIsStandIn = true;
 	s_Data.EnvironmentMap = RenderServices::CreateEnvironmentMap(s_EnvMapFilename);
 
 	s_Data.BRDFLut = Texture2D::Create(ASSETS_DIR "/textures/BRDF_LUT.tga", false);
@@ -5402,7 +5416,7 @@ void Renderer::Draw(::Camera* camera)
 std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(const std::string& filepath)
 {
 	const uint32_t cubemapSize = 1024; // the sky itself
-	const uint32_t filteredSize = s_EnvMapReflectionSize = GetReflectionCubeSize();
+	const uint32_t filteredSize = s_EnvMapReflectionSize = s_EnvMapIsStandIn ? StandInReflectionSize : GetReflectionCubeSize();
 	const uint32_t irradianceMapSize = 32;
 
 	// The output cubemaps are created once and rewritten by every load, so descriptor sets that reference them

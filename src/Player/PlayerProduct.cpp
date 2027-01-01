@@ -234,6 +234,10 @@ namespace PlayerProduct
 			message += " It has now happened more than once: a lower quality or a frame rate limit (Settings) makes the card's work easier, and a "
 				"newer driver may help.";
 		}
+#if defined(__ANDROID__)
+		ShowFatalMessage(message); // (an app can't start itself again: the player does)
+		return;
+#endif
 		message += "\n\nStart the game again?";
 		// (--crash-test gpu-restart: a test, nobody there to answer)
 		if (!AskPlayer(message) && commandLine.CrashTest != "gpu-restart")

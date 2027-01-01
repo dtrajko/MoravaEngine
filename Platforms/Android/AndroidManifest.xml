@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player's app. Tools/Android/Build-App.ps1 fills in the package, the version, the orientation and, for a test build, android:debuggable -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.moravaengine.player">
+
+    <!-- Android 10, the first whose new 64-bit phones all have Vulkan 1.1; a store hides the game from phones without it -->
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/icon"
+        android:theme="@style/Player"
+        android:appCategory="game"
+        android:allowBackup="true"
+        android:extractNativeLibs="false">
+
+        <!-- Landscape either way round, as games are made for; the app handles a new size itself, without a restart -->
+        <activity
+            android:name="com.moravaengine.player.MoravaActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+            <meta-data android:name="android.app.lib_name" android:value="MoravaPlayer" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

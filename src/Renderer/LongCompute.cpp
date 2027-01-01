@@ -1,6 +1,7 @@
 #include "LongCompute.h"
 
 #include "Core/Log.h"
+#include "Core/SystemEvents.h"
 
 #include "RHI/DeviceLost.h"
 
@@ -113,6 +114,7 @@ void LongCompute::Submit()
 		m_EndPart(commandList);
 	});
 	RHI::GetDevice()->WaitForIdle();
+	SystemEvents::Answer();
 	const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 
 	m_Result.Parts++;

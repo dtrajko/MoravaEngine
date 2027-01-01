@@ -13,6 +13,7 @@
 #include "Navigation/NavMeshFile.h"
 #include "Project/AssetRegistry.h"
 #include "Project/Project.h"
+#include "UI/UIFont.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -252,8 +253,8 @@ namespace PackBuilder
 		void LogSummary(double seconds) const
 		{
 			Log::GetLogger()->info("Pack: {0} entries, {1:.1f} MB ({2:.1f} MB before compression); models: {3} imported, {4} from the cache; material maps: {5} cooked, {6} from the cache; "
-				"{7} shaders ({8} left out); {9:.1f} s", m_Entries, m_StoredBytes / (1024.0 * 1024.0), m_OriginalBytes / (1024.0 * 1024.0), m_ModelsImported, m_ModelsCached, m_MapsCooked, m_MapsCached,
-				m_Shaders, m_ShadersLeftOut, seconds);
+				"{7} shaders ({8} left out); {9} font(s) with their glyphs; {10:.1f} s", m_Entries, m_StoredBytes / (1024.0 * 1024.0), m_OriginalBytes / (1024.0 * 1024.0), m_ModelsImported, m_ModelsCached, m_MapsCooked, m_MapsCached,
+				m_Shaders, m_ShadersLeftOut, m_Fonts, seconds);
 		}
 
 		void LogErrors() const
@@ -475,6 +476,19 @@ namespace PackBuilder
 					}
 					AddEntry(writer, id, type, AssetPack::Kind::File, key, bytes);
 				}
+				const std::string extension = GetExtension(file.DiskPath);
+				if (file.AsFile && (extension == ".ttf" || extension == ".otf"))
+				{
+					if (UIFont::MakePackEntry(file.DiskPath, bytes))
+					{
+						AddEntry(writer, id, type, AssetPack::Kind::Font, key, bytes);
+						m_Fonts++;
+					}
+					else
+					{
+						Log::GetLogger()->warn("Pack: the glyphs of the font '{0}' can't be made ready", key);
+					}
+				}
 				for (const AssetPack::Kind kind : file.Kinds)
 				{
 					const std::string cooked = kind == AssetPack::Kind::Model ? ModelCook::GetCookedFile(file.DiskPath) :
@@ -622,6 +636,7 @@ namespace PackBuilder
 		std::vector<std::string> m_ProjectFolders; // the project's folders that go in whole
 		std::string m_ScriptAssembly;              // where the game's script assembly was copied from
 		uint32_t m_ModelsImported = 0, m_ModelsCached = 0, m_MapsCooked = 0, m_MapsCached = 0, m_Shaders = 0, m_ShadersSecond = 0, m_ShadersBasic = 0, m_ShadersLeftOut = 0, m_Entries = 0;
+		uint32_t m_Fonts = 0;
 		uint64_t m_StoredBytes = 0, m_OriginalBytes = 0;
 	};
 

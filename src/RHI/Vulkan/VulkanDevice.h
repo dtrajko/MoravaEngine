@@ -156,6 +156,7 @@ namespace RHI::Vulkan
 		uint64_t m_ScratchAlignment = 1;  // of an acceleration structure build's working memory
 
 		VulkanRenderPasses m_RenderPasses;
+		VulkanPipelineCache m_PipelineCache;
 		VulkanCompactions m_Compactions;
 		VkDescriptorSetLayout m_EmptySetLayout = VK_NULL_HANDLE;  // a pipeline's register space no binding layout has
 

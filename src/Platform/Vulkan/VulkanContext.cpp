@@ -165,7 +165,7 @@ void VulkanContext::Init()
 		}
 		else
 		{
-			MORAVA_CORE_ERROR("Validation layer VK_LAYER_KHRONOS_validation not present, validation is disabled");
+			MORAVA_CORE_WARN("Validation layer VK_LAYER_KHRONOS_validation not present, validation is disabled");
 		}
 	}
 

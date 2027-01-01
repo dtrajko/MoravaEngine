@@ -16,6 +16,7 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 | `Sync-OutpostTest.ps1` | Brings the Outpost test copy (`C:\Workspace\Temp\OutpostPlayerTest`) up to date with `Projects/Outpost`, its Greybox with the test driver | PowerShell |
 | `Compare-APIs.ps1` | Compares scenes and debug views on WebGPU, or with `-Rhi d3d12` on DirectX 12, with Vulkan: the difference of the viewports in numbers, and the pictures side by side. Without ray tracing, or on DirectX 12 both with it: `-RayTracing` (one comparison at a time: six editors with ray tracing made the driver reset itself). `-Without <features>` compares one API (`-Rhi vulkan` too) without these GPU features and with all of them. `-Baseline` adds a second Vulkan run, for scenes where things move; `-Play` compares the games running; `-Seconds 28` for scenes with light probes, which need time to settle; the windows stay in the background (`-Foreground`: on top); `-MaxSeconds` limits how long the windows keep opening | PowerShell |
 | `Capture-OnLog.ps1` | Captures a window each time a line matching a pattern appears in the log (a test driver's photo moments) | PowerShell |
+| `Run-Android.ps1` | Runs the player's app on a phone on a USB cable, closes it after some seconds, captures the screen, summarizes the log (see below) | PowerShell |
 | `Make-ContactSheet.ps1` | Puts images side by side in one PNG (a clip's preview frames, a series of captures), cropped and scaled | PowerShell |
 
 ## Before you start
@@ -122,6 +123,21 @@ From `Tools/Testing`:
 # As on a GPU without ray tracing, with a debug view (8: Probe Irradiance Only)
 .\Run-Engine.ps1 -Editor -Scene ..\..\Scenes\Old_Stove_Corner.mscene -Extra "--no-ray-tracing", "--debug-view", "8"
 ```
+
+### On a phone
+
+The app is made by `Tools/Android/Build-App.ps1` from a pack, and run by `Run-Android.ps1`. The phone needs USB debugging (Developer options), on Xiaomi also "Install via USB"; HyperOS asks on the phone's screen before a new app is installed, for about 10 seconds. Only an app built for debugging (the default; `-Shipping`: not) takes the engine's options.
+
+```powershell
+build\RelWithDebInfo\MoravaEngine.exe --build-pack Projects/Sample/Sample.mproject --pack-output C:/Workspace/Temp/SamplePack --background
+Tools\Android\Build-App.ps1 -Config Release -Pack C:\Workspace\Temp\SamplePack\Game.mpak
+Tools\Testing\Run-Android.ps1 -Apk build\Android\arm64-v8a-Release\app\MoravaPlayer.apk -Scene Scenes/Level1.mscene -Seconds 10 -Capture level1.png -Extra "--quality Low --debug-overlay"
+# The app's life: Home and back every 4 seconds; and Home during a first start, which takes longest
+Tools\Testing\Run-Android.ps1 -Seconds 16 -HomeEvery 4
+Tools\Testing\Run-Android.ps1 -Seconds 6 -FirstStart -HomeWhileLoading
+```
+
+With `-Validation <folder>` the app has Khronos' validation layer for Android (`libVkLayer_khronos_validation.so`, from the releases of KhronosGroup/Vulkan-ValidationLayers; not in the repository), and the summary counts its messages.
 
 ### The engine's own options
 
