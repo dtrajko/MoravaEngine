@@ -284,8 +284,8 @@ jobs:
             echo "::error::Audio didn't start, or a sound of the level couldn't be loaded (see the log)"
             exit 1
           fi
-          # The game UI (7.2): the HUD's font made into an atlas (or read from its cache), its text and images drawn
-          if ! grep -E -q "UI font: '.*' (made|from the cache)" collector-smoke-test.log || grep -E "UI font: (can't|FreeType)|UI font: .*(isn't a font|has none of the characters|didn't fit)|UI image: can't" collector-smoke-test.log; then
+          # The game UI (7.2): the HUD's font made into an atlas (or read from its cache or the pack), its text and images drawn
+          if ! grep -E -q "UI font: '.*' (made|from the cache|from the pack)" collector-smoke-test.log || grep -E "UI font: (can't|FreeType)|UI font: .*(isn't a font|has none of the characters|didn't fit)|UI image: can't" collector-smoke-test.log; then
             echo "::error::The game UI's font or an image of the HUD could not be loaded (see the log)"
             exit 1
           fi
@@ -349,7 +349,7 @@ jobs:
           # 11.4: the log in the user's folder, and a forced crash that says so there
           USER_FOLDER="$HOME/.local/share/Morava Games/Coin Collector"
           grep -q "Playing scene 'MainMenu'" "$USER_FOLDER/Player.log" || { echo "::error::The game's log isn't in the user's folder"; exit 1; }
-          test -n "$(ls "$USER_FOLDER"/FontCache/*.mfontcache)" || { echo "::error::The game's font cache isn't in the user's folder"; exit 1; }
+          grep -q "UI font: '.*' from the pack" "$OUT" || { echo "::error::The game made its font's glyphs itself: they should be in its pack"; exit 1; }
           test ! -e "$GAME/Library" || { echo "::error::The game wrote into its own folder"; exit 1; }
           if (cd / && timeout 60 "$GAME/Coin_Collector" --exit-after 15 --crash-test start); then
             echo "::error::--crash-test didn't crash"
