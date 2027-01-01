@@ -11,8 +11,8 @@
 <div class="kicker">Part VI · Chapter 47</div>
 <h1>Platforms: from the desktop PC to the phone</h1>
 <p class="lede">What changes when the same game has to run on another kind of device, and what an engine has to have ready for it.</p>
-<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
-  (December 25, 2026).</p>
+<p class="meta" data-checked="67858c1d"><span class="status draft">draft</span> · Last checked against commit <code>67858c1d</code>
+  (January 1, 2027).</p>
 
 <section>
 <h2 id="problem">The problem</h2>
@@ -25,7 +25,7 @@
 <p>A game asks the system only a small number of questions. Where do I draw? What did the user press? Where are my files, and where may I write? Is the device plugged in? How do the scripts run? If the engine asks each question in one place only, a new platform is a new set of answers, and everything above stays as it is.</p>
 <figure>
 <div class="scroll">
-<svg viewBox="0 0 780 330" role="img" aria-label="The game and the engine's shared code stand on a row of six questions. Below are six platforms: Windows, Linux and macOS work today, the browser was tried in an experiment, Android is planned, iOS comes after it">
+<svg viewBox="0 0 780 330" role="img" aria-label="The game and the engine's shared code stand on a row of six questions. Below are six platforms: Windows, Linux and macOS work today, the browser was tried in an experiment, Android shows its first pictures, iOS comes after it">
   <rect class="node" x="10" y="14" width="760" height="40" rx="6"/><text class="title" x="390" y="39" text-anchor="middle">The game: scenes, assets, C# scripts</text>
   <rect class="node" x="10" y="66" width="760" height="40" rx="6"/><text class="title" x="390" y="91" text-anchor="middle">The engine's shared code: renderer, physics, animation, navigation, UI</text>
   <path class="arrow" d="M390 106 V124"/><path class="head" d="M390 132 l-5 -9 h10z"/>
@@ -44,11 +44,11 @@
   <rect class="node" x="650" y="222" width="120" height="56" rx="6" stroke-dasharray="6 4" style="fill:none"/><text class="title" x="710" y="246" text-anchor="middle">iOS</text><text class="small" x="710" y="264" text-anchor="middle">arm64</text>
   <text class="small" x="198" y="302" text-anchor="middle">built and run today</text>
   <text class="small" x="454" y="302" text-anchor="middle">an experiment</text>
-  <text class="small" x="582" y="302" text-anchor="middle">a written plan</text>
+  <text class="small" x="582" y="302" text-anchor="middle">first pictures</text>
   <text class="small" x="710" y="302" text-anchor="middle">after Android</text>
 </svg>
 </div>
-<figcaption>Six questions, and six platforms that answer them. Solid: our engine runs there. Dashed: it doesn't.</figcaption>
+<figcaption>Six questions, and six platforms that answer them. Solid: our games run there. Dashed: not yet.</figcaption>
 </figure>
 </section>
 
@@ -58,15 +58,15 @@
 <h3 id="today">What runs, and what is only planned</h3>
 <div class="table"><table>
   <tr><th>Platform</th><th>State at this commit</th><th>Graphics</th></tr>
-  <tr><td>Windows, x64</td><td>works; developed here</td><td>Vulkan; DirectX 12, not yet in finished games; or WebGPU on either</td></tr>
+  <tr><td>Windows, x64</td><td>works; developed here</td><td>Vulkan, DirectX 12, or WebGPU on either</td></tr>
   <tr><td>Linux, x64</td><td>works; tested in Windows' Linux subsystem and on GitHub's servers, both without a GPU</td><td>Vulkan</td></tr>
   <tr><td>macOS, arm64</td><td>works; built and tested only automatically, on GitHub's Macs</td><td>Vulkan, translated to Metal by MoltenVK</td></tr>
   <tr><td>Browser</td><td>an experiment showed that the parts work; there is no engine for it yet</td><td>WebGPU</td></tr>
-  <tr><td>Android</td><td>a written plan; the engine is being prepared for it, but doesn't run there yet</td><td>Vulkan, planned</td></tr>
+  <tr><td>Android</td><td>the renderer draws our sample game on one phone, at 3 to 4 frames per second; no touch and no scripts yet (<a href="48-android.html">chapter 48</a>)</td><td>Vulkan</td></tr>
   <tr><td>iOS</td><td>an outlook at the end of the Android plan</td><td>Vulkan through MoltenVK, planned</td></tr>
   <tr><td>Consoles</td><td>nothing</td><td></td></tr>
 </table></div>
-<p>So everything below about phones comes from the plan and from the documents of Google and Apple. Nothing of it has been tried with this engine.</p>
+<p>So what is said below about Android is partly tried and partly still a plan, and the text says which. Chapter 48 tells how the first picture came about. Everything about iOS comes from Apple's documents and has not been tried with this engine.</p>
 
 <h3 id="api">The graphics API</h3>
 <p>No API is everywhere (chapter 3). Vulkan is on Windows, Linux and Android. Apple's systems have Metal, and Vulkan only through a translator. Browsers have WebGPU. On consoles the makers decide, and most of the documents aren't public.</p>
@@ -98,10 +98,10 @@ set(USE_SSE4_2 ON CACHE BOOL "" FORCE)</pre>
 m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || properties.vendorID == 0x106B;</pre>
 
 <h3 id="tiles">A GPU that draws in tiles</h3>
-<p>Moving data costs energy. In a phone it costs battery and makes heat, so the GPUs of phones, and Apple's in general, avoid the way to the main memory. They work in two steps. First they sort all triangles of a render pass into small rectangles of the picture, the <b>tiles</b>. Then they draw tile after tile in a small, fast memory on the chip, and write each tile out once when it is finished. Chapter 9 showed what follows for the load and store settings of a pass. Three more things follow:</p>
+<p>Moving data costs energy. In a phone it costs battery and makes heat, so the GPUs of phones, and Apple's in general, avoid the way to the main memory. They work in two steps. First they sort all triangles of a render pass into small rectangles of the picture, the <b>tiles</b>. Then they draw tile after tile in a small, fast memory on the chip, and write each tile out once when it is finished. Chapter 10 showed what follows for the load and store settings of a pass. Three more things follow:</p>
 <ul>
   <li><b>Depth may need no memory at all.</b> If the depth image is only used inside the pass, it can live in the tile memory alone. Vulkan calls such an image <i>transient</i> and its memory <i>lazily allocated</i>. At 2400 × 1080 pixels with 4 bytes each, this saves 10.4 MB.</li>
-  <li><b>Many passes are expensive.</b> Each change of the render target ends the tiles' work: everything is written out, and perhaps read in again for the next pass. Our renderer has a prepass that writes several images for later passes, then ambient occlusion, bloom and more (chapter 30). On a graphics card that is normal. On a small phone GPU it is the main worry of our Android plan, which keeps a simpler renderer in reserve for weak phones.</li>
+  <li><b>Many passes are expensive.</b> Each change of the render target ends the tiles' work: everything is written out, and perhaps read in again for the next pass. Our renderer has a prepass that writes several images for later passes, then ambient occlusion, bloom and more (chapter 30). On a graphics card that is normal. On a small phone GPU it turned out to be the problem we had feared: about 300 ms per frame on our phone. The Android plan has a simpler renderer for such devices.</li>
   <li><b>Overlapping costs less, and geometry costs more.</b> Hidden and blended pixels stay in the fast memory. But every triangle is processed twice, once for sorting and once for drawing.</li>
 </ul>
 
@@ -118,11 +118,11 @@ m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRET
 
 <h3 id="input">Fingers instead of keys</h3>
 <p>Our scripts don't ask for keys, they ask for actions such as Move or Jump (chapter 37). This pays off here. A stick drawn on the glass can feed the same action as the keys W, A, S and D, and the script doesn't change. The plan is to begin with gamepads, which phones can use too, then to give scripts the raw touches, and at last to draw sticks and buttons.</p>
-<p>The devices themselves are asked in one class, <code>InputBackend</code>. On the desktop GLFW answers it. A phone will get another file with the same functions, and nothing above it changes. The class already knows fingers, although no desktop reports any. A finger needs more care than a key, because it has a story: it comes down, moves, and is lifted. A quick tap can do all of this between two frames. The engine then stretches it: the touch begins in this frame and ends in the next, so a script never sees an end without a beginning.</p>
+<p>The devices themselves are asked in one class, <code>InputBackend</code>. On the desktop GLFW answers it. Android has another file with the same functions, which for now reports nothing, and nothing above it changes. The class already knows fingers, although no desktop reports any. A finger needs more care than a key, because it has a story: it comes down, moves, and is lifted. A quick tap can do all of this between two frames. The engine then stretches it: the touch begins in this frame and ends in the next, so a script never sees an end without a beginning.</p>
 <p>What can't be solved this way is design. A finger covers what it touches. There is no pointer that hovers over a button, and no key that one feels without looking. A shooter in which one moves, looks, aims, fires, crouches and sprints needs new controls, not a new driver.</p>
 
 <h3 id="life">An app can be stopped at any moment</h3>
-<p>On a PC the game runs until it is closed. On a phone a call comes in, and the game is no longer visible. It should stop its clock, its sound and its drawing. The surface it draws on may be gone when it comes back, so the swapchain (chapter 13) must be made anew. And it may never come back, since the system ends hidden apps when it needs memory, without asking them. What wasn't saved by then is lost.</p>
+<p>On a PC the game runs until it is closed. On a phone a call comes in, and the game is no longer visible. It should stop its clock, its sound and its drawing. The surface it draws on may be gone when it comes back, so the swapchain (chapter 13) must be made anew (<a href="48-android.html#life">chapter 48</a> shows how). And it may never come back, since the system ends hidden apps when it needs memory, without asking them. What wasn't saved by then is lost.</p>
 <p>When exactly should the game save? Android announces the end in steps. The first, <code>onPause</code>, is too short for writing files, says Google's documentation. The place for it is the next, <code>onStop</code>. Our own rule of writing progress at checkpoints (chapter 41) helps here, because then little is left to save.</p>
 <p>The desktop has the same moments in a milder form: the window is minimized, or the player clicks into another one. So the engine treats them alike, and most of this can be tried without a phone:</p>
 <pre data-source="src/Core/Application.cpp">const bool withoutFocus = m_HadFocus &amp;&amp; !focus &amp;&amp; m_Client-&gt;PausesWithoutFocus();

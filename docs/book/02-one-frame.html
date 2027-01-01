@@ -141,7 +141,9 @@ latency didn't go down.</p>
 <p>The editor and the player (the program that runs a finished game) share one loop, <code>Application::Run</code>. These are its steps:</p>
 <pre data-source="src/Core/Application.cpp" data-leaves-out="stages">while (!m_Window-&gt;GetShouldClose())
 {
+...
 	m_Window-&gt;ProcessEvents(); // the keys, the mouse, the window: what happened since the last frame
+...
 	UpdatePaused();
 	if (!m_Minimized &amp;&amp; !m_WindowGone)
 	{
@@ -161,9 +163,9 @@ latency didn't go down.</p>
 }</pre>
 <p>A frame has seven steps, from <code>ProcessEvents</code> to <code>FrameLimiter::Wait</code>, one line for each. <code>EndFrame</code> then notes how long the whole frame
 took, because the next <code>Update</code> needs that time. In the source file there are also lines between the steps that measure
-how long each step took. They do none of the work, so they are left out here (chapter 45 is about measuring). The dots at the end stand for a check that
+how long each step took. They do none of the work, so they are left out here (chapter 45 is about measuring). The dots around <code>ProcessEvents</code> stand for lines that only matter on a phone, where the app may have slept for an hour in between: that hour must not count as the time of a frame. Those at the end stand for a check that
 ends the program when the GPU is lost (<a href="12-synchronization.html#lost">chapter 12</a>). A minimized window gets no frames, and neither does one that is gone:
-a phone takes an app's window away when the app leaves the screen, and gives it back later. <code>UpdatePaused</code> notices such moments. While
+a phone takes an app's window away when the app leaves the screen, and gives it another one later (<a href="48-android.html#life">chapter 48</a>). <code>UpdatePaused</code> notices such moments. While
 nobody can play, it stops the sound and tells the game to stand still (<a href="47-platforms.html#life">chapter 47</a>).</p>
 <p>Everything here happens on the CPU, one line after the other. No step runs beside another one. Only the GPU works at the same time, on the frame before.</p>
 <p><code>Update</code> begins with these lines:</p>
