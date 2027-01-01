@@ -2,6 +2,9 @@
 # in the player. The editor's own libraries (ImGui, assimp, shaderc) don't count. Run after the player links, so its template
 # has the file:
 #   cmake -DSOURCE_DIR=<repository> -DDOTNET_DIR=<.NET install> -DOUTPUT=<file> [-DEXTRA_NOTICES=<name|file^^...>] [-DWITH_D3D12=ON] -P cmake/ThirdPartyNotices.cmake
+# or for a phone's player (Tools/Android/Build-App.ps1 -Template), which has Java libraries and the C++ library with it, and no .NET
+# (a game's scripts bring their part of it with them: docs/android/Android_Export_Plan.html, phase 6):
+#   cmake -DSOURCE_DIR=<repository> -DANDROID_LIBRARIES=<Tools/Android/Get-Libraries.ps1's folder> -DANDROID_NDK=<NDK> -DOUTPUT=<file> -P cmake/ThirdPartyNotices.cmake
 #
 # EXTRA_NOTICES: libraries found on the build machine, each with its license file's absolute path (macOS: the Vulkan loader
 # and MoltenVK the app carries). Not on Windows: cmd, which runs the command in a Ninja build, takes the | for a pipe
@@ -38,6 +41,19 @@ set(MORAVA_NOTICES
 
 if(WITH_D3D12)
     list(APPEND MORAVA_NOTICES "D3D12 Memory Allocator|vendor/D3D12MemoryAllocator/LICENSE.txt")
+endif()
+
+if(ANDROID_LIBRARIES)
+    list(FILTER MORAVA_NOTICES EXCLUDE REGEX "^(GLFW|GLEW|Native File Dialog Extended)\\|") # (the desktop's)
+    file(GLOB apache "${ANDROID_LIBRARIES}/appcompat-[0-9]*/META-INF/androidx/appcompat/appcompat/LICENSE.txt")
+    list(LENGTH apache count)
+    if(NOT count EQUAL 1)
+        message(FATAL_ERROR "License notices: AppCompat's license isn't in ${ANDROID_LIBRARIES}")
+    endif()
+    list(APPEND MORAVA_NOTICES
+        "Android Jetpack with GameActivity, Kotlin, Guava's ListenableFuture, JSpecify|${apache}"
+        "LLVM's C++ library|${ANDROID_NDK}/NOTICE.toolchain|The LLVM Project is under|Software from third parties included"
+        "LLVM's C++ library, older parts|${ANDROID_NDK}/NOTICE.toolchain|The libc++ library is dual licensed|The LLVM Project is under")
 endif()
 
 if(EXTRA_NOTICES)
@@ -81,7 +97,11 @@ foreach(entry ${MORAVA_NOTICES})
 endforeach()
 
 # .NET: the runtime the game carries, with its own list of what is in it
-foreach(file LICENSE.txt ThirdPartyNotices.txt)
+set(dotnet LICENSE.txt ThirdPartyNotices.txt)
+if(ANDROID_LIBRARIES)
+    set(dotnet)
+endif()
+foreach(file ${dotnet})
     set(path "${DOTNET_DIR}/${file}")
     if(NOT EXISTS "${path}")
         message(FATAL_ERROR "License notices: .NET: ${path} doesn't exist")

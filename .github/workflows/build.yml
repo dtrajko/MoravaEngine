@@ -78,12 +78,14 @@ jobs:
         if: steps.shaderc-deps.outputs.cache-hit != 'true'
         run: python3 vendor/cross-platform/shaderc/utils/git-sync-deps
 
-      # Compiled files kept between runs: after the first run only what changed is compiled again
+      # Compiled files kept between runs: after the first run only what changed is compiled again. What this run didn't use goes
+      # before it is saved: GitHub keeps 10 GB for the repository and lets the oldest go, and then a run begins with nothing
       - name: ccache
         uses: hendrikmuhs/ccache-action@v1.2.24
         with:
           key: linux-${{ matrix.name }}
           max-size: 2G
+          evict-old-files: job
 
       - name: Configure
         env:
@@ -431,11 +433,25 @@ jobs:
           path: build/dawn/Dawn-*
           key: dawn-${{ runner.os }}-${{ hashFiles('cmake/WebGPU.cmake') }}
 
+      # The machine's own ccache (4.9) can't keep what MSVC's precompiled headers are used in: all of the engine was compiled in
+      # every run
+      - name: A newer ccache
+        shell: pwsh
+        run: |
+          $name = 'ccache-4.14.4-windows-x86_64'
+          $folder = Join-Path $env:RUNNER_TEMP 'ccache'
+          New-Item -ItemType Directory $folder | Out-Null
+          Invoke-WebRequest "https://github.com/ccache/ccache/releases/download/v4.14.4/$name.zip" -OutFile "$folder\ccache.zip" -MaximumRetryCount 3 -RetryIntervalSec 5
+          if ((Get-FileHash "$folder\ccache.zip" -Algorithm SHA256).Hash -ne 'e3084bd3660319dd27d561edb95e33a926b11ca1617985ea50ed8a2ec24fe80e') { Write-Error "Not the ccache it should be"; exit 1 }
+          Expand-Archive "$folder\ccache.zip" $folder
+          "$folder\$name" >> $env:GITHUB_PATH
+
       - name: ccache
         uses: hendrikmuhs/ccache-action@v1.2.24
         with:
           key: windows-${{ matrix.name }}
           max-size: 2G
+          evict-old-files: job
 
       # Ninja (for ccache) needs the MSVC environment of vcvars64.bat, which lasts for one step only: configure and build
       # together. cmd doesn't stop at a failed command by itself, hence the "|| exit /b 1"
@@ -443,6 +459,7 @@ jobs:
         shell: cmd
         env:
           CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+          CCACHE_NOMSVC_UTF8: 1 # (its own /utf-8 and assimp's /source-charset exclude each other: none of assimp would be kept)
         run: |
           for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS_PATH=%%i
           call "%VS_PATH%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
@@ -597,6 +614,7 @@ jobs:
         with:
           key: linux-player-template
           max-size: 1G
+          evict-old-files: job
 
       - name: Configure
         env:
@@ -624,4 +642,69 @@ jobs:
         with:
           name: player-template-linux-x64
           path: player-template/
+          if-no-files-found: error
+
+  # The Android player (docs/android/Android_Export_Plan.html, 2.3), as Tools/Android/Build-App.ps1 makes it on a PC: compiled with
+  # warnings as errors, an app of it (no game in it), and the player template. No phone here: it runs on one with
+  # Tools/Testing/Run-Android.ps1
+  android:
+    name: Android player template
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          submodules: recursive
+
+      # The versions the app is tested with (of these the machine has all but this NDK)
+      - name: Android NDK
+        run: |
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358" "build-tools;36.1.0" "platforms;android-36" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: android
+          max-size: 1G
+          evict-old-files: job
+
+      # (-fno-pch-timestamp: as for Clang on Linux)
+      - name: Build the app and the player template
+        shell: pwsh
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+        run: >
+          ./Tools/Android/Build-App.ps1 -Config Release -BuildFolder build -Output MoravaPlayer.apk -Template player-template
+          -CMakeOptions '-DMORAVA_WARNINGS_AS_ERRORS=ON', '-DCMAKE_CXX_FLAGS=-Xclang -fno-pch-timestamp'
+
+      # Phones with 16 KB pages refuse libraries that aren't aligned to them, in the app and in themselves
+      - name: Check the app
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.1.0"
+          "$tools/zipalign" -c -P 16 4 MoravaPlayer.apk
+          "$tools/apksigner" verify MoravaPlayer.apk
+          for library in player-template/lib/arm64-v8a/*.so; do
+            alignments=$(readelf -lW "$library" | awk '$1 == "LOAD" { print $NF }' | sort -u)
+            echo "$library: segments aligned to" $alignments
+            [ "$alignments" = "0x4000" ]
+          done
+          find player-template -type f | sort | xargs ls -l
+
+      - name: Upload the player template
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: player-template-android-arm64
+          path: player-template/
+          if-no-files-found: error
+
+      # As the Windows player's: a crash of a game made with this template is read with it (ndk-stack). Large, so master's only
+      - name: Upload the player's symbols
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: player-symbols-android-arm64
+          path: build/libMoravaPlayer.so
           if-no-files-found: error

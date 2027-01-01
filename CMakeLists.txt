@@ -175,6 +175,7 @@ set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
 set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT ON CACHE BOOL "" FORCE)
 set(ASSIMP_NO_EXPORT ON CACHE BOOL "" FORCE)  # the engine only imports models
+set(ASSIMP_INSTALL_PDB OFF CACHE BOOL "" FORCE)  # no symbols in Release: nobody reads them, and ccache can't keep files with /Zi
 
 # ---- Vulkan ----
 # Headers and vulkan-1.lib come from the installed Vulkan SDK (found through the VULKAN_SDK

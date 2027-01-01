@@ -11,7 +11,8 @@
     A template belongs to the engine of its commit: download again after master changed, so the player matches the editor.
 
 .PARAMETER Platform
-    linux-x64 (default), win-x64, osx-arm64. Only linux-x64 is built from another platform's editor so far.
+    linux-x64 (default), win-x64, osx-arm64, android-arm64. Only linux-x64 is built from another platform's editor so far (Android:
+    docs/android/Android_Export_Plan.html, phase 6).
 
 .PARAMETER Branch
     The branch whose latest successful run is used (default: master).

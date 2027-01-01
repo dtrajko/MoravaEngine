@@ -92,6 +92,7 @@ namespace RHI
 		RHI::Format BackBufferFormat = Format::BGRA8_UNORM;
 		uint32_t BackBufferCount = 3;
 		bool VSyncEnabled = true;  // false: no waiting, without tearing where the GPU can (mailbox), else with it
+		bool PreRotation = false;  // who draws into the back buffers turns the picture itself (see Swapchain::GetQuarterTurns)
 	};
 
 	// How the back buffers go to the screen (what the device gave for SwapchainDesc::VSyncEnabled)
@@ -133,6 +134,10 @@ namespace RHI
 		virtual Texture* GetBackBuffer(uint32_t index) = 0;
 		virtual uint32_t GetBackBufferCount() const = 0;
 		virtual uint32_t GetCurrentBackBufferIndex() const = 0;  // the back buffer wants ResourceStates::Present at Present
+		// How many quarter turns clockwise the picture is drawn into the back buffer (0 to 3). Only with SwapchainDesc::PreRotation,
+		// and only for a screen that is turned (a phone on its side): its back buffers have the panel's own shape then, width and
+		// height swapped for an odd number, while GetDesc's size stays the upright picture's. Else the system turns every frame
+		virtual uint32_t GetQuarterTurns() const { return 0; }
 		virtual void Present() = 0;
 		// The window goes (an app that leaves the screen on Android; between two frames): what is made of it is freed, and
 		// BeginFrame returns false until it, or another one, is back. A desktop's window stays: only the Vulkan backend has these

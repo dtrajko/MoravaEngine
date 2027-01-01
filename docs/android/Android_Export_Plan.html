@@ -133,7 +133,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#architecture">The shape of the port</a></li>
       <li><a href="#phase-0">Phase 0: spikes</a></li>
       <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
-      <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a> as built)</li>
+      <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
       <li><a href="#phase-3">Phase 3: scripts and input</a></li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a></li>
       <li><a href="#phase-5">Phase 5: touch controls and the app's life</a></li>
@@ -376,13 +376,13 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
   <ul>
     <li><a href="#phase-2-1-built"><b>2.1</b></a>: the Android build, the first frame, the app's life. On <code>NativeActivity</code>, which is a part of Android: nothing to download, and the smallest step to a picture.</li>
     <li><a href="#phase-2-2-built"><b>2.2</b></a>: the switch to Google's <b>GameActivity</b>, which Google recommends for new games (better touch, gamepad and on-screen keyboard input, and Android's own views over the game). It comes before Phase 3, so the touch and gamepad code is written once. Only <code>src/Platform/Android</code> and <code>MoravaActivity.java</code> know which one is used.</li>
-    <li><b>2.3</b>: pre-rotation, and the CI Android job with the app template.</li>
+    <li><a href="#phase-2-3-built"><b>2.3</b></a>: pre-rotation, and the CI Android job with the app template.</li>
   </ul>
   <ul>
     <li><b>CMake:</b> <code>cmake/Android.cmake</code>, chosen when <code>CMAKE_SYSTEM_NAME</code> is <code>Android</code> (the NDK's <code>android.toolchain.cmake</code>, ABI <code>arm64-v8a</code>, platform <code>android-29</code>, <code>c++_shared</code>). It forces <code>MORAVA_VULKAN</code> on and OpenGL, DX11 and <code>MORAVA_MONO</code> off. It builds only <code>MoravaCore</code> and the player, the player as <code>libMoravaPlayer.so</code> instead of an executable, without shaderc. Native libraries are linked with <code>-Wl,-z,max-page-size=16384</code> for 16 KB page devices.</li>
     <li><b><code>Platforms/Android</code>:</b> the manifest, <code>MoravaActivity</code> and the icon, which <code>Tools/Android/Build-App.ps1</code> makes the app of. (First planned as a Gradle project, which turned out not to be needed.) The manifest asks for landscape, either way round (<code>sensorLandscape</code>; <code>Build-App.ps1 -Orientation</code>, with orientation and screen-size changes handled by the app instead of restarting it), fullscreen and the Vulkan feature (<code>android.hardware.vulkan.version</code> 1.1, <code>0x401000</code>), so stores hide the game from phones without it.</li>
     <li><b><code>AndroidMain.cpp</code>:</b> GameActivity's <code>android_main</code> drives <code>Application</code>'s loop, handles <code>APP_CMD_INIT_WINDOW</code> and <code>APP_CMD_TERM_WINDOW</code> through the Phase 1 lifecycle, and passes command-line style arguments from the launch intent (<code>--scene</code>, <code>--exit-after-seconds</code>) so tests can drive it.</li>
-    <li><b>Surface:</b> <code>VK_KHR_android_surface</code>. Pre-rotation: the swapchain uses the surface's <code>currentTransform</code>, and the projection is rotated to match, so the compositor doesn't rotate every frame.</li>
+    <li><b>Surface:</b> <code>VK_KHR_android_surface</code>. Pre-rotation: the swapchain uses the surface's <code>currentTransform</code>, and the projection is rotated to match, so the compositor doesn't rotate every frame. (As built, the finished picture is turned instead of the projection: <a href="#phase-2-3-built">2.3</a>.)</li>
     <li><b>Logging:</b> spdlog's <code>android_sink</code>, so <code>MORAVA_CORE_*</code> and <code>H2M_*</code> appear in logcat under the tag <code>Morava</code>.</li>
     <li><b>Pack:</b> <code>Game.mpak</code> is stored uncompressed in the APK's <code>assets/</code>. <code>AndroidFiles</code> opens it with <code>AAsset_openFileDescriptor64</code> and gives <code>AssetPack::Open</code> a stream reading from that descriptor and offset. Nothing is copied out, and the pack format doesn't change.</li>
     <li><b>Textures for now:</b> unpacked to RGBA8 when they are loaded, as on any GPU without BC, so the first frame doesn't wait for Phase 4.</li>
@@ -411,7 +411,18 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>Short of memory</b>: GameActivity says so at every hint of the system's, even when the app only left the screen, and leaves the real warning out. <code>MoravaActivity</code> puts both right.</li>
       <li><b>Checked on the Redmi</b>: Level 1 (Release, and Debug with the validation layer) and the main menu, Home and back, Home during a first start, turning the phone. The only messages of the validation layer are those of pre-rotation (2.3).</li>
       <li><b>For Phase 3</b>: <code>AndroidWindow</code> refuses all input for now (two filters). Keys, touches and gamepads then come from <code>android_app_swap_input_buffers</code>.</li>
-      <li><b>For the template (<a href="#phase-6">Phase 6</a>)</b>: the notices have to name these libraries (Apache License 2.0).</li>
+      <li><b>For the template</b>: the license notices have to name these libraries (Apache License 2.0). Done in <a href="#phase-2-3-built">2.3</a>.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-2-3-built"><b>2.3, pre-rotation and CI: as built (2027-01-01)</b>
+    <ul>
+      <li><b>Pre-rotation</b>: a phone's panel is upright, so a game in landscape is sideways for it, and Android turned every frame. Now the swapchain's images have the panel's own shape and the picture is drawn into them already turned. Only the last step does that, the one that draws the finished picture into the window (<code>Renderer::CompositePass</code>): it draws one of four rectangles, each a quarter turn further. So the projection, the shaders, the HUD and the games know nothing of it, and it costs no pass of its own.</li>
+      <li><b>How it is asked for</b>: <code>SwapchainDesc::PreRotation</code>, set on Android only, and <code>Swapchain::GetQuarterTurns</code>. The swapchain's size stays the upright picture's. A phone turned from one side to the other keeps its size, so the swapchain looks at the turn too before it decides whether to make itself again.</li>
+      <li><b>Checked on the Redmi</b> in all four directions, with Home in between: the picture is right, and in Debug the validation layer has nothing left to say. No frame rate was gained that could be measured at 3 to 4 fps. What the system saves (time of its own, and battery) wasn't measured.</li>
+      <li><b>CI</b>: the job <code>Android player template</code> in <code>build.yml</code> runs <code>Build-App.ps1</code> on Linux, with warnings as errors, and checks that the app is signed and aligned to 16 KB pages.</li>
+      <li><b>The player template</b> (<code>Build-App.ps1 -Template</code>, CI's artifact <code>player-template-android-arm64</code>): the native libraries, <code>classes.dex</code>, the manifest, the app's resources and the libraries' compiled ones, <code>ids.txt</code> and the license notices. The Java classes know each resource by a number, so an app made of the template has to be linked with the same ones: <code>aapt2 link --stable-ids ids.txt</code>. Tried out: an app put together from the template alone, without compiling anything, runs on the Redmi.</li>
+      <li><b>CI's caches</b>: the builds had become slow. GitHub's Windows machines have a ccache that can't keep files made with MSVC's precompiled headers, so all of the engine was compiled in every run and stored once more, until the repository's 10 GB were full and other caches were deleted. Now they use ccache 4.14.4, assimp is compiled so that ccache can keep it, and what a run didn't use is left out of its cache. On the PC a second build from nothing found all 1186 files: 34 seconds instead of 6 minutes.</li>
+      <li><b>For Phase 4</b>: Sample runs with VSync off, for which this phone's driver wants 8 or 9 images in the swapchain: about 90 MB. With VSync on it should be fewer, and no phone can show more frames than its screen does.</li>
     </ul>
   </div>
 </section>
@@ -474,7 +485,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
 <section id="phase-6">
   <h2>Phase 6: Build Game for Android <span class="tag ed">editor</span></h2>
   <ul>
-    <li><b>CI template:</b> a new Android job in <code>.github/workflows/build.yml</code> (Ubuntu, the NDK, the Android SDK, a JDK) builds the player in Release as <code>Build-App.ps1</code> does. It uploads the player template <code>PlayerTemplates/android-arm64</code>: <code>libMoravaPlayer.so</code>, <code>libc++_shared.so</code>, the compiled <code>classes.dex</code> of <code>MoravaActivity</code> and GameActivity, a manifest template, resources and the license notices. <code>Tools/Get-PlayerTemplates.ps1</code> fetches it like the others.</li>
+    <li><b>CI template</b> (made in <a href="#phase-2-3-built">2.3</a>): the Android job in <code>.github/workflows/build.yml</code> (Ubuntu, the NDK, the Android SDK, a JDK) builds the player in Release with <code>Build-App.ps1</code>. It uploads the player template <code>PlayerTemplates/android-arm64</code>: <code>libMoravaPlayer.so</code>, <code>libc++_shared.so</code>, the compiled <code>classes.dex</code> of <code>MoravaActivity</code> and GameActivity, a manifest template, resources and the license notices. <code>Tools/Get-PlayerTemplates.ps1</code> fetches it like the others.</li>
     <li><b>GameBuilder:</b> <code>android-arm64</code> appears in <code>GetPlatforms()</code> when the template and the tools are found. <code>FindAndroidSdk()</code> looks in <code>ANDROID_HOME</code>, then Android Studio's default folder, and a missing tool is named in the log. The build steps:
       <ol>
         <li>cook the Android pack (ASTC textures)</li>
@@ -482,6 +493,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
         <li>fill in the manifest (package name, version, app name, orientation) and link it with the icon using <code>aapt2</code></li>
         <li>zip the template, the pack (stored uncompressed), and the libraries; then <code>zipalign</code> and <code>apksigner</code></li>
       </ol></li>
+    <li><b>License notices:</b> the template's name the player's libraries. The game's compiled scripts carry a part of .NET, whose license Build Game adds.</li>
     <li><b>Signing:</b> a debug keystore is created on first use in the user's folder, as Android Studio does.</li>
     <li><b>Project settings</b> (an <code>Android</code> block in the <code>.mproject</code>, shown in the editor's Project Settings): <code>PackageName</code> (for example <code>com.dtrajko.coincollector</code>), <code>VersionCode</code>, <code>VersionName</code>, <code>Orientation</code>, an icon, <code>DefaultQuality</code>.</li>
     <li><b>Build and Run:</b> when <code>adb</code> sees a phone, the editor installs and starts the game and streams its logcat into the editor's log.</li>

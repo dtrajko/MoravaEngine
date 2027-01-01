@@ -35,6 +35,7 @@ namespace RHI::Vulkan
 		Texture* GetBackBuffer(uint32_t index) override { return index < m_BackBuffers.size() ? m_BackBuffers[index].Get() : nullptr; }
 		uint32_t GetBackBufferCount() const override { return (uint32_t)m_BackBuffers.size(); }
 		uint32_t GetCurrentBackBufferIndex() const override { return m_Image; }
+		uint32_t GetQuarterTurns() const override { return m_QuarterTurns; }
 		void Present() override;
 		void ReleaseWindow() override;
 		bool SetWindow(void* window) override;
@@ -48,13 +49,15 @@ namespace RHI::Vulkan
 		bool CreateSurface(); // of m_Window, with its format
 		bool CreateSwapchain();
 		void DestroyBackBuffers();
-		bool HasOtherSize() const; // than its surface now
+		bool HasOtherShape() const; // another size than its surface now, or turned another way
 
 		VulkanDevice& m_Device;
 		void* m_Window = nullptr;
 		SwapchainDesc m_Desc;
 		VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
 		VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
+		VkSurfaceTransformFlagBitsKHR m_Transform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR; // the back buffers' (preTransform)
+		uint32_t m_QuarterTurns = 0;
 		VkFormat m_Format = VK_FORMAT_UNDEFINED;
 		VkColorSpaceKHR m_ColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
 		PresentMode m_PresentMode = PresentMode::VSync;
