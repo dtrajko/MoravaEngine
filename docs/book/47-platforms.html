@@ -62,7 +62,7 @@
   <tr><td>Linux, x64</td><td>works; tested in Windows' Linux subsystem and on GitHub's servers, both without a GPU</td><td>Vulkan</td></tr>
   <tr><td>macOS, arm64</td><td>works; built and tested only automatically, on GitHub's Macs</td><td>Vulkan, translated to Metal by MoltenVK</td></tr>
   <tr><td>Browser</td><td>an experiment showed that the parts work; there is no engine for it yet</td><td>WebGPU</td></tr>
-  <tr><td>Android</td><td>our sample game runs on one phone with its scripts, a gamepad and menus that work by touch, at 4 to 6 frames per second in the first level; no sticks on the screen yet (<a href="48-android.html">chapter 48</a>)</td><td>Vulkan</td></tr>
+  <tr><td>Android</td><td>our sample game runs on one phone with its scripts, menus that work by touch, and a stick and buttons on the glass, at about 25 frames per second in the first level (<a href="48-android.html">chapter 48</a>)</td><td>Vulkan</td></tr>
   <tr><td>iOS</td><td>an outlook at the end of the Android plan</td><td>Vulkan through MoltenVK, planned</td></tr>
   <tr><td>Consoles</td><td>nothing</td><td></td></tr>
 </table></div>
@@ -117,7 +117,7 @@ m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRET
 <p>So the cooker (chapter 32) must know for which platform it works, and a game for two kinds of devices gets two packs. Ours writes BC5 and BC7 only. According to Google, more than 80% of the devices with its store can read ASTC as of December 2026. The rest need something else, such as the older ETC2.</p>
 
 <h3 id="input">Fingers instead of keys</h3>
-<p>Our scripts don't ask for keys, they ask for actions such as Move or Jump (chapter 37). This pays off here. A stick drawn on the glass can feed the same action as the keys W, A, S and D, and the script doesn't change. We began with gamepads, which phones can use too. Then the menus and the scripts got the touches (<a href="48-android.html#touch">chapter 48</a>). At last, sticks and buttons will be drawn.</p>
+<p>Our scripts don't ask for keys, they ask for actions such as Move or Jump (chapter 37). This pays off here. A stick drawn on the glass can feed the same action as the keys W, A, S and D, and the script doesn't change. We began with gamepads, which phones can use too. Then the menus and the scripts got the touches (<a href="48-android.html#touch">chapter 48</a>). Last came a stick and buttons on the glass (<a href="48-android.html#sticks">the same chapter</a>).</p>
 <p>The devices themselves are asked in one class, <code>InputBackend</code>. On the desktop GLFW answers it. Android has another file with the same functions, and nothing above it had to change. It knows gamepads, fingers and the Back button (<a href="48-android.html#play">chapter 48</a>). A finger needs more care than a key, because it has a story: it comes down, moves, and is lifted. A quick tap can do all of this between two frames. The engine then stretches it: the touch begins in this frame and ends in the next, so a script never sees an end without a beginning.</p>
 <p>What can't be solved this way is design. A finger covers what it touches. There is no pointer that hovers over a button, and no key that one feels without looking. A shooter in which one moves, looks, aims, fires, crouches and sprints needs new controls, not a new driver.</p>
 

@@ -701,6 +701,16 @@ namespace SceneSerializer
 			out << YAML::EndMap;
 			out << YAML::EndMap;
 		}
+		if (const UITouchControlComponent* touch = scene.TryGet<UITouchControlComponent>(entity))
+		{
+			out << YAML::Key << "UITouchControl" << YAML::Value << YAML::BeginMap;
+			out << YAML::Key << "Kind" << YAML::Value << UITouchControlComponent::GetKindName(touch->Kind);
+			out << YAML::Key << "Control" << YAML::Value << touch->Control;
+			out << YAML::Key << "Radius" << YAML::Value << touch->Radius;
+			WriteVec4(out, "Color", touch->Color);
+			WriteVec4(out, "Pressed", touch->Pressed);
+			out << YAML::EndMap;
+		}
 		if (const WaterComponent* water = scene.TryGet<WaterComponent>(entity))
 		{
 			WriteWater(out, water->Settings);
@@ -1615,6 +1625,19 @@ namespace SceneSerializer
 				dropdown.OnValueChangedTarget = onChange["Target"].as<uint64_t>(NoEntity);
 				dropdown.OnValueChangedMethod = onChange["Method"].as<std::string>("");
 			}
+		}
+		if (YAML::Node touchNode = node["UITouchControl"]; touchNode && touchNode.IsMap())
+		{
+			UITouchControlComponent& touch = scene.Add<UITouchControlComponent>(entity);
+			const std::string kind = touchNode["Kind"].as<std::string>("Stick");
+			for (TouchControlKind other : { TouchControlKind::Stick, TouchControlKind::LookArea, TouchControlKind::Button })
+			{
+				touch.Kind = kind == UITouchControlComponent::GetKindName(other) ? other : touch.Kind;
+			}
+			Read(touchNode, "Control", touch.Control);
+			Read(touchNode, "Radius", touch.Radius);
+			ReadVec4(touchNode["Color"], touch.Color);
+			ReadVec4(touchNode["Pressed"], touch.Pressed);
 		}
 		if (YAML::Node probesNode = node["ProbeVolume"])
 		{

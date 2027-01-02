@@ -881,6 +881,32 @@ struct UIDropdownComponent
 	const std::string& GetChosen() const;
 };
 
+// What a control on a phone's screen is
+enum class TouchControlKind { Stick, LookArea, Button };
+
+// A control on a phone's screen (docs/android/Android_Export_Plan.html, 5.1): the element's rectangle is where a finger gets it, and
+// the input file's bindings say what it does ({ Touch: <Control> }; Input/InputMap), so scripts ask for the same actions as with keys
+// and gamepads. A stick comes up where the finger lands in its rectangle, until then it shows at the rectangle's center; a
+// look area shows nothing (the finger's motion turns a camera); a button is a disc, with the element's own UI Text or image on it.
+// Each finger has one control until it is lifted, several at once. The rest of the UI over them comes first (a menu's panel).
+// Shown only on a phone (or played as on one), not while the game stands still (time scale 0: a pause menu) or a gamepad is used.
+struct UITouchControlComponent
+{
+	TouchControlKind Kind = TouchControlKind::Stick;
+	std::string Control = "LeftStick"; // the name the bindings have for it
+	float Radius = 130.0f;             // a stick's: this far from where the finger landed it is fully pushed (reference pixels)
+	glm::vec4 Color = glm::vec4(1.0f, 1.0f, 1.0f, 0.22f);
+	glm::vec4 Pressed = glm::vec4(1.0f, 1.0f, 1.0f, 0.5f); // the knob's or button's with a finger on it
+
+	// Runtime: not saved (UI/SceneUI)
+	bool Shown = true;
+	bool Held = false;
+	glm::vec2 Base = glm::vec2(0.0f); // a stick held: where the finger landed (view pixels), and how it is pushed (y down, up to 1 long)
+	glm::vec2 Push = glm::vec2(0.0f);
+
+	static const char* GetKindName(TouchControlKind kind);
+};
+
 // A list of component types, for code that does the same for each (Scene::CopyFrom):
 // ComponentList<A, B>::ForEach([](auto type) { using T = typename decltype(type)::Type; ... });
 template<typename T>
@@ -904,4 +930,4 @@ struct ComponentList
 using SceneComponents = ComponentList<NameComponent, TagComponent, HierarchyComponent, TransformComponent, ModelComponent, MeshPartComponent,
 	SunComponent, PointLightComponent, SpotLightComponent, WaterComponent, ProbeVolumeComponent, TerrainComponent, FoliageComponent, NavMeshComponent, NavAreaComponent, NavLinkComponent, RouteComponent, ParticleEmitterComponent, DecalComponent, TrailComponent, CameraComponent, EnvironmentComponent, InputTestComponent,
 	ColliderComponent, RigidBodyComponent, CharacterControllerComponent, NavAgentComponent, VehicleComponent, ScriptComponent, AudioSourceComponent, AudioListenerComponent, AnimatorComponent,
-	BoneAttachmentComponent, PrefabComponent, UICanvasComponent, UIRectComponent, UITextComponent, UIImageComponent, UIButtonComponent, UISliderComponent, UIDropdownComponent>;
+	BoneAttachmentComponent, PrefabComponent, UICanvasComponent, UIRectComponent, UITextComponent, UIImageComponent, UIButtonComponent, UISliderComponent, UIDropdownComponent, UITouchControlComponent>;

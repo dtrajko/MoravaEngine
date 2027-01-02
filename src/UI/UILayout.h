@@ -94,6 +94,8 @@ struct UIDrawList
 	void AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::vec2& uvMin, const glm::vec2& uvMax, const glm::vec4& color,
 		const Ref<Texture2D>& texture, float mode = 0.0f, float distancePixels = 0.0f,
 		const glm::vec2& edge = glm::vec2(0.0f, 1.0f));
+	// A disc with a smooth edge (innerRadius above 0: a ring)
+	void AddDisc(const glm::vec2& center, float innerRadius, float radius, const glm::vec4& color);
 	// A rectangle's outline, width pixels wide, inside it
 	void AddOutline(const glm::vec2& min, const glm::vec2& max, float width, const glm::vec4& color);
 	// Moves the vertices from firstVertex on (local points) to where the transform puts them on the screen

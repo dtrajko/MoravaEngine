@@ -362,6 +362,19 @@ float UISliderComponent::GetStep() const
 	return WholeNumbers ? std::max(1.0f, std::round(tenth)) : tenth;
 }
 
+// UITouchControlComponent
+
+const char* UITouchControlComponent::GetKindName(TouchControlKind kind)
+{
+	switch (kind)
+	{
+		case TouchControlKind::Stick:    return "Stick";
+		case TouchControlKind::LookArea: return "LookArea";
+		case TouchControlKind::Button:   return "Button";
+	}
+	return "?";
+}
+
 // UIDropdownComponent
 
 const std::string& UIDropdownComponent::GetChosen() const

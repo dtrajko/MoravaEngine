@@ -241,6 +241,8 @@ std::string InputMap::DescribeBinding(const InputBinding& binding, InputBindingP
 			return "Gamepad " + Spaced(FindName(s_GamepadStickNames, binding.Code));
 		case InputBindingSource::GamepadDPad:
 			return "Gamepad D-Pad";
+		case InputBindingSource::Touch:
+			return "Touch " + Spaced(binding.Control.c_str());
 	}
 	return "?";
 }
@@ -256,6 +258,8 @@ InputDevice InputMap::GetDevice(const InputBinding& binding)
 		case InputBindingSource::MouseDelta:
 		case InputBindingSource::MouseWheel:
 			return InputDevice::Mouse;
+		case InputBindingSource::Touch:
+			return InputDevice::Touch;
 		default:
 			return InputDevice::Gamepad;
 	}
@@ -364,9 +368,21 @@ bool InputMap::ReadBinding(const YAML::Node& node, InputBinding& binding, std::s
 			return false;
 		}
 	}
+	else if (const YAML::Node touch = node["Touch"])
+	{
+		binding.Source = InputBindingSource::Touch;
+		binding.Control = touch.as<std::string>("");
+		binding.Text = "Touch: " + binding.Control;
+		binding.DeadZone = 0.1f; // (a thumb on glass: no drift, but it wobbles)
+		if (binding.Control.empty())
+		{
+			error = "a Touch binding needs the name of a control on the screen";
+			return false;
+		}
+	}
 	else
 	{
-		error = "a binding names a Key, a Composite, the Mouse or the Gamepad";
+		error = "a binding names a Key, a Composite, the Mouse, the Gamepad or a Touch control";
 		return false;
 	}
 	binding.Scale = node["Scale"].as<float>(binding.Scale);
@@ -486,13 +502,16 @@ void InputMap::WriteBinding(YAML::Emitter& out, const InputBinding& binding)
 		case InputBindingSource::GamepadDPad:
 			out << YAML::Key << "Gamepad" << YAML::Value << "DPad";
 			break;
+		case InputBindingSource::Touch:
+			out << YAML::Key << "Touch" << YAML::Value << binding.Control;
+			break;
 	}
 	if (binding.Scale != 1.0f)
 	{
 		out << YAML::Key << "Scale" << YAML::Value << binding.Scale;
 	}
 	const bool gamepadAnalog = binding.Source == InputBindingSource::GamepadAxis || binding.Source == InputBindingSource::GamepadStick;
-	if (gamepadAnalog)
+	if (gamepadAnalog || binding.Source == InputBindingSource::Touch)
 	{
 		out << YAML::Key << "DeadZone" << YAML::Value << binding.DeadZone;
 	}
@@ -553,6 +572,16 @@ InputMap InputMap::Default()
 		binding.Text = std::string("Gamepad: ") + name;
 		return binding;
 	};
+	auto touch = [](const char* control, float scale = 1.0f)
+	{
+		InputBinding binding;
+		binding.Source = InputBindingSource::Touch;
+		binding.Control = control;
+		binding.Scale = scale;
+		binding.DeadZone = 0.1f;
+		binding.Text = std::string("Touch: ") + control;
+		return binding;
+	};
 	InputBinding mouseDelta;
 	mouseDelta.Source = InputBindingSource::MouseDelta;
 	mouseDelta.Scale = 0.1f;
@@ -562,13 +591,16 @@ InputMap InputMap::Default()
 	map.Actions.push_back({ "Move", InputActionType::Axis2D, {
 		composite("WASD", KeyCode::W, KeyCode::S, KeyCode::A, KeyCode::D),
 		composite("Arrows", KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right),
-		gamepad(InputBindingSource::GamepadStick, 0, "LeftStick") } });
+		gamepad(InputBindingSource::GamepadStick, 0, "LeftStick"),
+		touch("LeftStick") } });
 	map.Actions.push_back({ "Look", InputActionType::Axis2D, {
 		mouseDelta,
-		gamepad(InputBindingSource::GamepadStick, 1, "RightStick", 180.0f) } });
+		gamepad(InputBindingSource::GamepadStick, 1, "RightStick", 180.0f),
+		touch("Look", 0.2f) } });
 	map.Actions.push_back({ "Jump", InputActionType::Button, {
 		key(KeyCode::Space, "Space"),
-		gamepad(InputBindingSource::GamepadButton, (int)GamepadButton::A, "A") } });
+		gamepad(InputBindingSource::GamepadButton, (int)GamepadButton::A, "A"),
+		touch("Jump") } });
 	// The game UI's (UI/SceneUI): between buttons, and pressing the selected one
 	map.Actions.push_back({ UINavigateAction, InputActionType::Axis2D, {
 		composite("Arrows", KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right),

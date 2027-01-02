@@ -22,7 +22,7 @@ struct ScriptInputAction
 	glm::vec2 Value = glm::vec2(0.0f);
 	int32_t Held = 0, Pressed = 0, Released = 0;
 	int32_t Exists = 0; // the input map has it
-	int32_t Gamepad = 0; // the value is a gamepad's (the binding that gave it)
+	int32_t Analog = 0; // where the value is from (the binding that gave it): 1 a gamepad, 2 a control on the screen, 0 anything else
 };
 
 struct ScriptTouch

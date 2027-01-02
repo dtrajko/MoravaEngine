@@ -4,6 +4,8 @@
 #include "Core/Log.h"
 
 #include <algorithm>
+#include <cmath>
+#include <iterator>
 #include <set>
 #include <vector>
 
@@ -34,6 +36,16 @@ static glm::vec2 ApplyDeadZone(glm::vec2 value, float deadZone)
 static float ApplyDeadZone(float value, float deadZone)
 {
 	return ApplyDeadZone(glm::vec2(value, 0.0f), deadZone).x;
+}
+
+// A button held, a stick or a trigger pushed by more than it drifts at rest
+static bool IsPushed(const InputGamepad& gamepad)
+{
+	constexpr float Push = 0.35f;
+	const auto moved = [&](GamepadAxis axis) { return std::abs(gamepad.Get(axis)) > Push; };
+	const auto pulled = [&](GamepadAxis axis) { return (gamepad.Get(axis) + 1.0f) * 0.5f > Push; };
+	return std::any_of(std::begin(gamepad.Buttons), std::end(gamepad.Buttons), [](bool down) { return down; }) || moved(GamepadAxis::LeftX) ||
+		moved(GamepadAxis::LeftY) || moved(GamepadAxis::RightX) || moved(GamepadAxis::RightY) || pulled(GamepadAxis::LeftTrigger) || pulled(GamepadAxis::RightTrigger);
 }
 
 glm::vec2 InputSystem::ReadBinding(void* window, const InputBinding& binding, InputActionType type) const
@@ -107,6 +119,17 @@ glm::vec2 InputSystem::ReadBinding(void* window, const InputBinding& binding, In
 				}
 			}
 			break;
+		case InputBindingSource::Touch:
+			for (const InputTouchControl& control : m_TouchControls)
+			{
+				if (control.Name == binding.Control)
+				{
+					const glm::vec2 touch = !control.Motion ? ApplyDeadZone(control.Value, binding.DeadZone) :
+						m_FrameTime > 0.0f ? control.Value / m_FrameTime : glm::vec2(0.0f);
+					value = glm::length(touch) > glm::length(value) ? touch : value;
+				}
+			}
+			break;
 	}
 	value *= binding.Scale;
 
@@ -134,6 +157,10 @@ void InputSystem::NoteTouchesSeen()
 void InputSystem::SetTouches(const std::vector<InputTouch>& touches)
 {
 	m_Touches = touches;
+	if (std::any_of(touches.begin(), touches.end(), [](const InputTouch& touch) { return touch.Phase == InputTouchPhase::Began; }))
+	{
+		m_GamepadInUse = false;
+	}
 	for (InputTouch touch : m_OpenTouches)
 	{
 		if (std::none_of(touches.begin(), touches.end(), [&](const InputTouch& other) { return other.Id == touch.Id; }))
@@ -220,7 +247,10 @@ void InputSystem::Update(void* window, bool enabled, float frameTime)
 	if (!m_Enabled)
 	{
 		SetTouches({});
+		m_TouchControls.clear();
 	}
+	m_FrameTime = frameTime;
+	m_GamepadInUse = !m_Gamepads.empty() && (m_GamepadInUse || std::any_of(m_Gamepads.begin(), m_Gamepads.end(), IsPushed));
 
 	// A rebind listening, or its press still held: the actions read released
 	UpdateRebind(window);
@@ -291,6 +321,8 @@ void InputSystem::Reset(void* window)
 	m_MouseWheel = 0.0f;
 	m_Gamepads.clear();
 	m_Touches.clear();
+	m_TouchControls.clear();
+	m_GamepadInUse = false;
 }
 
 const InputActionState& InputSystem::Get(const std::string& action) const

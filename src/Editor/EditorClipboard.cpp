@@ -114,6 +114,7 @@ struct ClipboardEntity
 	std::optional<UIButtonComponent> UIButton;
 	std::optional<UISliderComponent> UISlider;
 	std::optional<UIDropdownComponent> UIDropdown;
+	std::optional<UITouchControlComponent> UITouchControl;
 	ClipboardGame Game;
 	bool RefitShapes = false;              // a part copied alone: its model's collider and character fitted to it (PasteClipboard)
 	std::vector<ClipboardEntity> Children;  // the models, lights and UI under it
@@ -240,6 +241,7 @@ static std::optional<ClipboardEntity> CopyEntity(EntityID entity)
 			if (const UIButtonComponent* button = s_Scene.TryGet<UIButtonComponent>(entity)) copy.UIButton = *button;
 			if (const UISliderComponent* slider = s_Scene.TryGet<UISliderComponent>(entity)) copy.UISlider = *slider;
 			if (const UIDropdownComponent* dropdown = s_Scene.TryGet<UIDropdownComponent>(entity)) copy.UIDropdown = *dropdown;
+			if (const UITouchControlComponent* touch = s_Scene.TryGet<UITouchControlComponent>(entity)) copy.UITouchControl = *touch;
 			break;
 		default:
 			return std::nullopt;
@@ -419,6 +421,7 @@ static EntityID PasteEntity(const ClipboardEntity& copy, EntityID parent, PasteL
 			if (copy.UIButton) s_Scene.Add<UIButtonComponent>(entity) = *copy.UIButton;
 			if (copy.UISlider) s_Scene.Add<UISliderComponent>(entity) = *copy.UISlider;
 			if (copy.UIDropdown) s_Scene.Add<UIDropdownComponent>(entity) = *copy.UIDropdown;
+			if (copy.UITouchControl) s_Scene.Add<UITouchControlComponent>(entity) = *copy.UITouchControl;
 			break;
 		default:
 			return NoEntity;
