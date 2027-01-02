@@ -34,6 +34,7 @@ namespace RHI
 		BufferDeviceAddress,   // (Vulkan: the one shader using buffer references)
 		TimerQueries,          // GPU pass times (WebGPU: an optional feature)
 		TextureCompressionBC,  // BC5, BC7 (desktop GPUs; not phones)
+		TextureCompressionASTC, // ASTC without HDR (phones, Apple's GPUs; not the desktop's. Only the Vulkan backend has it)
 		DepthClamp,            // RasterState::DepthClipEnable false (WebGPU: unclippedDepth)
 		WireframeFill,         // RasterFillMode::Wireframe (not WebGPU)
 		WideLines,             // GraphicsState::LineWidth above 1 (Vulkan's wideLines; not DirectX 12, WebGPU or MoltenVK)

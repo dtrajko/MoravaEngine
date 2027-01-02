@@ -5,6 +5,7 @@
 
 #include "Core/Log.h"
 
+#include "astcenc.h"
 #include "bc7decomp.h"
 #include "bc7enc.h"
 #include "rgbcx.h"
@@ -21,11 +22,13 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <system_error>
 #include <thread>
 #include <type_traits>
+#include <utility>
 
 #if defined(_WIN32)
 	#ifndef NOMINMAX
@@ -44,7 +47,41 @@ namespace TextureCook
 {
 	// Raise it when the file's layout, the mips or the encoder's settings change: older files are cooked again
 	static constexpr uint32_t CookerVersion = 1;
-	static constexpr uint32_t BlockSize = 16; // bytes, in BC7 and in BC5
+	static constexpr uint32_t BlockBytes = 16; // in every format here
+
+	// A block's width and height in pixels
+	static uint32_t GetBlockWidth(BlockFormat format)
+	{
+		return format == BlockFormat::ASTC_6x6 || format == BlockFormat::ASTC_6x6_SRGB ? 6u : 4u;
+	}
+
+	static BlockFormat GetFormat(MapKind kind, Family family)
+	{
+		if (family == Family::ASTC)
+		{
+			return kind == MapKind::Normal ? BlockFormat::ASTC_4x4 : kind == MapKind::Color ? BlockFormat::ASTC_6x6_SRGB : BlockFormat::ASTC_6x6;
+		}
+		return kind == MapKind::Normal ? BlockFormat::BC5 : kind == MapKind::Color ? BlockFormat::BC7_SRGB : BlockFormat::BC7;
+	}
+
+	bool IsASTC(BlockFormat format)
+	{
+		return format == BlockFormat::ASTC_4x4 || format == BlockFormat::ASTC_6x6 || format == BlockFormat::ASTC_6x6_SRGB;
+	}
+
+	const char* GetFormatName(BlockFormat format)
+	{
+		switch (format)
+		{
+			case BlockFormat::BC5:      return "BC5";
+			case BlockFormat::BC7:      return "BC7";
+			case BlockFormat::BC7_SRGB: return "BC7";
+			case BlockFormat::ASTC_4x4: return "ASTC 4 x 4";
+			case BlockFormat::ASTC_6x6: return "ASTC 6 x 6";
+			case BlockFormat::ASTC_6x6_SRGB: return "ASTC 6 x 6";
+		}
+		return "?";
+	}
 
 	// ---- Mips
 
@@ -226,8 +263,94 @@ namespace TextureCook
 		return std::min(std::max(std::thread::hardware_concurrency() / 2, 1u), 8u);
 	}
 
-	// A level's blocks, each from 4 x 4 pixels; past the image's edge the last row and column repeat. False: stopped
-	static bool EncodeLevel(const uint8_t* rgba, uint32_t width, uint32_t height, MapKind kind, std::vector<uint8_t>& out, uint64_t& offset,
+	// Runs work(i) on threads, this one too
+	template<typename Work>
+	static void RunOnThreads(uint32_t threads, const Work& work)
+	{
+		std::vector<std::thread> pool;
+		pool.reserve(threads - 1);
+		for (uint32_t i = 1; i < threads; i++)
+		{
+			pool.emplace_back(work, i);
+		}
+		work(0u);
+		for (std::thread& thread : pool)
+		{
+			thread.join();
+		}
+	}
+
+	// Arm's encoder and decoder for one image's format
+	class AstcCodec
+	{
+	public:
+		AstcCodec(BlockFormat format, uint32_t threads, bool decodesOnly) : m_Threads(threads)
+		{
+			const uint32_t block = GetBlockWidth(format);
+			astcenc_config config;
+			if (astcenc_config_init(format == BlockFormat::ASTC_6x6_SRGB ? ASTCENC_PRF_LDR_SRGB : ASTCENC_PRF_LDR, block, block, 1, ASTCENC_PRE_MEDIUM,
+				decodesOnly ? ASTCENC_FLG_DECOMPRESS_ONLY : 0, &config) != ASTCENC_SUCCESS)
+			{
+				return;
+			}
+			if (format == BlockFormat::ASTC_4x4) // a normal map: only x and y count
+			{
+				config.cw_b_weight = 0.0f;
+				config.cw_a_weight = 0.0f;
+			}
+			if (astcenc_context_alloc(&config, threads, &m_Context, nullptr) != ASTCENC_SUCCESS)
+			{
+				m_Context = nullptr;
+			}
+		}
+		~AstcCodec() { astcenc_context_free(m_Context); }
+		AstcCodec(const AstcCodec&) = delete;
+		AstcCodec& operator=(const AstcCodec&) = delete;
+
+#if !defined(__ANDROID__) // (there the library is built without its encoder: a phone only reads)
+		bool Encode(const uint8_t* rgba, uint32_t width, uint32_t height, bool isNormalMap, uint8_t* blocks, size_t size)
+		{
+			void* slice = const_cast<uint8_t*>(rgba); // (read only)
+			astcenc_image image = { width, height, 1, ASTCENC_TYPE_U8, &slice };
+			const astcenc_swizzle swizzle = isNormalMap ? astcenc_swizzle{ ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_0, ASTCENC_SWZ_1 } :
+				astcenc_swizzle{ ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
+			return Run(width, height, [&](uint32_t thread) { return astcenc_compress_image(m_Context, &image, &swizzle, blocks, size, thread); }) &&
+				astcenc_compress_reset(m_Context) == ASTCENC_SUCCESS;
+		}
+#endif
+
+		bool Decode(const uint8_t* blocks, size_t size, uint32_t width, uint32_t height, uint8_t* rgba)
+		{
+			void* slice = rgba;
+			astcenc_image image = { width, height, 1, ASTCENC_TYPE_U8, &slice };
+			const astcenc_swizzle swizzle = { ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B, ASTCENC_SWZ_A };
+			return Run(width, height, [&](uint32_t thread) { return astcenc_decompress_image(m_Context, blocks, size, &image, &swizzle, thread); });
+		}
+
+	private:
+		template<typename Step>
+		bool Run(uint32_t width, uint32_t height, const Step& step)
+		{
+			std::atomic<bool> ok(m_Context != nullptr);
+			if (ok)
+			{
+				RunOnThreads((uint64_t)width * height > 64 * 64 ? m_Threads : 1, [&](uint32_t thread)
+				{
+					if (step(thread) != ASTCENC_SUCCESS)
+					{
+						ok = false;
+					}
+				});
+			}
+			return ok;
+		}
+
+		astcenc_context* m_Context = nullptr;
+		uint32_t m_Threads;
+	};
+
+	// A level's blocks of BC7 or BC5, each from 4 x 4 pixels; past the image's edge the last row and column repeat. False: stopped
+	static bool EncodeLevelBC(const uint8_t* rgba, uint32_t width, uint32_t height, MapKind kind, uint8_t* blocks,
 		uint32_t threads, const std::atomic<bool>& stop)
 	{
 		const uint32_t blocksWide = (width + 3) / 4, blocksHigh = (height + 3) / 4;
@@ -243,8 +366,7 @@ namespace TextureCook
 		}
 
 		std::atomic<uint32_t> nextRow(0);
-		uint8_t* blocks = out.data() + offset;
-		auto work = [&]()
+		RunOnThreads(blocksHigh > 8 ? std::min(threads, blocksHigh) : 1, [&](uint32_t)
 		{
 			uint32_t row;
 			while (!stop.load() && (row = nextRow.fetch_add(1)) < blocksHigh)
@@ -261,7 +383,7 @@ namespace TextureCook
 							memcpy(block + (y * 4 + x) * 4, rgba + ((size_t)sourceY * width + sourceX) * 4, 4);
 						}
 					}
-					uint8_t* target = blocks + ((size_t)row * blocksWide + column) * BlockSize;
+					uint8_t* target = blocks + ((size_t)row * blocksWide + column) * BlockBytes;
 					if (kind == MapKind::Normal)
 					{
 						rgbcx::encode_bc5_hq(target, block, 0, 1, 4);
@@ -272,34 +394,21 @@ namespace TextureCook
 					}
 				}
 			}
-		};
-
-		const uint32_t helpers = blocksHigh > 8 ? std::min(threads, blocksHigh) - 1 : 0;
-		std::vector<std::thread> pool;
-		pool.reserve(helpers);
-		for (uint32_t i = 0; i < helpers; i++)
-		{
-			pool.emplace_back(work);
-		}
-		work();
-		for (std::thread& thread : pool)
-		{
-			thread.join();
-		}
-		offset += (uint64_t)blocksWide * blocksHigh * BlockSize;
+		});
 		return !stop.load();
 	}
 
-	static uint64_t GetLevelBytes(uint32_t width, uint32_t height)
+	static uint64_t GetLevelBytes(uint32_t width, uint32_t height, BlockFormat format)
 	{
-		return (uint64_t)((width + 3) / 4) * ((height + 3) / 4) * BlockSize;
+		const uint32_t block = GetBlockWidth(format);
+		return (uint64_t)((width + block - 1) / block) * ((height + block - 1) / block) * BlockBytes;
 	}
 
-	// A whole image to blocks: levels largest first. False: stopped
-	static bool EncodeImage(const uint8_t* rgba, uint32_t width, uint32_t height, MapKind kind, CookedTexture& texture, uint32_t threads, const std::atomic<bool>& stop)
+	// A whole image to blocks: levels largest first. False: stopped, or the encoder failed
+	static bool EncodeImage(const uint8_t* rgba, uint32_t width, uint32_t height, MapKind kind, Family family, CookedTexture& texture, uint32_t threads, const std::atomic<bool>& stop)
 	{
 		InitializeEncoders();
-		texture.Format = kind == MapKind::Normal ? BlockFormat::BC5 : kind == MapKind::Color ? BlockFormat::BC7_SRGB : BlockFormat::BC7;
+		texture.Format = GetFormat(kind, family);
 		texture.Width = width;
 		texture.Height = height;
 		texture.Average = GetAverage(rgba, width, height, kind);
@@ -313,13 +422,28 @@ namespace TextureCook
 			level.Width = std::max(width >> i, 1u);
 			level.Height = std::max(height >> i, 1u);
 			level.Offset = total;
-			level.Size = GetLevelBytes(level.Width, level.Height);
+			level.Size = GetLevelBytes(level.Width, level.Height, texture.Format);
 			total += level.Size;
 		}
 		texture.Bytes.resize((size_t)total);
 
-		uint64_t offset = 0;
-		if (!EncodeLevel(rgba, width, height, kind, texture.Bytes, offset, threads, stop))
+		std::unique_ptr<AstcCodec> astc;
+		if (family == Family::ASTC)
+		{
+			astc = std::make_unique<AstcCodec>(texture.Format, threads, false);
+		}
+		const auto encodeLevel = [&](const uint8_t* source, const CookedLevel& level)
+		{
+			uint8_t* blocks = texture.Bytes.data() + level.Offset;
+#if !defined(__ANDROID__)
+			if (astc)
+			{
+				return !stop.load() && astc->Encode(source, level.Width, level.Height, kind == MapKind::Normal, blocks, (size_t)level.Size);
+			}
+#endif
+			return !astc && EncodeLevelBC(source, level.Width, level.Height, kind, blocks, threads, stop);
+		};
+		if (!encodeLevel(rgba, texture.Levels[0]))
 		{
 			return false;
 		}
@@ -329,7 +453,7 @@ namespace TextureCook
 		{
 			pixels = MakeNextLevel(pixels, kind);
 			ToBytes(pixels, kind, bytes);
-			if (!EncodeLevel(bytes.data(), pixels.Width, pixels.Height, kind, texture.Bytes, offset, threads, stop))
+			if (!encodeLevel(bytes.data(), texture.Levels[i]))
 			{
 				return false;
 			}
@@ -350,6 +474,9 @@ namespace TextureCook
 			case BlockFormat::BC5:      return 141; // VK_FORMAT_BC5_UNORM_BLOCK
 			case BlockFormat::BC7:      return 145; // VK_FORMAT_BC7_UNORM_BLOCK
 			case BlockFormat::BC7_SRGB: return 146; // VK_FORMAT_BC7_SRGB_BLOCK
+			case BlockFormat::ASTC_4x4: return 157; // VK_FORMAT_ASTC_4x4_UNORM_BLOCK
+			case BlockFormat::ASTC_6x6: return 165; // VK_FORMAT_ASTC_6x6_UNORM_BLOCK
+			case BlockFormat::ASTC_6x6_SRGB: return 166; // VK_FORMAT_ASTC_6x6_SRGB_BLOCK
 		}
 		return 0;
 	}
@@ -361,6 +488,9 @@ namespace TextureCook
 			case 141: format = BlockFormat::BC5;      return true;
 			case 145: format = BlockFormat::BC7;      return true;
 			case 146: format = BlockFormat::BC7_SRGB; return true;
+			case 157: format = BlockFormat::ASTC_4x4; return true;
+			case 165: format = BlockFormat::ASTC_6x6; return true;
+			case 166: format = BlockFormat::ASTC_6x6_SRGB; return true;
 			default: return false;
 		}
 	}
@@ -427,11 +557,12 @@ namespace TextureCook
 			out.Value((uint32_t)0);               // vendor Khronos, descriptor type basic
 			out.Value((uint16_t)2);               // version
 			out.Value(blockSize);
-			out.Value((uint8_t)(bc5 ? 131 : 134));                                 // model BC5 or BC7
+			out.Value((uint8_t)(IsASTC(texture.Format) ? 162 : bc5 ? 131 : 134));  // model ASTC, BC5 or BC7
 			out.Value((uint8_t)1);                                                 // primaries BT.709
-			out.Value((uint8_t)(texture.Format == BlockFormat::BC7_SRGB ? 2 : 1)); // transfer function sRGB or linear
+			out.Value((uint8_t)(texture.Format == BlockFormat::BC7_SRGB || texture.Format == BlockFormat::ASTC_6x6_SRGB ? 2 : 1)); // transfer function sRGB or linear
 			out.Value((uint8_t)0);                                                 // flags: alpha straight
-			const uint8_t dimensions[4] = { 3, 3, 0, 0 };                          // the block is 4 x 4
+			const uint8_t last = (uint8_t)(GetBlockWidth(texture.Format) - 1);
+			const uint8_t dimensions[4] = { last, last, 0, 0 };                    // the block's size, less one
 			out.Raw(dimensions, 4);
 			const uint8_t bytesPlane[8] = { 16, 0, 0, 0, 0, 0, 0, 0 };
 			out.Raw(bytesPlane, 8);
@@ -439,7 +570,7 @@ namespace TextureCook
 			{
 				out.Value((uint16_t)(sample * 64));         // first bit
 				out.Value((uint8_t)(bc5 ? 63 : 127));       // length, less one
-				out.Value((uint8_t)sample);                 // channel: red, then green (BC5); color (BC7)
+				out.Value((uint8_t)sample);                 // channel: red, then green (BC5); all in one (BC7, ASTC)
 				const uint8_t position[4] = { 0, 0, 0, 0 };
 				out.Raw(position, 4);
 				out.Value((uint32_t)0);
@@ -483,7 +614,7 @@ namespace TextureCook
 
 		// In the file the smallest level comes first, each on a block's boundary; the index lists the largest first
 		uint64_t position = keyValueOffset + keyValues.size();
-		position = (position + BlockSize - 1) / BlockSize * BlockSize;
+		position = (position + BlockBytes - 1) / BlockBytes * BlockBytes;
 		const uint64_t firstLevel = position;
 		std::vector<uint64_t> levelOffsets(levelCount);
 		for (uint32_t i = levelCount; i-- > 0;)
@@ -574,7 +705,7 @@ namespace TextureCook
 			CookedLevel& level = texture.Levels[i];
 			level.Width = std::max(texture.Width >> i, 1u);
 			level.Height = std::max(texture.Height >> i, 1u);
-			level.Size = GetLevelBytes(level.Width, level.Height);
+			level.Size = GetLevelBytes(level.Width, level.Height, texture.Format);
 			level.Offset = total;
 			total += level.Size;
 			const size_t entry = headerBytes + (size_t)i * 3 * 8;
@@ -622,15 +753,22 @@ namespace TextureCook
 		return "";
 	}
 
-	static fs::path GetCookedPath(const std::string& path, MapKind kind)
+	static fs::path GetCookedPath(const std::string& path, MapKind kind, Family family)
 	{
-		return fs::u8path(CookFiles::GetCacheFolder()) / fs::u8path(CookFiles::GetCookedName(path) + "_" + GetKindName(kind) + ".ktx2");
+		return fs::u8path(CookFiles::GetCacheFolder()) / fs::u8path(CookFiles::GetCookedName(path) + "_" + GetKindName(kind) + (family == Family::ASTC ? "_astc" : "") + ".ktx2");
 	}
 
 	static std::mutex s_Mutex; // the queue and the numbers
 	static Stats s_Stats;
 
+	static bool ReadOf(const std::string& path, MapKind kind, Family family, CookedTexture& texture, double& milliseconds);
 	bool Read(const std::string& path, MapKind kind, CookedTexture& texture, double& milliseconds)
+	{
+		return ReadOf(path, kind, Family::BC, texture, milliseconds);
+	}
+
+	// (family: of the cache's files. A pack has one of each map, in whatever it was built with)
+	static bool ReadOf(const std::string& path, MapKind kind, Family family, CookedTexture& texture, double& milliseconds)
 	{
 		const auto start = std::chrono::steady_clock::now();
 		if (AssetFiles::IsPackMounted())
@@ -654,7 +792,7 @@ namespace TextureCook
 		{
 			return false;
 		}
-		const fs::path cooked = GetCookedPath(path, kind);
+		const fs::path cooked = GetCookedPath(path, kind, family);
 		std::vector<uint8_t> bytes;
 		if (!CookFiles::ReadWholeFile(cooked, bytes))
 		{
@@ -667,7 +805,7 @@ namespace TextureCook
 			Log::GetLogger()->warn("Cooked texture '{0}' is damaged or of an older cooker: the map is cooked again", cooked.generic_u8string());
 			return false;
 		}
-		if (info.Kind != (uint32_t)kind)
+		if (info.Kind != (uint32_t)kind || texture.Format != GetFormat(kind, family))
 		{
 			return false;
 		}
@@ -705,6 +843,7 @@ namespace TextureCook
 	{
 		std::string Path;
 		MapKind Kind = MapKind::Data;
+		TextureCook::Family Family = TextureCook::Family::BC;
 		fs::path Cooked;
 	};
 
@@ -744,7 +883,7 @@ namespace TextureCook
 		std::vector<uint8_t>().swap(sourceBytes);
 
 		CookedTexture texture;
-		const bool finished = EncodeImage(rgba, (uint32_t)width, (uint32_t)height, job.Kind, texture, threads, s_Stop);
+		const bool finished = EncodeImage(rgba, (uint32_t)width, (uint32_t)height, job.Kind, job.Family, texture, threads, s_Stop);
 		stbi_image_free(rgba);
 		if (!finished)
 		{
@@ -761,7 +900,7 @@ namespace TextureCook
 		}
 
 		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-		Log::GetLogger()->info("Texture '{0}' cooked as {1}: {2} x {3}, {4} levels, {5:.2f} MB, in {6:.1f} s", job.Path, job.Kind == MapKind::Normal ? "BC5" : "BC7",
+		Log::GetLogger()->info("Texture '{0}' cooked as {1}: {2} x {3}, {4} levels, {5:.2f} MB, in {6:.1f} s", job.Path, GetFormatName(texture.Format),
 			width, height, texture.Levels.size(), texture.Bytes.size() / (1024.0 * 1024.0), seconds);
 		std::lock_guard<std::mutex> lock(s_Mutex);
 		s_Stats.Cooked++;
@@ -808,16 +947,16 @@ namespace TextureCook
 		return extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".tga" || extension == ".bmp";
 	}
 
-	std::string GetCookedFile(const std::string& path, MapKind kind)
+	std::string GetCookedFile(const std::string& path, MapKind kind, Family family)
 	{
-		return GetCookedPath(path, kind).generic_u8string();
+		return GetCookedPath(path, kind, family).generic_u8string();
 	}
 
-	bool CookNow(const std::string& path, MapKind kind, bool& cooked, std::string& error)
+	bool CookNow(const std::string& path, MapKind kind, Family family, bool& cooked, std::string& error)
 	{
 		CookedTexture existing;
 		double milliseconds = 0.0;
-		if (Read(path, kind, existing, milliseconds))
+		if (ReadOf(path, kind, family, existing, milliseconds))
 		{
 			cooked = false;
 			return true;
@@ -825,7 +964,8 @@ namespace TextureCook
 		Job job;
 		job.Path = path;
 		job.Kind = kind;
-		job.Cooked = GetCookedPath(path, kind);
+		job.Family = family;
+		job.Cooked = GetCookedPath(path, kind, family);
 		cooked = CookOne(job, std::max(1u, std::thread::hardware_concurrency()));
 		if (!cooked)
 		{
@@ -847,7 +987,7 @@ namespace TextureCook
 		Job job;
 		job.Path = path;
 		job.Kind = kind;
-		job.Cooked = GetCookedPath(path, kind); // here: on the main thread, for the asset registry and the open project
+		job.Cooked = GetCookedPath(path, kind, job.Family); // here: on the main thread, for the asset registry and the open project
 
 		std::lock_guard<std::mutex> lock(s_Mutex);
 		if (s_Stop.load() || !s_Requested.insert(job.Cooked.generic_u8string()).second)
@@ -991,17 +1131,25 @@ namespace TextureCook
 		return sum / (pixels * channels);
 	}
 
-	// Mip 0 back to pixels
-	static void DecodeFirstLevel(const CookedTexture& texture, std::vector<uint8_t>& rgba)
+	bool DecodePixels(const CookedTexture& texture, std::vector<uint8_t>& rgba)
 	{
+		if (texture.Levels.empty())
+		{
+			return false;
+		}
 		const uint32_t width = texture.Width, height = texture.Height;
 		rgba.assign((size_t)width * height * 4, 0);
+		if (IsASTC(texture.Format))
+		{
+			AstcCodec codec(texture.Format, GetEncoderThreads(), true);
+			return codec.Decode(texture.Bytes.data(), (size_t)texture.Levels[0].Size, width, height, rgba.data());
+		}
 		const uint32_t blocksWide = (width + 3) / 4, blocksHigh = (height + 3) / 4;
 		for (uint32_t row = 0; row < blocksHigh; row++)
 		{
 			for (uint32_t column = 0; column < blocksWide; column++)
 			{
-				const uint8_t* block = texture.Bytes.data() + ((size_t)row * blocksWide + column) * BlockSize;
+				const uint8_t* block = texture.Bytes.data() + ((size_t)row * blocksWide + column) * BlockBytes;
 				uint8_t decoded[16 * 4] = {};
 				if (texture.Format == BlockFormat::BC5)
 				{
@@ -1020,6 +1168,7 @@ namespace TextureCook
 				}
 			}
 		}
+		return true;
 	}
 
 	void CookedTexture::DropLargestLevels(uint32_t count)
@@ -1051,24 +1200,6 @@ namespace TextureCook
 		return count;
 	}
 
-	bool ReadPixels(const std::string& path, MapKind kind, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height, bool reduced)
-	{
-		CookedTexture texture;
-		double milliseconds = 0.0;
-		if (!Read(path, kind, texture, milliseconds))
-		{
-			return false;
-		}
-		if (reduced)
-		{
-			texture.DropLargestLevels(GetLevelsToDrop(texture.Width, texture.Height));
-		}
-		DecodeFirstLevel(texture, rgba);
-		width = texture.Width;
-		height = texture.Height;
-		return true;
-	}
-
 	bool SelfTest()
 	{
 		auto fail = [](const char* what)
@@ -1095,10 +1226,14 @@ namespace TextureCook
 		// Each kind: the right format, every level, and close to the image once decoded (a test's numbers, far from a good
 		// encoder's: it fails on a broken one, not on a small change of quality)
 		std::atomic<bool> running(false);
-		for (MapKind kind : { MapKind::Color, MapKind::Data, MapKind::Normal })
+		std::vector<std::pair<Family, MapKind>> cases = { { Family::BC, MapKind::Color }, { Family::BC, MapKind::Data }, { Family::BC, MapKind::Normal } };
+#if !defined(__ANDROID__) // (no encoder there)
+		cases.insert(cases.end(), { { Family::ASTC, MapKind::Color }, { Family::ASTC, MapKind::Data }, { Family::ASTC, MapKind::Normal } });
+#endif
+		for (const auto& [family, kind] : cases)
 		{
 			CookedTexture texture;
-			if (!EncodeImage(image.data(), width, height, kind, texture, 1, running))
+			if (!EncodeImage(image.data(), width, height, kind, family, texture, 1, running))
 			{
 				return fail("an image is encoded");
 			}
@@ -1106,13 +1241,12 @@ namespace TextureCook
 			{
 				return fail("the levels go down to 1 x 1");
 			}
-			if (texture.Format != (kind == MapKind::Normal ? BlockFormat::BC5 : kind == MapKind::Color ? BlockFormat::BC7_SRGB : BlockFormat::BC7))
+			if (texture.Format != GetFormat(kind, family) || IsASTC(texture.Format) != (family == Family::ASTC))
 			{
 				return fail("the format follows the use");
 			}
 			std::vector<uint8_t> decoded;
-			DecodeFirstLevel(texture, decoded);
-			if (GetMeanError(image.data(), decoded.data(), (size_t)width * height, kind == MapKind::Normal ? 2 : 4) > 3.0)
+			if (!DecodePixels(texture, decoded) || GetMeanError(image.data(), decoded.data(), (size_t)width * height, kind == MapKind::Normal ? 2 : 4) > 3.0)
 			{
 				return fail("a decoded image is close to the source");
 			}
@@ -1136,7 +1270,7 @@ namespace TextureCook
 			{
 				return fail("a file reads back as written");
 			}
-			if (ReadAt<uint64_t>(file.data(), 12 + 9 * 4 + 4 * 4 + 2 * 8) % BlockSize != 0)
+			if (ReadAt<uint64_t>(file.data(), 12 + 9 * 4 + 4 * 4 + 2 * 8) % BlockBytes != 0)
 			{
 				return fail("levels start on a block's boundary");
 			}
@@ -1200,6 +1334,7 @@ namespace TextureCook
 		{
 			return fail("a normal map's mips are unit length");
 		}
+		Log::GetLogger()->info("Cooked texture self-test passed ({0} formats)", cases.size());
 		return true;
 	}
 }

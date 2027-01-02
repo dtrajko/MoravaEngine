@@ -9,7 +9,9 @@
 
 /**
  * Cooked material maps (docs/engine/Game_Engine_Runtime_Guide.html, 10.2). An image used as a material map is cooked into a
- * .ktx2 file in the cook cache: a full mip chain, compressed to BC7 (color and data maps) or BC5 (normal maps). Cooking takes
+ * .ktx2 file in the cook cache: a full mip chain, compressed to BC7 (color and data maps) or BC5 (normal maps). A pack for
+ * phones, whose GPUs don't know these, gets ASTC in files of its own: 6 x 6 pixels a block (color and data), 4 x 4 (normal maps,
+ * x and y in red and green as in BC5, so the shaders read both alike). Cooking takes
  * seconds per image, so it runs on a thread of its own, at a lower priority: a map not cooked yet loads from its source file
  * as before, and the next load reads the cooked file. A map's use decides its format, so one image used in two ways has two
  * cooked files. The source file's sidecar can turn compression off (Import: Compression: None).
@@ -17,7 +19,11 @@
 namespace TextureCook
 {
 	enum class MapKind : uint32_t { Color = 0, Normal = 1, Data = 2 };
-	enum class BlockFormat : uint32_t { BC7, BC7_SRGB, BC5 };
+	enum class BlockFormat : uint32_t { BC7, BC7_SRGB, BC5, ASTC_4x4, ASTC_6x6, ASTC_6x6_SRGB };
+	// The formats a platform's GPUs read: BC on the desktop (the editor and its games), ASTC on phones
+	enum class Family : uint32_t { BC, ASTC };
+	bool IsASTC(BlockFormat format);
+	const char* GetFormatName(BlockFormat format);
 
 	struct CookedLevel
 	{
@@ -52,11 +58,10 @@ namespace TextureCook
 	// Whether an image of this type can be cooked at all
 	bool IsCookable(const std::string& path);
 	// Cooks now, on all the cores, unless the cache's file is current (cooked: false). False: error says why. For a pack
-	bool CookNow(const std::string& path, MapKind kind, bool& cooked, std::string& error);
-	std::string GetCookedFile(const std::string& path, MapKind kind);
-	// A pack's cooked map as pixels: for a GPU without these formats, as a pack holds no source images
-	// (reduced: without the levels GetLevelsToDrop says)
-	bool ReadPixels(const std::string& path, MapKind kind, std::vector<uint8_t>& rgba, uint32_t& width, uint32_t& height, bool reduced = false);
+	bool CookNow(const std::string& path, MapKind kind, Family family, bool& cooked, std::string& error);
+	std::string GetCookedFile(const std::string& path, MapKind kind, Family family);
+	// A cooked map's largest level as pixels: for a GPU without its format, as a pack holds no source images
+	bool DecodePixels(const CookedTexture& texture, std::vector<uint8_t>& rgba);
 	// Stops at the next row of blocks: an unfinished file is never written. Before the program ends
 	void Shutdown();
 

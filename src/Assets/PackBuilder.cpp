@@ -76,6 +76,8 @@ namespace PackBuilder
 	class Builder
 	{
 	public:
+		explicit Builder(bool forAndroid) : m_ForAndroid(forAndroid), m_TextureFamily(forAndroid ? TextureCook::Family::ASTC : TextureCook::Family::BC) {}
+
 		bool CollectFiles(const Project& project, bool shipping)
 		{
 			for (const char* file : s_EngineFiles)
@@ -174,7 +176,7 @@ namespace PackBuilder
 					}
 					bool cooked = false;
 					std::string error;
-					if (!TextureCook::CookNow(file.DiskPath, kind, cooked, error))
+					if (!TextureCook::CookNow(file.DiskPath, kind, m_TextureFamily, cooked, error))
 					{
 						Fail("Image '" + key + "' can't be cooked: " + error);
 						continue;
@@ -493,7 +495,7 @@ namespace PackBuilder
 				{
 					const std::string cooked = kind == AssetPack::Kind::Model ? ModelCook::GetCookedFile(file.DiskPath) :
 						TextureCook::GetCookedFile(file.DiskPath, kind == AssetPack::Kind::ColorMap ? TextureCook::MapKind::Color :
-							kind == AssetPack::Kind::NormalMap ? TextureCook::MapKind::Normal : TextureCook::MapKind::Data);
+							kind == AssetPack::Kind::NormalMap ? TextureCook::MapKind::Normal : TextureCook::MapKind::Data, m_TextureFamily);
 					if (!CookFiles::ReadWholeFile(fs::u8path(cooked), bytes))
 					{
 						Fail("The cooked file of '" + key + "' can't be read (" + cooked + ")");
@@ -515,8 +517,8 @@ namespace PackBuilder
 			}
 			std::sort(shaders.begin(), shaders.end());
 			// The second API's shaders, behind Vulkan's (whose SPIR-V names the bindings)
-			const bool usesD3D12 = project.Build.UsesD3D12();
-			const char* second = usesD3D12 ? "DirectX 12" : project.Build.UsesWebGPU() ? "WebGPU" : nullptr;
+			const bool usesD3D12 = project.Build.UsesD3D12() && !m_ForAndroid;
+			const char* second = m_ForAndroid ? nullptr : usesD3D12 ? "DirectX 12" : project.Build.UsesWebGPU() ? "WebGPU" : nullptr;
 			std::string withoutSecond;
 			const auto entryName = [](const std::string& path) { return fs::u8path(path).stem().u8string(); };
 			using Level = RHI::RendererLevel;
@@ -630,6 +632,8 @@ namespace PackBuilder
 			AddEntry(writer, 0, AssetType::None, AssetPack::Kind::File, AssetFiles::PackSourcesFile, std::vector<uint8_t>(text.begin(), text.end()));
 		}
 
+		bool m_ForAndroid;
+		TextureCook::Family m_TextureFamily;
 		std::map<std::string, PackFile> m_Files; // by the path a saved file writes
 		std::deque<std::string> m_Queue;
 		std::vector<std::string> m_Errors;
@@ -652,12 +656,12 @@ namespace PackBuilder
 		}
 		Project::SetOpen(project);
 		const fs::path folder = fs::u8path(options.OutputFolder.empty() ? project.GetDirectory() + "/" + Project::BuildFolder : options.OutputFolder);
-		Log::GetLogger()->info("Pack: building project '{0}' into '{1}'", project.Name, folder.generic_u8string());
+		Log::GetLogger()->info("Pack: building project '{0}' into '{1}'{2}", project.Name, folder.generic_u8string(), options.ForAndroid ? " for Android" : "");
 
 		std::error_code folderError;
 		fs::create_directories(folder, folderError);
 
-		Builder builder;
+		Builder builder(options.ForAndroid);
 		const bool ok = builder.CollectFiles(project, options.Shipping) && builder.CookMaps() && builder.CopyScripts(project, options.ScriptsFolder, folder) && builder.Write(project, folder, options.Shipping);
 		if (!ok)
 		{

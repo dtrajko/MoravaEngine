@@ -135,7 +135,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
       <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a>, <a href="#phase-3-2-built">3.2</a> as built)</li>
-      <li><a href="#phase-4">Phase 4: mobile textures and rendering</a> (<a href="#phase-4-1-built">4.1</a> as built)</li>
+      <li><a href="#phase-4">Phase 4: mobile textures and rendering</a> (<a href="#phase-4-1-built">4.1</a>, <a href="#phase-4-2-built">4.2</a> as built)</li>
       <li><a href="#phase-5">Phase 5: touch controls and the app's life</a> (<a href="#phase-5-1-built">5.1</a> as built)</li>
       <li><a href="#phase-6">Phase 6: Build Game for Android</a></li>
       <li><a href="#phase-7">Phase 7: Play Store release</a></li>
@@ -510,6 +510,27 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>What is missing in the picture</b>: point lights cast no shadows at Mobile and Mobile Low, and can't at the Basic level, which has no cube map arrays. Level 1 is lit by a lamp, so there the hero and the moving platform have no shadow on the floor. That makes a jump harder to judge: a simple round shadow under the hero is an idea for 4.3.</li>
       <li><b>Tried</b>: half precision in the lighting shader gave 24.2 FPS in place of 22.6, without a check of what it does to the picture: for 4.3. Without the probes' visibility test: 23.8, not worth light through walls.</li>
       <li><b>Checked on the computer</b>: Sample, Outpost and Racing at the new levels and at Medium or High (no validation messages), all shaders for DirectX 12 and WebGPU. Not checked: other phones (the limits for Mobile and Low on faster ones are calculated), Outpost and Racing on a phone, 15 minutes of play and its heat.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-4-2-built"><b>4.2, ASTC textures: as built (2027-01-02)</b>
+    <ul>
+      <li><b>A pack for phones</b>: <code>--build-pack &lt;file.mproject&gt; --pack-platform android</code>. Its material maps are ASTC in place of BC7 and BC5, and it has only Vulkan's shaders. Without the option the pack is the desktop's, as before.</li>
+      <li><b>Formats</b>: color and data maps 6 × 6 pixels a block, normal maps 4 × 4, always 16 bytes. x and y of a normal lie in red and green as in BC5, so no shader changed. Arm's own layout (x in all colors, y in alpha) is 20 to 25 % more exact, but needs the channels swapped when the texture is read: left out.</li>
+      <li><b>Quality, measured</b> against the original pictures: a concrete color map BC7 52.6 dB, ASTC 6 × 6 47.9, 8 × 8 44.8 (higher is better); its normal map is off by 0.17° in BC5, 0.28° in ASTC 4 × 4.</li>
+      <li><b>The encoder</b> is Arm's own (<code>vendor/astcenc</code>, 5.7.1, Apache 2.0). The phone's app contains only its decoder. Sample's 11 maps are cooked with the whole pack in 8 s. The cache keeps both families side by side (<code>&lt;ID&gt;_color.ktx2</code>, <code>&lt;ID&gt;_color_astc.ktx2</code>).</li>
+      <li><b>A GPU without the pack's format</b> gets the maps decoded on the CPU, for ASTC as for BC. So a phone's pack runs on the computer too. <code>--without astc-textures</code> shows this on a phone.</li>
+      <li><b>Measured on the Redmi</b>, debug overlay on, each twice in turn:
+        <table>
+          <tr><th>Level 1</th><th>ASTC</th><th>Decoded, as before</th></tr>
+          <tr><td>FPS</td><td>23.8 and 24.2</td><td>23.7 and 24.0</td></tr>
+          <tr><td>Its 5 material maps in memory</td><td>4.5 MB</td><td>27 MB</td></tr>
+          <tr><td>All of the GPU's memory</td><td>293 MB</td><td>316 MB</td></tr>
+          <tr><td>The app's file</td><td>70.8 MB</td><td>83.4 MB (with BC maps)</td></tr>
+        </table>
+        Level 2: 25.4 FPS, 283 MB (before: 24.9 FPS, 306 MB). <b>No faster</b>: only the hero has material maps in these levels, everything around is plain color.</li>
+      <li><b>For 4.3</b>: the large items in memory are now others: four environment cubes 80 MB, four framebuffers' depth 45 MB and color 38 MB, three shadow maps 34 MB.</li>
+      <li><b>Outpost's pack</b>, made for a test only: 107.6 MB for phones, 131.7 MB for the desktop (which has DirectX 12's or WebGPU's shaders as well); 96 maps cooked within the 20 s the pack takes.</li>
+      <li><b>Not checked</b>: other phones; a game with many maps on a phone; a phone without ASTC (only with the switch).</li>
     </ul>
   </div>
 </section>

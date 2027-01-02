@@ -8,8 +8,8 @@
     Needs the Android SDK (ANDROID_HOME, else Android Studio's default folder) with an NDK, build tools, a platform and CMake's
     Ninja, and a JDK (JAVA_HOME, else Android Studio's own). For a game with C# scripts also the .NET SDK, 10 or newer.
 
-    The pack is made by the editor: MoravaEngine --build-pack <file.mproject> --pack-output <folder>. It puts the game's scripts (a .dll)
-    beside the pack: they are compiled ahead into libMoravaGame.so with ScriptCore/Aot/MoravaGameAot.csproj, since nothing may be
+    The pack is made by the editor: MoravaEngine --build-pack <file.mproject> --pack-output <folder>
+    --pack-platform android (textures in ASTC, the format phones read). It puts the game's scripts (a .dll) beside the pack: they are compiled ahead into libMoravaGame.so with ScriptCore/Aot/MoravaGameAot.csproj, since nothing may be
     compiled on a phone. The first time that downloads .NET's compiler for it (NuGet, about 100 MB).
 
     The app is signed with the debug key Android Studio uses (%USERPROFILE%\.android\debug.keystore, made when it is missing): good for

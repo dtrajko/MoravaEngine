@@ -201,6 +201,7 @@ void VulkanContext::Init()
 	enabledFeatures.fillModeNonSolid = enable(supportedFeatures.fillModeNonSolid, RHI::Feature::WireframeFill);
 	enabledFeatures.pipelineStatisticsQuery = enable(supportedFeatures.pipelineStatisticsQuery, RHI::Feature::PipelineStatistics);
 	enabledFeatures.textureCompressionBC = enable(supportedFeatures.textureCompressionBC, RHI::Feature::TextureCompressionBC);
+	enabledFeatures.textureCompressionASTC_LDR = enable(supportedFeatures.textureCompressionASTC_LDR, RHI::Feature::TextureCompressionASTC);
 	enabledFeatures.depthClamp = enable(supportedFeatures.depthClamp, RHI::Feature::DepthClamp);
 	m_Device = Ref<VulkanDevice>::Create(m_PhysicalDevice, enabledFeatures);
 

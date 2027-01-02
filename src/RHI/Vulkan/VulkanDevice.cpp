@@ -152,6 +152,7 @@ namespace RHI::Vulkan
 		m_CubeArrays = enabled.imageCubeArray == VK_TRUE;
 		m_PipelineStatistics = enabled.pipelineStatisticsQuery == VK_TRUE && m_ContextDevice->IsHostQueryResetEnabled();
 		m_CompressionBC = enabled.textureCompressionBC == VK_TRUE;
+		m_CompressionASTC = enabled.textureCompressionASTC_LDR == VK_TRUE;
 
 		m_StoreOpNone = m_ContextDevice->IsStoreOpNoneEnabled();
 		if (m_RayTracing)
@@ -259,6 +260,7 @@ namespace RHI::Vulkan
 			return m_RayTracing;
 		case Feature::TimerQueries: return m_TimerQueries;
 		case Feature::TextureCompressionBC: return m_CompressionBC;
+		case Feature::TextureCompressionASTC: return m_CompressionASTC;
 		case Feature::DepthClamp: return m_DepthClamp;
 		case Feature::WireframeFill: return m_Wireframe;
 		case Feature::WideLines: return m_WideLines;

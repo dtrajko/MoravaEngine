@@ -375,6 +375,7 @@ VulkanTexture2D::VulkanTexture2D(const std::string& path, const TextureCook::Coo
 		case TextureCook::BlockFormat::BC7:      m_Format = ImageFormat::BC7; break;
 		case TextureCook::BlockFormat::BC7_SRGB: m_Format = ImageFormat::BC7_SRGB; break;
 		case TextureCook::BlockFormat::BC5:      m_Format = ImageFormat::BC5; break;
+		default: MORAVA_CORE_ASSERT(false); break; // (ASTC: the RHI's textures only)
 	}
 	m_Width = cooked.Width;
 	m_Height = cooked.Height;

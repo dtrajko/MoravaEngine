@@ -34,6 +34,7 @@ set(MORAVA_NOTICES
     "LodePNG|vendor/msdf-atlas-gen/msdfgen/lib/lodepng.cpp|Copyright (c)"
     "stb_image|src/stb_image.h|This software is available under 2 licenses"
     "bc7enc|vendor/bc7enc/LICENSE"
+    "ASTC Encoder|vendor/astcenc/LICENSE.txt"
     "LZ4|vendor/lz4/LICENSE"
     "SMAA|vendor/smaa/LICENSE.txt"
     "FidelityFX Super Resolution 1.0|vendor/ffx-fsr1/LICENSE.txt"

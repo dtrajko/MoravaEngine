@@ -58,6 +58,7 @@ struct ApplicationCommandLine
 	std::string WebGPUWindow;      // --webgpu-window vulkan|d3d12: the engine's sky drawn into a window by WebGPU on this API (Escape or --exit-after closes it)
 	std::string BuildPackProject;  // --build-pack <file>: the editor builds this project's pack and exits, without a window
 	std::string PackOutputFolder;  // --pack-output <folder>: where --build-pack writes (default: the project's Build folder)
+	std::string PackPlatform;      // --pack-platform android: --build-pack for a phone, its textures in ASTC (default: for the desktop)
 	bool Validation = false;       // --validation: a shipped game with Vulkan's validation layer, when the machine has it (CI's check of a built game)
 	bool ValidationSync = false;   // --validation-sync: --validation, and the layer's synchronization checks (missing barriers: slow)
 	bool NoValidation = false;     // --no-validation: the editor or a player run on a project without Vulkan's validation layer (it checks each

@@ -114,7 +114,7 @@ m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRET
   <tr><td>ASTC 4 × 4</td><td>16 per block</td><td>4 × 4 pixels</td><td>4 MB</td></tr>
   <tr><td>ASTC 6 × 6</td><td>16 per block</td><td>6 × 6 pixels</td><td>1.8 MB</td></tr>
 </table></div>
-<p>So the cooker (chapter 32) must know for which platform it works, and a game for two kinds of devices gets two packs. Ours writes BC5 and BC7 only. According to Google, more than 80% of the devices with its store can read ASTC as of December 2026. The rest need something else, such as the older ETC2.</p>
+<p>So the cooker (chapter 32) must know for which platform it works, and a game for two kinds of devices gets two packs. Ours writes BC5 and BC7 for the desktop, and ASTC for phones (<a href="48-android.html#astc">chapter 48</a>). According to Google, more than 80% of the devices with its store can read ASTC as of December 2026. The rest need something else, such as the older ETC2.</p>
 
 <h3 id="input">Fingers instead of keys</h3>
 <p>Our scripts don't ask for keys, they ask for actions such as Move or Jump (chapter 37). This pays off here. A stick drawn on the glass can feed the same action as the keys W, A, S and D, and the script doesn't change. We began with gamepads, which phones can use too. Then the menus and the scripts got the touches (<a href="48-android.html#touch">chapter 48</a>). Last came a stick and buttons on the glass (<a href="48-android.html#sticks">the same chapter</a>).</p>

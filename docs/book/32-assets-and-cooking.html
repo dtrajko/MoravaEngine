@@ -239,9 +239,9 @@ part of it. How a pack becomes a finished game is in chapter 41.</p>
   <tr><th>Godot</th><td><code>.import</code>, with the import settings</td><td>the hidden folder <code>.godot/imported</code></td></tr>
   <tr><th>Unreal</th><td>imports into its own asset format</td><td>"cooked" for each target platform</td></tr>
 </table></div>
-<p>The last row shows what our engine doesn't have. A cooked file is made for a GPU and an API. The BC formats we use are those of desktop GPUs; phones mostly
-read others (chapter 47). An engine for many platforms cooks each asset once per target. Ours has one target for its textures, the desktop, and
-an escape: on a GPU without BC formats the player decompresses the maps on the CPU and makes the mips again, slower and with more memory.
+<p>The last row shows what our engine has only in part. A cooked file is made for a GPU and an API. The BC formats we use are those of desktop GPUs; phones mostly
+read others (chapter 47). An engine for many platforms cooks each asset once per target. Ours has two targets for its textures, the desktop and phones
+(<a href="48-android.html#astc">chapter 48</a>), and an escape: on a GPU that can't read the pack's format the player decompresses the maps on the CPU and makes the mips again, slower and with more memory.
 The shaders have three targets in the editor: SPIR-V for Vulkan, WGSL for WebGPU, and DXIL for DirectX 12, which finished games can't use yet. A game built for Vulkan has only SPIR-V in its pack. A game built for WebGPU has both forms of each shader, SPIR-V and WGSL, because the player can't translate one into the other:
 the translator is a part of the editor. Shaders that WebGPU can't run, such as those for ray tracing, are in the pack without WGSL, and the build lists them.</p>
 </section>
