@@ -70,6 +70,9 @@ namespace RHI::D3D12
 		Same(Format::BC5_UNORM,         DXGI_FORMAT_BC5_UNORM),
 		{ Format::BC7_UNORM,         DXGI_FORMAT_BC7_TYPELESS,      DXGI_FORMAT_BC7_UNORM,                DXGI_FORMAT_BC7_UNORM },
 		{ Format::BC7_UNORM_SRGB,    DXGI_FORMAT_BC7_TYPELESS,      DXGI_FORMAT_BC7_UNORM_SRGB,           DXGI_FORMAT_BC7_UNORM_SRGB },
+		Same(Format::ASTC_4x4_UNORM,    DXGI_FORMAT_UNKNOWN), // (DirectX 12 has no ASTC)
+		Same(Format::ASTC_6x6_UNORM,    DXGI_FORMAT_UNKNOWN),
+		Same(Format::ASTC_6x6_UNORM_SRGB, DXGI_FORMAT_UNKNOWN),
 	} };
 
 	const FormatMapping& ConvertFormat(Format format)

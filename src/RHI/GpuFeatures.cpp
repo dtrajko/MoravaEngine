@@ -20,6 +20,8 @@ namespace RHI
 				"reflections and ambient occlusion from what is on the screen, light probes that draw the scene into cubes; no path tracer" },
 			{ { Feature::TextureCompressionBC }, "texture-compression", "BC texture compression", FeatureNeed::Optional,
 				"material maps at a quarter of the memory", "the maps without compression: more memory, the same picture" },
+			{ { Feature::TextureCompressionASTC }, "astc-textures", "ASTC texture compression", FeatureNeed::Optional,
+				"a phone's material maps at a ninth of the memory", "the maps without compression: more memory, the same picture" },
 			{ { Feature::StorageTextureReadWrite }, "read-write-textures", "textures read and written in one pass", FeatureNeed::Optional,
 				"the light probes' update", "the light probes keep the environment's light" },
 			{ { Feature::Float32Filter }, "float32-filter", "32-bit float images filtered and blended", FeatureNeed::Optional,
@@ -224,7 +226,8 @@ namespace RHI
 		const FormatSupport support = GetFormatSupport(format);
 		uint32_t bits = (uint32_t)support;
 		const FormatInfo& info = GetFormatInfo(format);
-		if (IsSwitchedOff(Feature::TextureCompressionBC) && info.BlockSize > 1)
+		const bool isASTC = format == Format::ASTC_4x4_UNORM || format == Format::ASTC_6x6_UNORM || format == Format::ASTC_6x6_UNORM_SRGB;
+		if (info.BlockSize > 1 && IsSwitchedOff(isASTC ? Feature::TextureCompressionASTC : Feature::TextureCompressionBC))
 		{
 			bits = 0;
 		}
@@ -253,6 +256,12 @@ namespace RHI
 			{
 				const bool isThere = std::all_of(info.Features.begin(), info.Features.end(), [&](Feature feature)
 					{ return feature == Feature::BufferDeviceAddress || device.QueryFeatureSupport(feature); }); // (Vulkan's part of ray tracing)
+				// (a desktop GPU has BC, a phone's ASTC, and neither misses the other's)
+				if (!isThere && ((info.Features[0] == Feature::TextureCompressionASTC && device.QueryFeatureSupport(Feature::TextureCompressionBC)) ||
+					(info.Features[0] == Feature::TextureCompressionBC && device.QueryFeatureSupport(Feature::TextureCompressionASTC))))
+				{
+					continue;
+				}
 				std::string& list = isThere ? has : hasNot;
 				list += (list.empty() ? "" : ", ") + std::string(info.Name) + (IsSwitchedOff(info.Features[0]) ? " (switched off)" : "");
 			}

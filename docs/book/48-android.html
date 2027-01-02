@@ -334,10 +334,41 @@ if (choice.Index &gt;= 0 &amp;&amp; !IsBasicLevel() &amp;&amp; !KeepsNormalLevel
 </section>
 
 <section>
+<h2 id="astc">Textures in the phone's own format</h2>
+<h3 id="suitcase">A suitcase of one size</h3>
+<p>An airline allows each passenger one suitcase, and its size is fixed. What you choose is for how many days you pack. For four days everything you like fits in. For six days you fold better and leave something at home.</p>
+<p>ASTC, the texture format of phone GPUs, works like this. The suitcase always has 16 bytes. What we choose is how many pixels share it:</p>
+<div class="table"><table>
+  <tr><th>Block</th><th>Pixels in 16 bytes</th><th>Bits per pixel</th><th>A 1024 × 1024 map with its mips</th></tr>
+  <tr><td>uncompressed</td><td>4</td><td>32</td><td>5.6 MB</td></tr>
+  <tr><td>4 × 4</td><td>16</td><td>8</td><td>1.4 MB</td></tr>
+  <tr><td>6 × 6</td><td>36</td><td>3.6</td><td>0.6 MB</td></tr>
+  <tr><td>8 × 8</td><td>64</td><td>2</td><td>0.35 MB</td></tr>
+</table></div>
+<p>The PC's BC7 knows only one trip length, 4 × 4 (<a href="07-textures-and-samplers.html">chapter 7</a>).</p>
+<h3 id="which-block">What do we pack for how long?</h3>
+<p>We measured it instead of guessing. Colors forgive a lot. In a picture of concrete, 6 × 6 is a little less exact than BC7, and we see no difference on the phone. Normal maps forgive little, because the light on a surface follows every small error. In 4 × 4 the directions were off by about a quarter of a degree, in 6 × 6 by more than twice as much. So normal maps get 4 × 4 and everything else 6 × 6:</p>
+<pre data-source="src/Assets/TextureCook.cpp">if (family == Family::ASTC)
+{
+	return kind == MapKind::Normal ? BlockFormat::ASTC_4x4 : kind == MapKind::Color ? BlockFormat::ASTC_6x6_SRGB : BlockFormat::ASTC_6x6;
+}</pre>
+<p>The suitcases are packed on the PC, when the game's pack is made. The phone only unpacks, and its GPU does that by itself while it draws. So a game gets one pack for the desktop and another for phones.</p>
+<h3 id="no-faster">What it brought, and what it didn't</h3>
+<p>The maps of the first level took 27 MB of the phone's memory, and now they take 4.5. The app became 13 MB smaller. We had hoped for speed as well: smaller textures mean less to carry over the slow way from the memory. So we measured the same app with its maps compressed and unpacked, twice each, in turn:</p>
+<div class="table"><table>
+  <tr><th>Level 1</th><th>First run</th><th>Second run</th></tr>
+  <tr><td>ASTC</td><td>23.8 FPS</td><td>24.2 FPS</td></tr>
+  <tr><td>Unpacked</td><td>23.7 FPS</td><td>24.0 FPS</td></tr>
+</table></div>
+<p>That is no difference. The two runs of the same version are further apart than the versions are. The reason is simple, once you look at the picture: only the hero wears textures. The walls, the floor and the platforms are plain colors, and there is nothing to read. A game with pictures on every wall may gain more, but we haven't measured one.</p>
+<p>It was still right to do. Memory is the other thing a phone has little of, and an app that takes too much is closed by the system.</p>
+</section>
+
+<section>
 <h2 id="state">How far we are</h2>
 <p>We wanted 30 and have 24 at best. So the work isn't done. Something was lost, too: lamps cast no shadows at this level. In a room lit by a lamp the hero stands on the floor without a shadow, and it is harder to see where a jump will end.</p>
 <p>And there was a surprise in the log. For the first four seconds a frame took 35 ms, and then 40, in the same place with the same picture. Every pass had become slower at once. That isn't our code. The phone had turned its GPU down, to save power. So a game that just reaches its goal in the first seconds doesn't reach it. It needs some room to spare.</p>
-<p>Half of the time goes into lighting the meshes. Their textures lie in memory uncompressed, because this phone can't read the PC's compressed formats, and every read goes over the slow way out of the tile. The phone has a format of its own, and that comes next. Scripts, gamepads, touch and the stick on the glass are done, for our sample game. Outpost and Racing have no such controls yet.</p>
+<p>Half of the time goes into lighting the meshes, and compressed textures didn't change that. What comes next is the order of the work itself: which images really have to leave the tile. Scripts, gamepads, touch and the stick on the glass are done, for our sample game. Outpost and Racing have no such controls yet.</p>
 </section>
 
 <section>
@@ -397,12 +428,13 @@ if (choice.Index &gt;= 0 &amp;&amp; !IsBasicLevel() &amp;&amp; !KeepsNormalLevel
   <li><a href="https://developer.android.com/topic/performance/vitals/anr">ANRs</a> (Google): "application not responding", and the 5 seconds.</li>
   <li><a href="https://developer.android.com/games/optimize/vulkan-prerotation">Handle device orientation with Vulkan pre-rotation</a> (Google): why, how, and the 1 to 3 ms (on a Pixel 4 XL). <a href="https://docs.vulkan.org/samples/latest/samples/performance/surface_rotation/README.html">Surface rotation</a> (Khronos, Vulkan Samples): the same with measurements of the memory traffic.</li>
   <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkSwapchainCreateInfoKHR.html">VkSwapchainCreateInfoKHR</a> and <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkSurfaceTransformFlagBitsKHR.html">VkSurfaceTransformFlagBitsKHR</a> (Khronos): <code>preTransform</code>, and that 90 degrees are meant clockwise. <a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_android_surface.html">VK_KHR_android_surface</a>: a surface made of Android's window.</li>
+  <li><a href="https://github.com/ARM-software/astc-encoder">astc-encoder</a> (Arm): the encoder and decoder for ASTC that our engine uses.</li>
   <li><a href="https://developer.android.com/guide/practices/page-sizes">Support 16 KB page sizes</a> (Google): the alignment, and the date for Google Play.</li>
   <li><a href="https://developer.android.com/tools/aapt2">AAPT2</a> (Google): <code>compile</code>, <code>link</code>, <code>--emit-ids</code> and <code>--stable-ids</code>. <a href="https://developer.android.com/ndk/reference/group/asset">Asset</a> (Google, NDK): reading files in the APK.</li>
   <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiswapchain1-setrotation">IDXGISwapChain1::SetRotation</a> (Microsoft); <a href="https://developer.apple.com/documentation/metal/preparing-your-metal-app-to-run-in-the-background">Preparing your Metal app to run in the background</a> (Apple).</li>
   <li><a href="https://docs.unity.com/en-us/engine/6000.0/manual/platform-specific/android/developing/application-entries">Android application entry points</a> (Unity); <a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html">Exporting for Android</a> (Godot).</li>
 </ul>
-<p class="meta">Opened and checked on January 1, 2027.</p>
+<p class="meta">Opened and checked on January 1, 2027; the encoder on January 2.</p>
 </section>
 
 <nav class="pages"><a href="index.html#contents">Contents</a></nav>

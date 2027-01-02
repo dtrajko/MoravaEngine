@@ -44,6 +44,9 @@ namespace RHI::Vulkan
 		{ Format::BC5_UNORM,         VK_FORMAT_BC5_UNORM_BLOCK },
 		{ Format::BC7_UNORM,         VK_FORMAT_BC7_UNORM_BLOCK },
 		{ Format::BC7_UNORM_SRGB,    VK_FORMAT_BC7_SRGB_BLOCK },
+		{ Format::ASTC_4x4_UNORM,    VK_FORMAT_ASTC_4x4_UNORM_BLOCK },
+		{ Format::ASTC_6x6_UNORM,    VK_FORMAT_ASTC_6x6_UNORM_BLOCK },
+		{ Format::ASTC_6x6_UNORM_SRGB, VK_FORMAT_ASTC_6x6_SRGB_BLOCK },
 	} };
 
 	VkFormat ConvertFormat(Format format)

@@ -435,11 +435,18 @@ static bool LoadCookedMap(const std::string& filePath, TextureCook::MapKind kind
         return true;
     }
     std::vector<uint8_t> rgba;
-    uint32_t width = 0, height = 0;
-    if (!TextureCook::ReadPixels(filePath, kind, rgba, width, height, s_ReducedMaterialMaps))
+    if (!TextureCook::DecodePixels(cooked, rgba))
     {
         return false;
     }
+    static bool s_Told = false;
+    if (!s_Told)
+    {
+        s_Told = true;
+        Log::GetLogger()->warn("Material maps: this GPU can't read {0}, they are decoded: slower to load, and {1} times the memory (a pack for phones: --pack-platform android)",
+            TextureCook::GetFormatName(cooked.Format), TextureCook::IsASTC(cooked.Format) ? 9 : 4);
+    }
+    const uint32_t width = cooked.Width, height = cooked.Height;
     const ImageFormat format = kind == TextureCook::MapKind::Color ? ImageFormat::SRGB : ImageFormat::RGBA;
     if (texture)
     {
@@ -515,7 +522,7 @@ Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, Tex
         return texture;
     }
 
-    // A pack holds no source images: on such a GPU a cooked map is decoded here
+    // A phone's pack has ASTC, which such a GPU may read. Else a map is decoded: a pack holds no source images
     if (isImage && AssetFiles::IsPackMounted() && RendererAPI::Current() == RendererAPIType::Vulkan)
     {
         const TextureCacheKey key = { NormalizeTexturePath(filePath), sRGB, (int)kind };
@@ -540,19 +547,22 @@ std::vector<ResourceManager::LoadedTexture> ResourceManager::GetLoadedTextures()
     std::vector<LoadedTexture> textures;
     for (const auto& [key, texture] : s_HazelTextures2D)
     {
-        uint64_t bytesPerPixel = 4;
+        double bytesPerPixel = 4.0;
         switch (texture->GetFormat())
         {
             case ImageFormat::BC7:
             case ImageFormat::BC7_SRGB:
-            case ImageFormat::BC5:     bytesPerPixel = 1; break;
-            case ImageFormat::RGBA32F: bytesPerPixel = 16; break;
+            case ImageFormat::BC5:     bytesPerPixel = 1.0; break;
+            case ImageFormat::ASTC_4x4: bytesPerPixel = 1.0; break;
+            case ImageFormat::ASTC_6x6:
+            case ImageFormat::ASTC_6x6_SRGB: bytesPerPixel = 16.0 / 36.0; break;
+            case ImageFormat::RGBA32F: bytesPerPixel = 16.0; break;
             default: break;
         }
         LoadedTexture loaded;
         loaded.Path = key.Path;
         loaded.Users = texture->GetRefCount() - 1;
-        loaded.Bytes = (uint64_t)texture->GetWidth() * texture->GetHeight() * bytesPerPixel * 4 / 3;
+        loaded.Bytes = (uint64_t)((double)texture->GetWidth() * texture->GetHeight() * bytesPerPixel * 4.0 / 3.0);
         textures.push_back(std::move(loaded));
     }
     return textures;

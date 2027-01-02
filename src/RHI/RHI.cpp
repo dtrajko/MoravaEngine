@@ -54,6 +54,9 @@ namespace RHI
 		{ Format::BC5_UNORM,         "BC5_UNORM",         16, 4, FormatKind::Normalized,   true,  true,  false, false, false, false, false, false },
 		{ Format::BC7_UNORM,         "BC7_UNORM",         16, 4, FormatKind::Normalized,   true,  true,  true,  true,  false, false, false, false },
 		{ Format::BC7_UNORM_SRGB,    "BC7_UNORM_SRGB",    16, 4, FormatKind::Normalized,   true,  true,  true,  true,  false, false, false, true  },
+		{ Format::ASTC_4x4_UNORM,    "ASTC_4x4_UNORM",    16, 4, FormatKind::Normalized,   true,  true,  true,  true,  false, false, false, false },
+		{ Format::ASTC_6x6_UNORM,    "ASTC_6x6_UNORM",    16, 6, FormatKind::Normalized,   true,  true,  true,  true,  false, false, false, false },
+		{ Format::ASTC_6x6_UNORM_SRGB, "ASTC_6x6_UNORM_SRGB", 16, 6, FormatKind::Normalized, true, true, true,  true,  false, false, false, true  },
 	} };
 
 	const FormatInfo& GetFormatInfo(Format format)

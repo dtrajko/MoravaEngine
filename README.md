@@ -237,9 +237,11 @@ The Java compiler is Android Studio's own, or that of the JDK in `JAVA_HOME`.
 Gradle isn't used: a PowerShell script calls the SDK's tools. Its first run downloads Google's GameActivity and the libraries it needs (10 MB) into `build/Android`. From the repository's root folder, with the editor already built:
 
 ```
-build\Release\MoravaEngine.exe --build-pack Projects/Sample/Sample.mproject --pack-output build/SamplePack --background
+build\Release\MoravaEngine.exe --build-pack Projects/Sample/Sample.mproject --pack-output build/SamplePack --pack-platform android --background
 Tools\Android\Build-App.ps1 -Config Release -Pack build\SamplePack\Game.mpak
 ```
+
+`--pack-platform android` stores the textures in ASTC, the compressed format phone GPUs read, in place of the desktop's BC formats.
 
 The game's scripts, which `--build-pack` puts beside the pack, are compiled ahead into the app, since a phone has no .NET. The first time this downloads .NET's compiler for it (NuGet).
 
@@ -374,7 +376,7 @@ For the editor (`ENV_MAP_VULKAN`), on every graphics API:
 | `--wireframe` | Start the editor with every model's wireframe |
 | `--debug-view <number>` | Start with this entry of the Environment panel's Debug View list (0 = off) |
 | `--no-ray-tracing` | Run without ray tracing (Vulkan, DirectX 12), as on a GPU that has none |
-| `--without <feature>[,<feature>]` | Run as on a weaker GPU, without these optional features: `ray-tracing`, `texture-compression`, `read-write-textures`, `float32-filter`, `depth-clamp`, `wireframe`, `wide-lines`, `timers`, `statistics`, or `all` (also MoravaPlayer) |
+| `--without <feature>[,<feature>]` | Run as on a weaker GPU, without these optional features: `ray-tracing`, `texture-compression`, `astc-textures`, `read-write-textures`, `float32-filter`, `depth-clamp`, `wireframe`, `wide-lines`, `timers`, `statistics`, or `all` (also MoravaPlayer) |
 | `--basic` | Draw at the renderer's Basic level, as on a weak GPU that allows 16 textures in a shader: no ambient occlusion, reflections of the scene, caustics, ray tracing, or shadows of point lights and tinted glass (also MoravaPlayer and finished games) |
 | `--gpu-memory` | Log what is in the GPU's memory when the program ends (also MoravaPlayer) |
 | `--no-occlusion-culling` | Also draw what is hidden behind walls (also MoravaPlayer): to compare the frame rates, or if something visible is missing |

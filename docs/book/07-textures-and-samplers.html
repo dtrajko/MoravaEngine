@@ -152,7 +152,7 @@ is made for reading at any place. The image is cut into blocks of 4 × 4 texels,
 block is, reads it, and unpacks it while sampling. The texture stays compressed in memory all the time.</p>
 <p>The engine <b>cooks</b> material maps (chapter 32): the first time an image is used, a background thread compresses it and keeps the result, and the next
 load takes that file. There are three uses and three formats:</p>
-<pre data-source="src/Assets/TextureCook.cpp">texture.Format = kind == MapKind::Normal ? BlockFormat::BC5 : kind == MapKind::Color ? BlockFormat::BC7_SRGB : BlockFormat::BC7;</pre>
+<pre data-source="src/Assets/TextureCook.cpp">return kind == MapKind::Normal ? BlockFormat::BC5 : kind == MapKind::Color ? BlockFormat::BC7_SRGB : BlockFormat::BC7;</pre>
 <div class="table"><table>
   <tr><th>A 2048 × 2048 map with all its mip levels</th><th>A 4 × 4 block</th><th>GPU memory</th></tr>
   <tr><td>Uncompressed, 4 bytes a texel</td><td>64 bytes</td><td>22.4 MB</td></tr>
@@ -241,7 +241,7 @@ reaches it only through MoltenVK.</p>
   <li><b>Rows of 256 bytes.</b> In a copy from a buffer, each row has to start at a multiple of 256 bytes. The backend fills up the rest of the row.</li>
   <li><b>Compressed sizes in multiples of 4</b>, unless the device has a special feature. The engine unpacks a cooked map of another size and uploads it uncompressed.</li>
 </ul>
-<p>The BC formats are made for desktop GPUs. They are optional in Vulkan and WebGPU, so the engine asks for them, and without them it goes on with uncompressed textures.</p>
+<p>The BC formats are made for desktop GPUs. They are optional in Vulkan and WebGPU, so the engine asks for them, and without them it goes on with uncompressed textures. Phones have a family of their own, ASTC (<a href="48-android.html#astc">chapter 48</a>).</p>
 </section>
 
 <section>

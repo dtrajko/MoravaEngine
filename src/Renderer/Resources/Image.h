@@ -25,10 +25,13 @@ enum class ImageFormat
 
 	SRGB,
 
-	// Cooked textures: blocks of 4 x 4 pixels (Assets/TextureCook)
+	// Cooked textures: blocks of 4 x 4 pixels, or 6 x 6 (Assets/TextureCook)
 	BC7,
 	BC7_SRGB,
 	BC5,
+	ASTC_4x4,
+	ASTC_6x6,
+	ASTC_6x6_SRGB,
 
 	DEPTH32F,
 	DEPTH24STENCIL8,

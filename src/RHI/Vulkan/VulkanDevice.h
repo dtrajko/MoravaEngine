@@ -152,6 +152,7 @@ namespace RHI::Vulkan
 		bool m_CubeArrays = false;
 		bool m_PipelineStatistics = false;
 		bool m_CompressionBC = false;
+		bool m_CompressionASTC = false;
 		bool m_StoreOpNone = false;
 		uint64_t m_ScratchAlignment = 1;  // of an acceleration structure build's working memory
 

@@ -58,6 +58,9 @@ namespace RHI
 		BC5_UNORM,       // (Feature::TextureCompressionBC)
 		BC7_UNORM,
 		BC7_UNORM_SRGB,
+		ASTC_4x4_UNORM,  // (Feature::TextureCompressionASTC: the name has the block's size in texels, always 16 bytes)
+		ASTC_6x6_UNORM,
+		ASTC_6x6_UNORM_SRGB,
 
 		COUNT
 	};
@@ -75,7 +78,7 @@ namespace RHI
 		RHI::Format Format;
 		const char* Name;
 		uint8_t BytesPerBlock;
-		uint8_t BlockSize;   // 1, or 4 for the compressed ones (4x4 texels a block)
+		uint8_t BlockSize;   // 1, or a compressed block's width and height in texels: 4 or 6
 		FormatKind Kind;
 		bool HasRed, HasGreen, HasBlue, HasAlpha;
 		bool HasDepth, HasStencil;

@@ -834,7 +834,8 @@ void OnImGuiRenderMaterialEditor()
 			{
 				const ImageFormat format = map->GetFormat();
 				const char* cooked = format == ImageFormat::BC5 ? "cooked: BC5, red and green" :
-					format == ImageFormat::BC7 || format == ImageFormat::BC7_SRGB ? "cooked: BC7" : "not cooked: from the source image";
+					format == ImageFormat::BC7 || format == ImageFormat::BC7_SRGB ? "cooked: BC7" :
+					format == ImageFormat::ASTC_4x4 || format == ImageFormat::ASTC_6x6 || format == ImageFormat::ASTC_6x6_SRGB ? "cooked: ASTC" : "not cooked: from the source image";
 				ImGui::SetTooltip("%s\n%s\n%u x %u, %s", map->GetPath().c_str(), colorSpace, map->GetWidth(), map->GetHeight(), cooked);
 			}
 			else

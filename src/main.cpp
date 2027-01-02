@@ -74,6 +74,12 @@ int main(int argc, char** argv)
 	{
 		PackBuilder::Options packOptions;
 		packOptions.OutputFolder = options.PackOutputFolder;
+		packOptions.ForAndroid = options.PackPlatform == "android";
+		if (!options.PackPlatform.empty() && !packOptions.ForAndroid)
+		{
+			spdlog::error("--pack-platform: '{0}' isn't a platform with a pack of its own (there is android; the desktop's need no option)", options.PackPlatform);
+			return 1;
+		}
 		const int exitCode = PackBuilder::Run(options.BuildPackProject, packOptions);
 		TextureCook::Shutdown();
 		return exitCode;

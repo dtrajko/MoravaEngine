@@ -320,6 +320,7 @@ endif()
 # these folders alone
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 add_optional(${VENDOR_DIR}/bc7enc bc7enc) # cooked textures: the engine's own build file, in vendor/bc7enc
+add_optional(${VENDOR_DIR}/astcenc astcenc) # the same for phones: the engine's own build file, in vendor/astcenc
 add_optional(${VENDOR_DIR}/lz4 lz4)       # the pack file: the engine's own build file, in vendor/lz4
 add_optional(${VENDOR_DIR}/msdf-atlas-gen/msdfgen/freetype freetype)
 unset(CMAKE_POLICY_VERSION_MINIMUM)
@@ -737,6 +738,7 @@ target_link_libraries(MoravaCore PUBLIC
     DetourCrowd
     msdf
     bc7enc
+    astcenc
     lz4
 )
 

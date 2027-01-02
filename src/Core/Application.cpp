@@ -92,7 +92,7 @@ Application* Application::Get()
 //   --no-occlusion-culling  what is hidden behind walls is drawn too (the Renderer Stats panel's Occlusion Culling off): to
 //                           compare the frame rates and the pictures, or if something visible is missing
 //   --without <feature>[,<feature>]   as on a GPU without these optional features, to see and check what replaces them: ray-tracing,
-//                           texture-compression, read-write-textures, float32-filter, depth-clamp, wireframe, wide-lines, timers,
+//                           texture-compression, astc-textures, read-write-textures, float32-filter, depth-clamp, wireframe, wide-lines, timers,
 //                           statistics, or all (src/RHI/GpuFeatures.cpp has the table)
 //   --no-ray-tracing        the same as --without ray-tracing
 //   --basic                 the renderer's Basic level, as on a GPU that allows 16 textures in a shader and has no cube map arrays: no
@@ -372,6 +372,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--pack-output" && hasValue)
 		{
 			commandLine.PackOutputFolder = argv[++i];
+		}
+		else if (option == "--pack-platform" && hasValue)
+		{
+			commandLine.PackPlatform = argv[++i];
 		}
 		else if (option == "--validation")
 		{

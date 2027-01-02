@@ -31,6 +31,9 @@ namespace
 			case ImageFormat::BC7:      return RHI::Format::BC7_UNORM;
 			case ImageFormat::BC7_SRGB: return RHI::Format::BC7_UNORM_SRGB;
 			case ImageFormat::BC5:      return RHI::Format::BC5_UNORM;
+			case ImageFormat::ASTC_4x4: return RHI::Format::ASTC_4x4_UNORM;
+			case ImageFormat::ASTC_6x6: return RHI::Format::ASTC_6x6_UNORM;
+			case ImageFormat::ASTC_6x6_SRGB: return RHI::Format::ASTC_6x6_UNORM_SRGB;
 			default: break;
 		}
 		Log::GetLogger()->error("RHITexture: image format {0} isn't supported", static_cast<int>(format));
@@ -149,6 +152,9 @@ void RHITexture2D::Replace(const TextureCook::CookedTexture& cooked)
 		case TextureCook::BlockFormat::BC7:      m_Format = ImageFormat::BC7; break;
 		case TextureCook::BlockFormat::BC7_SRGB: m_Format = ImageFormat::BC7_SRGB; break;
 		case TextureCook::BlockFormat::BC5:      m_Format = ImageFormat::BC5; break;
+		case TextureCook::BlockFormat::ASTC_4x4: m_Format = ImageFormat::ASTC_4x4; break;
+		case TextureCook::BlockFormat::ASTC_6x6: m_Format = ImageFormat::ASTC_6x6; break;
+		case TextureCook::BlockFormat::ASTC_6x6_SRGB: m_Format = ImageFormat::ASTC_6x6_SRGB; break;
 	}
 
 	RHI::TextureDesc desc;
@@ -162,14 +168,14 @@ void RHITexture2D::Replace(const TextureCook::CookedTexture& cooked)
 	m_Texture = RHI::GetDevice()->CreateTexture(desc);
 	if (m_Texture)
 	{
-		// Every level from the cooked blocks (rows of 4 x 4 texels, 16 bytes a block in BC5 and BC7)
-		const uint32_t bytesPerBlock = RHI::GetFormatInfo(desc.Format).BytesPerBlock;
+		// Every level from the cooked blocks (rows of 4 x 4 or 6 x 6 texels, 16 bytes a block)
+		const RHI::FormatInfo& info = RHI::GetFormatInfo(desc.Format);
 		Execute([&](RHI::CommandList* commandList)
 		{
 			for (uint32_t i = 0; i < desc.MipLevels; i++)
 			{
 				const TextureCook::CookedLevel& level = cooked.Levels[i];
-				commandList->WriteTexture(m_Texture.Get(), 0, i, cooked.Bytes.data() + level.Offset, (size_t)((level.Width + 3) / 4) * bytesPerBlock, 0);
+				commandList->WriteTexture(m_Texture.Get(), 0, i, cooked.Bytes.data() + level.Offset, (size_t)((level.Width + info.BlockSize - 1) / info.BlockSize) * info.BytesPerBlock, 0);
 			}
 		});
 	}
@@ -201,6 +207,10 @@ void RHITexture2D::ReleaseTexture()
 bool RHITexture2D::IsSupported(const TextureCook::CookedTexture& cooked)
 {
 	const RHI::Device* device = RHI::GetDevice();
+	if (TextureCook::IsASTC(cooked.Format))
+	{
+		return device->QueryFeatureSupport(RHI::Feature::TextureCompressionASTC);
+	}
 	return device->QueryFeatureSupport(RHI::Feature::TextureCompressionBC) &&
 		(device->GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN || (cooked.Width % 4 == 0 && cooked.Height % 4 == 0));
 }

@@ -21,7 +21,7 @@ includes=(
 	-I$VENDOR_DIR/VulkanMemoryAllocator -I$VENDOR_DIR/Optick/src -I$VENDOR_DIR/farbot -I$VENDOR_DIR/choc
 	-I$VENDOR_DIR/cross-platform/glfw/include -I$VENDOR_DIR/cross-platform/miniaudio -I$VENDOR_DIR/cross-platform/JoltPhysics
 	-I$VENDOR_DIR/cross-platform/yaml-cpp/include -I$VENDOR_DIR/cross-platform/assimp/include -Ibuild/assimp/include
-	-I$VENDOR_DIR/cross-platform/ImGuizmo/src -I$VENDOR_DIR/bc7enc -I$VENDOR_DIR/lz4
+	-I$VENDOR_DIR/cross-platform/ImGuizmo/src -I$VENDOR_DIR/bc7enc -I$VENDOR_DIR/astcenc -I$VENDOR_DIR/lz4
 	-I$VENDOR_DIR/cross-platform/SPIRV-Cross -I$VENDOR_DIR/cross-platform/shaderc/libshaderc/include -I$VENDOR_DIR/msdf-atlas-gen -I$VENDOR_DIR/msdf-atlas-gen/msdfgen
 	-I$VENDOR_DIR/cross-platform/recastnavigation/Recast/Include -I$VENDOR_DIR/cross-platform/recastnavigation/Detour/Include
 	-I$VENDOR_DIR/cross-platform/recastnavigation/DetourCrowd/Include

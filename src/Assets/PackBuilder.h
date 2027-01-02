@@ -5,7 +5,7 @@
 
 /**
  * Builds a game's pack file (docs/engine/Game_Engine_Runtime_Guide.html, 10.3): MoravaEngine --build-pack <file.mproject>
- * [--pack-output <folder>]. In the editor's part of the engine: it imports models and compiles shaders. Runs without a window.
+ * [--pack-output <folder>] [--pack-platform android]. In the editor's part of the engine: it imports models and compiles shaders. Runs without a window.
  *
  * What goes in: the project's asset, scene and settings folders, everything their files refer to (found by walking them, so a
  * missing asset is an error here and not a surprise in the game), the renderer's own files and all its shaders. Models and
@@ -22,6 +22,7 @@ namespace PackBuilder
 	{
 		std::string OutputFolder;     // empty: <Project>/Build
 		std::string ScriptsFolder;    // where the game's script assembly is, when it isn't where the project says (empty: there)
+		bool ForAndroid = false;      // material maps in ASTC, which a phone's GPU reads, in place of BC7 and BC5; and only Vulkan's shaders
 		bool Shipping = false;        // Build Game: of the project's scenes, the start scene, those its Build settings list and those they name; and the pack's project says it is shipped
 	};
 
