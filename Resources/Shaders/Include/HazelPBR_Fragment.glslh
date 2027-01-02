@@ -53,15 +53,15 @@ void main()
 	m_Params.NdotV = max(dot(m_Params.Normal, m_Params.View), 0.0);
 
 	// Specular reflection vector
-	vec3 Lr = 2.0 * m_Params.NdotV * m_Params.Normal - m_Params.View;
+	HALF vec3 Lr = 2.0 * m_Params.NdotV * m_Params.Normal - m_Params.View;
 
 	// Fresnel reflectance, metals use albedo
-	vec3 F0 = mix(Fdielectric, m_Params.Albedo, m_Params.Metalness);
+	HALF vec3 F0 = mix(Fdielectric, m_Params.Albedo, m_Params.Metalness);
 
 	// Ambient occlusion darkens only the indirect light; the map is linear data in R. The material's map and the
 	// screen-space occlusion (the AO image) describe the same thing at different sizes: the stronger one counts.
-	float ao = MaterialAmbientOcclusion(texCoord);
-	float screenAO = ScreenAmbientOcclusion();
+	HALF float ao = MaterialAmbientOcclusion(texCoord);
+	HALF float screenAO = ScreenAmbientOcclusion();
 	ao = min(ao, screenAO);
 
 	vec3 directLight = Lighting(F0);

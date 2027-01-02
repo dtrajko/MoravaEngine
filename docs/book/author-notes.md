@@ -735,6 +735,11 @@ what the counter doesn't protect from (overwriting). The exercise no longer says
 
 Eye adaptation is in the engine since December 26, 2026 (chapter 30). Occlusion culling is built too (chapter 27). Volumetric light is still on the list.
 
+### All optimization techniques (a book change of its own)
+
+- January 2, 2027, during the speed work for the phone: "We should cover and describe all the optimization techniques used in MoravaEngine's
+  games in the book." The phone's part is in chapter 48 since that day; the rest gets a change of its own.
+
 ### The author's boxes (all chapters)
 
 *December 25, 2026*

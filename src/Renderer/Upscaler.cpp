@@ -4,6 +4,7 @@
 
 
 static constexpr uint32_t UpscaleConstantsSize = 16; // UpscaleSpatial.glsl's Uniforms
+static constexpr uint32_t SimpleConstantsSize = 16;  // UpscaleSimple.glsl's Target, and 8 bytes unused
 static constexpr uint32_t OverlayConstantsSize = 32; // ViewportOverlay.glsl's
 
 // Read between its passes: in ShaderResource, kept there between command lists
@@ -56,7 +57,8 @@ void Upscaler::Create()
 	const RHI::RenderState state = PassHelpers::QuadRenderState();
 	m_UpscalePass.Create("UpscaleSpatial", { PassLayout(1, UpscaleConstantsSize) }, state);
 	m_SharpenPass.Create("UpscaleSharpen", { PassLayout(1, 0) }, state);
-	RHI::BindingLayoutDesc simpleLayout = PassLayout(1, 0);
+	RHI::BindingLayoutDesc simpleLayout = PassLayout(1, SimpleConstantsSize);
+	simpleLayout.Visibility = RHI::ShaderType::All; // (the vertex stage's turn)
 	PassHelpers::AddSamplers(simpleLayout, { PassHelpers::SharedSampler::LinearClamp });
 	m_SimplePass.Create("UpscaleSimple", { simpleLayout }, state);
 
@@ -109,7 +111,7 @@ void Upscaler::Prepare(bool spatial, bool simple, const glm::uvec2& size, const 
 	if (simple)
 	{
 		RHI::BindingSetDesc desc;
-		desc.Bindings = { RHI::BindingSetItem::Texture(0, m_Input.Get()) };
+		desc.Bindings = { RHI::BindingSetItem::Texture(0, m_Input.Get()), RHI::BindingSetItem::DrawConstants(0, SimpleConstantsSize) };
 		PassHelpers::AddSamplers(desc, { PassHelpers::SharedSampler::LinearClamp });
 		m_SimpleSet = m_SimplePass.CreateBindingSet(desc);
 		return;
@@ -149,20 +151,22 @@ void Upscaler::RecordUpscale(RHI::CommandList* commandList)
 	commandList->CommitBarriers();
 }
 
-void Upscaler::RecordFinish(RHI::CommandList* commandList, RHI::Format format)
+void Upscaler::RecordFinish(RHI::CommandList* commandList, const PassHelpers::PictureTarget& target)
 {
 	if (m_SimpleSet)
 	{
-		if (RHI::GraphicsPipeline* simple = m_SimplePass.GetPipeline(format))
+		if (RHI::GraphicsPipeline* simple = m_SimplePass.GetPipeline(target.Format))
 		{
 			Profiler::Scope scope(commandList, "Upscale Simple", "Render scale: the finished picture, drawn smaller than the view, made as "
 				"large as the view and a little sharper, in one cheap pass (the quality levels for phones).");
-			PassHelpers::DrawQuad(commandList, simple, { m_SimpleSet.Get() }, m_ViewSize.x, m_ViewSize.y);
+			const glm::vec4 turn(target.GetTurn(), 0.0f, 0.0f);
+			static_assert(sizeof(turn) == SimpleConstantsSize, "layout mismatch with the Target block of UpscaleSimple.glsl");
+			PassHelpers::DrawQuad(commandList, simple, { m_SimpleSet.Get() }, target.Size.x, target.Size.y, &turn, sizeof(turn), target.Flipped);
 			Profiler::CountDraw(2);
 		}
 		return;
 	}
-	RHI::GraphicsPipeline* pipeline = m_SharpenPass.GetPipeline(format);
+	RHI::GraphicsPipeline* pipeline = m_SharpenPass.GetPipeline(target.Format);
 	if (!pipeline || !m_SharpenSet)
 	{
 		return;

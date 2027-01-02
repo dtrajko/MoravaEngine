@@ -145,6 +145,12 @@ namespace PassHelpers
 		return state;
 	}
 
+	glm::vec2 PictureTarget::GetTurn() const
+	{
+		static constexpr float cosines[4] = { 1.0f, 0.0f, -1.0f, 0.0f };
+		return glm::vec2(cosines[Turns % 4], cosines[(Turns + 3) % 4]);
+	}
+
 	void DrawQuad(RHI::CommandList* commandList, RHI::GraphicsPipeline* pipeline, const std::vector<RHI::BindingSet*>& bindings, uint32_t width,
 		uint32_t height, const void* constants, size_t constantsSize, bool flipped)
 	{

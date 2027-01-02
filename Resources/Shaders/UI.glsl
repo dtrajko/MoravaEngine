@@ -20,6 +20,7 @@ layout(location = 5) in vec2 a_Edge;         // text: pixels the edge moves out,
 DRAW_CONSTANTS View
 {
 	vec2 Size;                               // the view in pixels
+	vec2 Turn;                               // the cosine and sine of the target's turn, clockwise (1, 0: none), see Renderer's DrawsIntoWindow
 } u_View;
 
 struct OutputBlock
@@ -42,7 +43,8 @@ void main()
 	Output.Edge = a_Edge;
 	// The composite image is shown with its first row at the bottom: y = 0 (the top) goes to +1
 	vec2 ndc = a_Position / u_View.Size * 2.0 - 1.0;
-	gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+	ndc.y = -ndc.y;
+	gl_Position = vec4(u_View.Turn.x * ndc.x + u_View.Turn.y * ndc.y, u_View.Turn.x * ndc.y - u_View.Turn.y * ndc.x, 0.0, 1.0);
 }
 
 #type fragment

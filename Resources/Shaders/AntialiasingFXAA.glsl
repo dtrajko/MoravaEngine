@@ -34,12 +34,13 @@ const float SubpixelStrength = 0.75;
 const int SearchSteps = 10;
 const float SearchStepSizes[SearchSteps] = float[](1.0, 1.0, 1.0, 1.0, 1.5, 2.0, 2.0, 2.0, 4.0, 8.0);
 
-float Luma(vec3 color)
+// (mediump: 16 bits are enough for a color, and a phone's GPU does two such at once; others take it for 32)
+mediump float Luma(mediump vec3 color)
 {
 	return dot(color, vec3(0.299, 0.587, 0.114));
 }
 
-float LumaAt(vec2 uv)
+mediump float LumaAt(vec2 uv)
 {
 	return Luma(textureLod(sampler2D(u_ColorTexture, s_LinearClamp), uv, 0.0).rgb);
 }
@@ -47,45 +48,45 @@ float LumaAt(vec2 uv)
 void main()
 {
 	vec2 texel = 1.0 / vec2(textureSize(u_ColorTexture, 0));
-	vec3 center = textureLod(sampler2D(u_ColorTexture, s_LinearClamp), v_TexCoord, 0.0).rgb;
-	float m = Luma(center);
-	float n = LumaAt(v_TexCoord + vec2(0.0, -texel.y));
-	float s = LumaAt(v_TexCoord + vec2(0.0, texel.y));
-	float e = LumaAt(v_TexCoord + vec2(texel.x, 0.0));
-	float w = LumaAt(v_TexCoord + vec2(-texel.x, 0.0));
+	mediump vec3 center = textureLod(sampler2D(u_ColorTexture, s_LinearClamp), v_TexCoord, 0.0).rgb;
+	mediump float m = Luma(center);
+	mediump float n = LumaAt(v_TexCoord + vec2(0.0, -texel.y));
+	mediump float s = LumaAt(v_TexCoord + vec2(0.0, texel.y));
+	mediump float e = LumaAt(v_TexCoord + vec2(texel.x, 0.0));
+	mediump float w = LumaAt(v_TexCoord + vec2(-texel.x, 0.0));
 
-	float highest = max(m, max(max(n, s), max(e, w)));
-	float lowest = min(m, min(min(n, s), min(e, w)));
-	float contrast = highest - lowest;
+	mediump float highest = max(m, max(max(n, s), max(e, w)));
+	mediump float lowest = min(m, min(min(n, s), min(e, w)));
+	mediump float contrast = highest - lowest;
 	if (contrast < max(ContrastThreshold, highest * RelativeThreshold))
 	{
 		o_Color = vec4(center, 1.0);
 		return;
 	}
 
-	float nw = LumaAt(v_TexCoord + vec2(-texel.x, -texel.y));
-	float ne = LumaAt(v_TexCoord + vec2(texel.x, -texel.y));
-	float sw = LumaAt(v_TexCoord + vec2(-texel.x, texel.y));
-	float se = LumaAt(v_TexCoord + vec2(texel.x, texel.y));
+	mediump float nw = LumaAt(v_TexCoord + vec2(-texel.x, -texel.y));
+	mediump float ne = LumaAt(v_TexCoord + vec2(texel.x, -texel.y));
+	mediump float sw = LumaAt(v_TexCoord + vec2(-texel.x, texel.y));
+	mediump float se = LumaAt(v_TexCoord + vec2(texel.x, texel.y));
 
 	// Details smaller than a pixel: how much the pixel differs from its neighbors' average
-	float average = (2.0 * (n + s + e + w) + nw + ne + sw + se) / 12.0;
-	float subpixel = smoothstep(0.0, 1.0, clamp(abs(average - m) / contrast, 0.0, 1.0));
+	mediump float average = (2.0 * (n + s + e + w) + nw + ne + sw + se) / 12.0;
+	mediump float subpixel = smoothstep(0.0, 1.0, clamp(abs(average - m) / contrast, 0.0, 1.0));
 	subpixel = subpixel * subpixel * SubpixelStrength;
 
 	// The edge's direction, and which side of it this pixel looks across
-	float horizontalChange = abs(n + s - 2.0 * m) * 2.0 + abs(ne + se - 2.0 * e) + abs(nw + sw - 2.0 * w);
-	float verticalChange = abs(e + w - 2.0 * m) * 2.0 + abs(ne + nw - 2.0 * n) + abs(se + sw - 2.0 * s);
+	mediump float horizontalChange = abs(n + s - 2.0 * m) * 2.0 + abs(ne + se - 2.0 * e) + abs(nw + sw - 2.0 * w);
+	mediump float verticalChange = abs(e + w - 2.0 * m) * 2.0 + abs(ne + nw - 2.0 * n) + abs(se + sw - 2.0 * s);
 	bool horizontal = horizontalChange >= verticalChange;
 
-	float positiveLuma = horizontal ? s : e;
-	float negativeLuma = horizontal ? n : w;
-	float positiveGradient = abs(positiveLuma - m);
-	float negativeGradient = abs(negativeLuma - m);
+	mediump float positiveLuma = horizontal ? s : e;
+	mediump float negativeLuma = horizontal ? n : w;
+	mediump float positiveGradient = abs(positiveLuma - m);
+	mediump float negativeGradient = abs(negativeLuma - m);
 	bool positive = positiveGradient >= negativeGradient;
 	float stepAcross = (horizontal ? texel.y : texel.x) * (positive ? 1.0 : -1.0);
-	float otherLuma = positive ? positiveLuma : negativeLuma;
-	float gradient = max(positiveGradient, negativeGradient);
+	mediump float otherLuma = positive ? positiveLuma : negativeLuma;
+	mediump float gradient = max(positiveGradient, negativeGradient);
 
 	// Along the edge, both ways, to its ends
 	vec2 uvEdge = v_TexCoord;
@@ -100,13 +101,13 @@ void main()
 		uvEdge.x += stepAcross * 0.5;
 		along = vec2(0.0, texel.y);
 	}
-	float edgeLuma = (m + otherLuma) * 0.5;
-	float threshold = gradient * 0.25;
+	mediump float edgeLuma = (m + otherLuma) * 0.5;
+	mediump float threshold = gradient * 0.25;
 
 	vec2 uvPositive = uvEdge;
 	vec2 uvNegative = uvEdge;
-	float deltaPositive = 0.0;
-	float deltaNegative = 0.0;
+	mediump float deltaPositive = 0.0;
+	mediump float deltaNegative = 0.0;
 	bool atPositiveEnd = false;
 	bool atNegativeEnd = false;
 	for (int i = 0; i < SearchSteps && !(atPositiveEnd && atNegativeEnd); i++)
@@ -128,7 +129,7 @@ void main()
 	float distancePositive = horizontal ? uvPositive.x - v_TexCoord.x : uvPositive.y - v_TexCoord.y;
 	float distanceNegative = horizontal ? v_TexCoord.x - uvNegative.x : v_TexCoord.y - uvNegative.y;
 	float nearest = min(distancePositive, distanceNegative);
-	float nearEndDelta = distancePositive <= distanceNegative ? deltaPositive : deltaNegative;
+	mediump float nearEndDelta = distancePositive <= distanceNegative ? deltaPositive : deltaNegative;
 
 	// Only where the nearer end's luma goes the other way than this pixel's: the pixel is on the edge's stair step
 	float edgeOffset = 0.0;

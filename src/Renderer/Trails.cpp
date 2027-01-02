@@ -386,6 +386,14 @@ namespace Trails
 		memcpy(buffer.Mapped, s.FramePoints.data(), (size_t)size);
 	}
 
+	void Prepare(const RHI::FramebufferInfo& target)
+	{
+		if (!s.Pipeline || !SameTarget(s.PipelineTarget, target))
+		{
+			CreatePipeline(target); // (the old one is freed after the frames in flight that use it)
+		}
+	}
+
 	void Record(PassHelpers::DrawState& state, const RHI::FramebufferInfo& target, RHI::BindingSet* frameSet, uint32_t frameSlot)
 	{
 		if (s.Draws.empty())
@@ -393,10 +401,7 @@ namespace Trails
 			return;
 		}
 		frameSlot %= FramesInFlight;
-		if (!s.Pipeline || !SameTarget(s.PipelineTarget, target))
-		{
-			CreatePipeline(target); // (the old one is freed after the frames in flight that use it)
-		}
+		Prepare(target);
 		if (!s.Pipeline)
 		{
 			return;

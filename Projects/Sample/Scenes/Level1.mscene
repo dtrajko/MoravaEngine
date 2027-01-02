@@ -61,7 +61,7 @@ Entities:
     Camera:
       Primary: true
       FieldOfView: 45
-      NearClip: 0.01
+      NearClip: 0.05
       FarClip: 1000
     Script:
       Class: Sample.CameraFollow
@@ -1166,7 +1166,7 @@ Entities:
     Camera:
       Primary: true
       FieldOfView: 45
-      NearClip: 0.01
+      NearClip: 0.05
       FarClip: 1000
       Target: Assets/RenderTextures/RenderTexture_01.mrtex
       TargetID: 5668478701291676083
@@ -3299,7 +3299,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 10378060263458560051, PrefabHash: 17859816740324834708, InstanceHash: 16018645266483914550, HashVersion: 2}
+    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 10378060263458560051, PrefabHash: 10386790312116824306, InstanceHash: 17501196100424221268, HashVersion: 2}
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: -10}
   - ID: 7310000000000009502
     Name: Look Area
@@ -3329,20 +3329,6 @@ Entities:
       Radius: 130
       Color: [1, 1, 1, 0.22]
       Pressed: [1, 1, 1, 0.5]
-  - ID: 7310000000000009507
-    Name: Camera Stick
-    Parent: 7310000000000009501
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [0, 0], Size: [700, 600], Visible: true}
-    UITouchControl:
-      Kind: Stick
-      Control: RightStick
-      Radius: 130
-      Color: [1, 1, 1, 0.22]
-      Pressed: [1, 1, 1, 0.5]
   - ID: 7310000000000009504
     Name: Jump Button
     Parent: 7310000000000009501
@@ -3350,11 +3336,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-500, -405], Size: [190, 190], Visible: true}
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-130, -130], Size: [210, 210], Visible: true}
     UIText:
       Text: Jump
       Font: ""
-      Size: 44
+      Size: 48
       Color: [1, 1, 1, 0.9]
       Align: Center
       VerticalAlign: Middle
@@ -3363,6 +3349,7 @@ Entities:
     UITouchControl:
       Kind: Button
       Control: Jump
+      DragControl: Look
       Radius: 130
       Color: [1, 1, 1, 0.22]
       Pressed: [1, 1, 1, 0.5]

@@ -80,7 +80,7 @@ struct InputAction
  *
  * Bindings: { Key: <key> }, { Composite: <any name>, Up, Down, Left, Right } (Axis1D: Negative, Positive), { Mouse: Left,
  * Right, Middle, Delta or Wheel }, { Gamepad: <button>, <axis>, LeftStick, RightStick or DPad }, { Touch: <the name of a control on the screen> }
- * (UITouchControlComponent; any name; a short tap on a stick: its name with Tap after it, RightStickTap); each can have Scale (and DeadZone for the gamepad's axes and for Touch). Key names: A to Z, 0 to 9, F1 to F12, Space, Enter, Escape, Tab, Backspace, Up, Down, Left, Right,
+ * (UITouchControlComponent; any name; a short tap on a stick or a look area: its name with Tap after it, LeftStickTap); each can have Scale (and DeadZone for the gamepad's axes and for Touch). Key names: A to Z, 0 to 9, F1 to F12, Space, Enter, Escape, Tab, Backspace, Up, Down, Left, Right,
  * LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt, Insert, Delete, Home, End, PageUp, PageDown and the
  * keypad's (Keypad0 to Keypad9). Gamepad names (the Xbox layout; a PlayStation controller's Cross is A, Circle B, Square X,
  * Triangle Y): A, B, X, Y, LeftBumper, RightBumper, Back, Start, Guide, LeftThumb, RightThumb, DPadUp, DPadRight, DPadDown,

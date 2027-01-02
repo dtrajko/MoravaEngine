@@ -177,7 +177,7 @@ public:
 	struct CullingStats
 	{
 		uint32_t Meshes = 0;  // of the submitted models
-		uint32_t Culled = 0;  // outside the frustum: not drawn
+		uint32_t Culled = 0;  // outside the frustum (or too small to see: RenderSettings::LeastMeshPixels): not drawn
 		uint32_t Hidden = 0;  // behind others (occlusion culling): not drawn
 		uint32_t Skinned = 0; // not tested
 	};

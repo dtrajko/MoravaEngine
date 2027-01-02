@@ -228,18 +228,14 @@ list keeps it until the GPU is done. Chapter 4 follows this path in detail.</p>
 lights reach into each cell, so that a pixel later only looks at the lights of its own cell (chapter 23). On the CPU this would be
 a loop over 10,752 cells. On the GPU there is no loop. The shader describes <i>one</i> cell, and the hardware starts it for all of
 them:</p>
-<pre data-source="Resources/Shaders/LightGrid.glsl">layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+<pre data-source="Resources/Shaders/LightGrid.glsl">layout (local_size_x = 8, local_size_y = 7, local_size_z = 1) in;
 void main()
-{
-	int cell = int(gl_GlobalInvocationID.x);
-	if (cell &gt;= LightGridX * LightGridY * LightGridZ)
-	{
-		return;
-	}</pre>
-<p><code>gl_GlobalInvocationID</code> is the thread's own number, the only thing that differs between the threads at the start. No cell
-needs another cell's result. The threads come in groups of 64, so the CPU asks for 10,752 / 64 = 168 groups, with a single
-command:</p>
-<pre data-source="src/Renderer/LightGrid.cpp">commandList-&gt;Dispatch((CellCount + 63) / 64);</pre>
+...
+const ivec2 tile = ivec2(gl_GlobalInvocationID.xy);</pre>
+<p><code>gl_GlobalInvocationID</code> is the thread's own number, the only thing that differs between the threads at the start. Here it says which
+cell is this thread's. No cell needs another cell's result. The threads come in groups of 8 × 7 = 56, so the CPU asks for 24 / 8 = 3 groups across, 14 / 7 = 2 up and
+32 in depth, 192 in all, with a single command:</p>
+<pre data-source="src/Renderer/LightGrid.cpp">commandList-&gt;Dispatch(GridX / GroupX, GridY / GroupY, GridZ); // a group of threads for each block of cells</pre>
 <p>Shaders for vertices and pixels work the same way: you write the program for one, and the GPU runs it for thousands at a time.</p>
 
 <h3 id="submit">Handing the work over</h3>

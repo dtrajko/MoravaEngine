@@ -26,7 +26,7 @@ namespace Outpost
         /// <summary>Walking quietly: slower, and steps the guards hear less (Alt; a gamepad: a light push of the stick).</summary>
         public bool Walk;
 
-        /// <summary>Sprinting: faster forward, louder steps (Shift held; on a gamepad the left stick pressed in switches it on and off). Walking quietly or crouching takes over from it.</summary>
+        /// <summary>Sprinting: faster forward, louder steps (Shift held; on a gamepad the left stick pressed in, on a phone Run switches it on and off). Walking quietly or crouching takes over from it.</summary>
         public bool Sprint;
 
         /// <summary>Fire is held (the automatic rifle fires on), and was pressed since the last step (a semi-automatic shot).</summary>
@@ -115,7 +115,7 @@ namespace Outpost
         float yaw, pitch;
         bool crouchToggled;
         bool aimToggled;    // a phone's: aiming until Aim is tapped again, or another weapon is taken
-        bool sprintToggled; // a gamepad's: running until the button is pressed again
+        bool sprintToggled; // a gamepad's and a phone's: running until the button is pressed again
         float kickUp;      // degrees the shots' kicks raised the look, not yet taken back
         float sinceKick;   // seconds since the last kick
         float wheel;       // the wheel's notches since the last step (read each frame: a step may come after several)
@@ -125,6 +125,9 @@ namespace Outpost
             this.yaw = yaw;
             this.pitch = pitch;
         }
+
+        /// <summary>A gamepad's or a phone's switch stands on running.</summary>
+        public bool RunsOn => sprintToggled;
 
         public float Yaw => yaw;
         public float Pitch => pitch;
@@ -165,25 +168,24 @@ namespace Outpost
             bool crouchHeld = Input.IsHeld("Crouch");
             if (crouchHeld)
                 crouchToggled = false; // holding Crouch takes over from the toggle
-            // Running: a key is held. A gamepad's button (the left stick pressed in, hard to hold while steering with it) switches
-            // between walking and running. Scoped it is held as a key is: it holds the breath there
+            // Running: a key is held. A gamepad's button (the left stick pressed in, hard to hold while steering with it) and a
+            // phone's (Run, or a tap on the stick) switch between walking and running. Scoped they are held as a key is: that holds
+            // the breath there
             InputAction sprintAction = Input.GetAction("Sprint");
             bool sprint = sprintAction.IsHeld;
             if (!WheelZooms)
             {
-                if (sprintAction.FromGamepad)
+                bool switches = sprintAction.FromGamepad || sprintAction.FromTouch;
+                if (switches)
                     sprintToggled ^= sprintAction.WasPressed;
                 else if (sprint)
                     sprintToggled = false; // holding the key takes over from the switch
-                sprint = sprintToggled || sprint && !sprintAction.FromGamepad;
+                sprint = sprintToggled || sprint && !switches;
             }
             InputAction moveAction = Input.GetAction("Move");
             Vector2 move = moveAction.Value;
             if (move.LengthSquared() > 1.0f)
                 move = Vector2.Normalize(move);
-            // A stick on a phone's screen pushed all the way forward runs (no thumb is left for a button)
-            if (moveAction.FromTouch && !WheelZooms && move.Y > 0.7f && move.LengthSquared() > 0.97f * 0.97f)
-                sprint = true;
             // A stick pushed a little walks quietly (a key is all the way)
             bool lightPush = (moveAction.FromGamepad || moveAction.FromTouch) && move.LengthSquared() > 0.0f && move.LengthSquared() < 0.55f * 0.55f;
             if (lightPush)

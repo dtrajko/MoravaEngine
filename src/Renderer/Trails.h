@@ -37,6 +37,10 @@ namespace Trails
 {
 	void Shutdown();
 
+	// Each frame, before the scene pass: the pipelines for the scene's target, made when there are none for it yet. Not first by
+	// Record: the first skid mark of a game would then wait for them (half a second on a phone that hasn't them in its cache)
+	void Prepare(const RHI::FramebufferInfo& target);
+
 	// Each frame, before the frame's commands are recorded. deltaTime: real seconds since the last frame; gameRunning and
 	// timeScale: the game's (SetGameTime); selection: the editor's (the preview's trails); frameSlot: the frame in flight
 	void Update(Scene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EntityID>& selection,

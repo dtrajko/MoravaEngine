@@ -33,9 +33,9 @@ public:
 
 	// Before the render pass Record draws in: the list's quads written, its textures' binding sets made and their states set
 	void Prepare(RHI::CommandList* commandList, const UIDrawList& list);
-	// Inside a render pass of a target of this format: draws the list's quads (Prepare's) for a view of width x height
-	// pixels. exposure, huePreservation: the scene's, for images of HDR textures (an HDR render texture)
-	void Record(RHI::CommandList* commandList, const UIDrawList& list, RHI::Format format, uint32_t width, uint32_t height,
+	// Inside a render pass of the target: draws the list's quads (Prepare's) for a view of width x height
+	// pixels (the target's own size may be turned). exposure, huePreservation: the scene's, for images of HDR textures (an HDR render texture)
+	void Record(RHI::CommandList* commandList, const UIDrawList& list, const PassHelpers::PictureTarget& target, uint32_t width, uint32_t height,
 		float exposure = 1.0f, float huePreservation = 0.5f);
 
 	uint32_t GetBindingSetCount() const { return (uint32_t)m_TextureSets.size(); }

@@ -1,7 +1,8 @@
 // The vertex stage of static meshes, shared by HazelPBR_Static.glsl and GBufferPrepass_Static.glsl. The scene pass tests
 // its depth EQUAL against the prepass's, so both must compute bit-identical positions: one source, and gl_Position is
 // invariant (the compiler may not optimize it differently in the two pipelines). With MESH_VERTEX_INSTANCED (the
-// foliage's copies: Include/MeshInstance.glslh) the transform is the instance's, not the push constants'.
+// foliage's copies: Include/MeshInstance.glslh) the transform is the instance's, not the push constants'. With
+// MESH_VERTEX_DEPTH (DepthOnly_*.glsl of whole meshes) only the position is written.
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec3 a_Normal;
@@ -20,8 +21,10 @@ DRAW_CONSTANTS Transform
 	mat4 u_Transform;
 };
 
+#ifndef MESH_VERTEX_DEPTH
 layout (location = 0) out VertexOutput Output;
-#ifdef MESH_VERTEX_INSTANCED
+#endif
+#if defined(MESH_VERTEX_INSTANCED) && !defined(MESH_VERTEX_DEPTH)
 // The copy's cross-fade and debug tint (Include/MeshInstance.glslh): the instanced prepass dithers by the fade
 // (Include/GBufferPrepass_Fragment.glslh), the instanced scene pass tints (Include/HazelPBR_Fragment.glslh)
 layout (location = 12) flat out vec2 v_InstanceData;
@@ -42,6 +45,7 @@ void main()
 	mat4 viewProjection = viewModel ? u_ViewModelViewProjectionMatrix : u_ViewProjectionMatrix;
 	mat4 previousViewProjection = viewModel ? u_PreviousViewModelViewProjectionMatrix : u_PreviousViewProjectionMatrix;
 #endif
+#ifndef MESH_VERTEX_DEPTH
 	Output.WorldPosition = vec3(meshTransform * vec4(a_Position, 1.0));
 	Output.Normal = mat3(meshTransform) * a_Normal;
 #ifdef MESH_VERTEX_INSTANCED
@@ -52,10 +56,11 @@ void main()
 	Output.WorldNormals = mat3(meshTransform) * mat3(a_Tangent, a_Binormal, a_Normal);
 	Output.WorldTransform = mat3(meshTransform);
 	Output.Binormal = a_Binormal;
+#endif
 
 	gl_Position = viewProjection * meshTransform * vec4(a_Position, 1.0);
 
-#ifdef MESH_VERTEX_INSTANCED
+#if defined(MESH_VERTEX_INSTANCED) && !defined(MESH_VERTEX_DEPTH)
 	v_InstanceData = vec2(InstanceFade(), InstanceTint());
 #endif
 #ifdef MESH_VERTEX_MOTION

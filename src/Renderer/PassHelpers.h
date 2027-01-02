@@ -62,6 +62,18 @@ namespace PassHelpers
 	// A render state for a quad over the target: no culling, no depth test (blending as given)
 	RHI::RenderState QuadRenderState();
 
+	// What a pass draws into, when it isn't the picture itself but the window's back buffer: that is as the screen's own rows go (a
+	// phone held sideways: turned by Turns quarters clockwise, Swapchain::GetQuarterTurns), with Y down
+	struct PictureTarget
+	{
+		RHI::Format Format = RHI::Format::UNKNOWN;
+		glm::uvec2 Size = glm::uvec2(0); // its own width and height
+		uint32_t Turns = 0;
+		bool Flipped = false;
+
+		glm::vec2 GetTurn() const; // the cosine and the sine
+	};
+
 	// The quad drawn with the pipeline and the bindings over width x height (flipped: Y down, as the window's image is)
 	void DrawQuad(RHI::CommandList* commandList, RHI::GraphicsPipeline* pipeline, const std::vector<RHI::BindingSet*>& bindings,
 		uint32_t width, uint32_t height, const void* constants = nullptr, size_t constantsSize = 0, bool flipped = false);

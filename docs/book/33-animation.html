@@ -227,7 +227,7 @@ point is a linear operation:</p>
 B = (3, -0.5):   x' = 1.5 + 0.25 + 1.5 = 3.25     y' = 1.5 - 0.25 - 1.5 = -0.25</pre>
 <p>Mixing the matrices has an advantage: the normal and the tangents need the same one.</p>
 <pre data-source="Resources/Shaders/Include/MeshVertex_Anim.glslh">mat4 skinnedTransform = meshTransform * boneTransform;
-
+...
 Output.WorldPosition = vec3(skinnedTransform * vec4(a_Position, 1.0));
 Output.Normal = mat3(skinnedTransform) * a_Normal;</pre>
 <p>The order is again from right to left: first the bones, which move the skin within the model, then the model's transform, which places the character in the

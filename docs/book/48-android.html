@@ -277,16 +277,17 @@ pad-&gt;Keys[button] = down;</pre>
 
 <h3 id="sticks">A stick made of light</h3>
 <figure>
-<img src="images/phone-sticks.jpg" width="1200" height="540" alt="The archer in Level 1. On the left a ring with a knob for walking, on the right one for the camera, and round buttons: Jump, View and Pause">
-<figcaption>Level 1 with controls on the glass: the left stick walks, the right one turns the camera.</figcaption>
+<img src="images/phone-sticks.jpg" width="1200" height="540" alt="The archer in Level 1. On the left a ring with a knob for walking, on the right the round buttons Jump, View and Pause">
+<figcaption>Level 1 with controls on the glass: the stick walks, and a finger on the free part of the screen turns the camera.</figcaption>
 </figure>
 <p>In a dark bedroom you find the light switch with your hand. You feel its edge, and then you know where to press. Now imagine a switch that is only painted on the wall. You would have to turn on the light to find it.</p>
 <p>A gamepad's stick is the real switch: the thumb feels where its middle is. A stick on a phone is painted on. The player looks at the hero, the thumb wanders off by a centimeter, and nothing tells it. So we turn the matter around. The thumb doesn't look for the stick, the stick comes to the thumb. Wherever the finger lands in the lower left of the screen, there is the stick's middle, until the finger is lifted:</p>
-<pre data-source="src/UI/SceneUI.cpp">control.Push = (touch.Position - held.Base) / std::max(control.Radius * FindElement(held.Control)-&gt;Scale, 1.0f);
-control.Push /= std::max(glm::length(control.Push), 1.0f);
-held.Pushed |= glm::length(control.Push) &gt; s_TapPush;
+<pre data-source="src/UI/SceneUI.cpp">const glm::vec2 way = (touch.Position - held.Base) / std::max(control.Radius * FindElement(held.Control)-&gt;Scale, 1.0f);
+held.Pushed |= glm::length(way) &gt; s_TapPush;
+...
+control.Push = way / std::max(glm::length(way), 1.0f);
 state.Value = glm::vec2(control.Push.x, -control.Push.y);</pre>
-<p><code>Base</code> is the place where the finger landed. On this phone the stick's radius is 145 pixels. A finger 72 pixels above that place gives 0.5, half pushed. At 145 pixels it gives 1, and the second line sees to it that it gives no more at 300. The third line only remembers that this was a real push; we will need that <a href="#seen">below</a>. The last line turns y around, because on the screen it grows downwards, and for a stick up is positive.</p>
+<p><code>Base</code> is the place where the finger landed. On this phone the stick's radius is 145 pixels. A finger 72 pixels above that place gives 0.5, half pushed. At 145 pixels it gives 1, and the third line sees to it that it gives no more at 300. The second line only remembers that the finger really moved; we will need that <a href="#seen">below</a>. The last line turns y around, because on the screen it grows downwards, and for a stick up is positive.</p>
 <p>The scripts know nothing of this. They ask for Move, as they always did, and the input file got one more line (chapter 37):</p>
 <pre>- Name: Move
   Type: Axis2D
@@ -297,11 +298,11 @@ state.Value = glm::vec2(control.Push.x, -control.Push.y);</pre>
 <p>A camera can be turned in another way too: by a finger that moves over the free part of the screen. A stick says how <i>fast</i> to turn, and one holds it until the view is right. A finger on a picture moves the picture, and when it stops, the picture stops. The difference shows in the numbers. Our action wants a speed in degrees per second, because keys and sticks give it one. So the finger's way in this frame is divided by the frame's time. Say a finger moves 108 units in a frame of 40 ms (the screen is 1080 units high). That is 2700 units per second. The binding's scale of 0.2 makes it 540 degrees per second. The camera's script multiplies by the frame's time again and turns by 21.6 degrees. At 60 frames per second the finger's way is cut into smaller pieces, but the sum is the same 21.6 degrees.</p>
 <h3 id="seen">What nobody sees, nobody uses</h3>
 <p>At first that moving finger was the only way to turn the camera. All our tests passed. Then the game was played by somebody who hadn't written the tests, and the report was: I can't turn the camera. It worked the whole time, but there was nothing on the screen that said so. It was a door without a handle in a wall of the same color.</p>
-<p>So now there is a second stick on the right. It does nothing that the finger couldn't do, but it can be seen.</p>
-<p>It solved a second problem as well. The camera turns by itself to where the hero walks, but not when the hero walks towards it: otherwise each step back would spin the world around. So whoever goes back to a platform runs towards it blind. A short tap on the right stick now swings the camera behind the hero. And what is a tap? A finger that was lifted soon and hardly moved:</p>
+<p>So we drew a second stick on the right. It did nothing that the finger couldn't do, but it could be seen. And then the same player, a few hours of play later, asked us to take it away again. By now the finger was known, it turned the camera more exactly, and the stick only covered a part of the picture. So the stick is gone. A handle helps those who stand before the door for the first time. Who lives in the house doesn't look at it any more. Perhaps the right answer is a hint at the first start. We don't have one yet.</p>
+<p>One thing of it has stayed. The camera turns by itself to where the hero walks, but not when the hero walks towards it: otherwise each step back would spin the world around. So whoever goes back to a platform runs towards it blind. A short tap on the free screen now swings the camera behind the hero. And what is a tap? A finger that was lifted soon and hardly moved:</p>
 <pre data-source="src/UI/SceneUI.cpp">if (isThere &amp;&amp; touch != touches.end() &amp;&amp; touch-&gt;Phase == InputTouchPhase::Ended &amp;&amp; !held.Pushed &amp;&amp;
 	std::chrono::duration&lt;double&gt;(std::chrono::steady_clock::now() - held.Since).count() &lt; s_TapSeconds)</pre>
-<p><code>Pushed</code> becomes true once the stick was pushed further than 20 %, and it stays true even if the finger comes back to the middle. The time limit is 0.3 seconds. In the input file the tap is a button with a name of its own, <code>RightStickTap</code>, beside the gamepad's stick that is pressed down.</p>
+<p><code>Pushed</code> becomes true once the finger went further than 20 % of the control's radius, and it stays true even if the finger comes back to the middle. The time limit is 0.3 seconds. In the input file the tap is a button with a name of its own, <code>LookTap</code>, beside the gamepad's stick that is pressed down. Outpost uses the same trick on the left stick: a tap there changes between walking and running, and because nobody would guess that, there is also a button that says Run.</p>
 <p>And when should such controls be there at all? Not on a PC. Not in the pause menu, where they would only be in the way. And not for somebody who plays with a gamepad: the first push of its stick hides them, and the next touch of the glass brings them back.</p>
 
 <h3 id="two-jobs">One thumb, two jobs</h3>
@@ -332,7 +333,7 @@ if (!control.DragControl.empty())
 </section>
 
 <section>
-<h2 id="speed">From 5 frames to 24</h2>
+<h2 id="speed">From 5 frames to 36</h2>
 <p>The first version of the first level took 170 to 250 ms per frame on this phone, even at half the resolution in each direction. That is 4 to 6 frames per second. The PC's graphics card needs 1.4 ms for its picture of the same scene. It would be easy to blame the phone. But a small demo made for exactly this phone, without the engine, ran at 55 to 60 frames per second. So the phone can do it, but not in our way: many passes and many images that are read again, all built for a graphics card with a fast memory of its own. Chapter 47 said why tiles don't like this.</p>
 <p>Think of moving from a house into a small flat. You don't buy everything again in a smaller size. You ask of each thing: how often do I need it, and would something simpler do? We asked this of every pass, with a stopwatch in hand.</p>
 <h3 id="simpler">Would something simpler do?</h3>
@@ -341,7 +342,7 @@ if (!control.DragControl.empty())
 <p>The sun's shadow is drawn into four maps, from near to far (chapter 23). The near one is drawn in every frame, because you would see a hero's shadow limp behind. The other three take turns, one in each frame. A far tree's shadow that is two frames old fools everybody.</p>
 <p>It fooled us as well. In the racing game the camera stands so far behind the car that the car is in the second map, not the first. At 140 kilometers per hour and 30 frames per second a car moves 1.3 meters from one frame to the next. So its shadow was right once, then 1.3 meters behind, then 2.6, and then right again. A player saw it at once: the shadows look strange. The reason we had given for the first map was true, but it was never about the distance. It was about speed. So now the engine looks for things that move fast, and a map with one of them in it is drawn in every frame. The trees still wait for their turn.</p>
 <h3 id="twice">Not at all</h3>
-<p>On the PC every mesh is drawn twice, first only its depth, so that no pixel is lit and then covered by another. A phone's GPU sorts that out by itself inside a tile, so the first pass only costs time. We leave it out if no effect needs its result. In Outpost, grass and the weapon in the player's hands need it. There it stays.</p>
+<p>On the PC every mesh is drawn twice, first only its depth, so that no pixel is lit and then covered by another. A phone's GPU sorts that out by itself inside a tile, so the first pass only costs time. We leave it out if no effect needs its result. In Outpost, grass and the weapon in the player's hands needed it, and there it stayed for a while. What we do there now comes <a href="#desk">below</a>.</p>
 <h3 id="unused">Code that never runs, and still costs</h3>
 <p>The biggest surprise was the shader itself. It can do many things that this level never asks for. We had a smaller version of it, made for GPUs that can't run the full one. This phone can, so at first we didn't think of it. The same scene went from 17.6 to 22.2 frames per second. One likely reason: a shader gets its registers for the worst case, so what it <i>could</i> do takes room from what it does. Now every phone uses the small version, except the very fastest:</p>
 <pre data-source="src/RHI/GpuChoice.cpp">constexpr float LeastSpeedForNormalLevel = 8.0f;
@@ -360,8 +361,38 @@ if (choice.Index &gt;= 0 &amp;&amp; !IsBasicLevel() &amp;&amp; !KeepsNormalLevel
   <tr><td>The same without the debug overlay on the screen</td><td>24.3</td><td>38.8</td></tr>
 </table></div>
 <p>All but the first and the last row were measured with the overlay that shows these numbers. It costs 1.7 frames per second itself. Who measures should know what the stopwatch weighs.</p>
+<p>So the first step was done, and it wasn't enough. Coin Collector had 24 frames, and our shooter Outpost, with thousands of trees, only 20. The next step began with a question that we should have asked first.</p>
+<h3 id="triangles">What is the time spent on?</h3>
+<p>A letter must be sorted before it is delivered, and for the sorting it doesn't matter whether it contains one line or ten pages. A phone's GPU is such a post office. Before it draws the first pixel, it looks at every triangle and notes in which tiles of the screen it lies. A triangle the size of a house and one the size of a pixel cost the same there.</p>
+<p>How much is that? There is a simple test. We told the GPU to draw only a square of 16 × 16 pixels and to throw the rest away. All triangles still had to be sorted, but almost nothing had to be painted. Outpost's frame took 32 ms before, and now it still took 14.8. Almost half of the time went into the sorting.</p>
+<p>So we counted triangles. In Outpost's first view there were 786,000. Among them were the floor numbers on the walls of the houses far away: 24,000 triangles in signs that were 2 or 3 pixels large. Nobody can read a sign of 3 pixels. Now the phone leaves out what is that small. The other rules are of the same kind, and each is a line in the phone's quality level:</p>
+<pre data-source="src/Renderer/Quality.cpp">settings.LeastFarCaster = 6.0f;
+settings.ShadowModelLod = 1;
+settings.TerrainLodScale = 1.5f;
+settings.LeastMeshPixels = 3.0f;</pre>
+<p>The far shadow maps leave out small things. A model casts its shadow as its own simpler copy. The hills get coarser a little sooner. And the last line is the one with the signs. About 350,000 triangles are left.</p>
+<h3 id="desk">Don't put it back into the cabinet</h3>
+<p>Imagine a desk and a cabinet at the other end of the corridor. A sheet of paper on the desk is at hand. If you carry it to the cabinet after every sentence and fetch it again for the next, you spend the day in the corridor. A tile's memory is the desk, and the phone's main memory is the cabinet.</p>
+<p>The first pass over the meshes wrote their depth, and the next one read it. Between the two it went to the cabinet and back. Now both are one pass: first the depth of everything, and then the colors, each pixel once. The depth never leaves the desk. The bullet holes on the walls had needed another image of the first pass, the direction of each surface. They work it out from the depth now.</p>
+<p>At the other end of the frame it was the same. The finished picture was drawn into an image, and a last pass copied it into the window. Now the last pass that changes anything draws straight into the window.</p>
+<h3 id="half">Half a number</h3>
+<p>A phone's GPU can compute two numbers at once if each has only half the bits. Such a half number has 11 binary digits, which is a little more than three decimal ones. For a color that is plenty. But try to weigh a letter on a bathroom scale. You step on it with the letter and without it, and both times it says 70 kilograms.</p>
+<p>This happened to us with the lamps' highlights on a smooth floor. The bright spot is where the surface's direction and the direction halfway between the lamp and the eye are almost the same. The shader measured that with the cosine of the angle between the two. At 0 degrees the cosine is 1, and at 1 degree it is 0.99985. Just below 1 a half number moves in steps of 0.0005, so for it both are 1. That is the letter on the bathroom scale: the whole highlight was smaller than one step, and out came white stripes.</p>
+<p>A letter belongs on a letter scale, which starts at zero. The sine of 1 degree is 0.01745, and there a half number's steps are as small as 0.00002. So the shader now asks for the sine:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">highp vec3 Lh = normalize(light + view);
+highp vec3 sine = cross(normal, Lh);</pre>
+<p>The spot is round again. Colors and directions stay half numbers, and positions are whole ones. In Outpost that saved 3 of 36 ms.</p>
+<h3 id="result">What it brought</h3>
+<div class="table"><table>
+  <tr><th>Frames per second, 2400 × 1080</th><th>Before</th><th>Now</th><th>Now, without the overlay</th></tr>
+  <tr><td>Outpost by day</td><td>20.2</td><td>30.1</td><td>32.6</td></tr>
+  <tr><td>Outpost by night</td><td>22.7</td><td>34.1</td><td>35.6</td></tr>
+  <tr><td>Racing</td><td>37.1</td><td>52.0</td><td>54.6</td></tr>
+  <tr><td>Coin Collector, the first level</td><td>23 to 26</td><td>35.0</td><td>36.6</td></tr>
+</table></div>
+<p>Not every idea helped. We were sure that the GPU lost time in the waits between the passes of a frame, made them as narrow as possible, and measured 30.4 frames instead of 30.7. That is nothing. We had guessed, and the stopwatch didn't care.</p>
 <h3 id="thirty">Why not more than 30?</h3>
-<p>On a phone the engine draws at most 30 frames per second, unless the player wants something else. It sounds like giving up. But a steady 30 looks calmer than a rate that jumps between 25 and 45, and a GPU that rests in between stays cool. A hot phone slows itself down, as chapter 47 told.</p>
+<p>On a phone the engine draws at most 30 frames per second, unless the player wants something else. It sounds like giving up. But a steady 30 looks calmer than a rate that jumps between 25 and 45, and a GPU that rests in between stays cool. A hot phone slows itself down, as chapter 47 told. Racing has enough to spare by now, so its limit is 40. This phone's screen changes its picture 120 times a second, and with 40 each picture stays for exactly three of them.</p>
 </section>
 
 <section>
@@ -397,9 +428,9 @@ if (choice.Index &gt;= 0 &amp;&amp; !IsBasicLevel() &amp;&amp; !KeepsNormalLevel
 
 <section>
 <h2 id="state">How far we are</h2>
-<p>We wanted 30 and have 24 at best. So the work isn't done. Something was lost, too: lamps cast no shadows at this level. In a room lit by a lamp the hero stands on the floor without a shadow, and it is harder to see where a jump will end.</p>
-<p>And there was a surprise in the log. For the first four seconds a frame took 35 ms, and then 40, in the same place with the same picture. Every pass had become slower at once. That isn't our code. The phone had turned its GPU down, to save power. So a game that just reaches its goal in the first seconds doesn't reach it. It needs some room to spare.</p>
-<p>Half of the time goes into lighting the meshes, and compressed textures didn't change that. What comes next is the order of the work itself: which images really have to leave the tile. Scripts, gamepads, touch and the controls on the glass are done, for all three of our games, and each is an app of its own. Racing runs at 37 frames per second when we take its limit away. Outpost, with its guards, lamps and thousands of trees, runs at 20, and that is where the work goes on.</p>
+<p>We wanted 30 and have it, and now we want 40. Racing is there, Outpost and Coin Collector aren't. Something was lost, too: lamps cast no shadows at this level. In a room lit by a lamp the hero stands on the floor without a shadow, and it is harder to see where a jump will end.</p>
+<p>And there was a surprise in the log of the earlier version. For the first four seconds a frame took 35 ms, and then 40, in the same place with the same picture. Every pass had become slower at once. That isn't our code. The phone had turned its GPU down, to save power. So a game that just reaches its goal in the first seconds doesn't reach it. It needs some room to spare.</p>
+<p>What comes next? In the post office the sorters stand idle while the letters are delivered, and the other way around. Today our GPU starts a frame only when the one before is finished. It could sort the triangles of the next frame while it paints this one. For that the frames must not share anything that the CPU writes into, and today they do. That is where the work goes on. Scripts, gamepads, touch and the controls on the glass are done, for all three of our games, and each is an app of its own.</p>
 </section>
 
 <section>

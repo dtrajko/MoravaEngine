@@ -28,41 +28,52 @@ layout(location = 0) out vec4 color;
 #include "ShadeSurface.glslh"
 
 
+// At the Basic level colors, directions, cosines and roughness in half precision: a phone's GPU computes two such numbers at once
+// (Outpost: 3 of 36 ms). Not positions, distances, texture coordinates and the highlight's shape (ndfGGX): half precision has
+// 11 bits, which left black specks in the grass. Some computers' GPUs do the same (NVIDIA's)
+#ifdef RENDERER_BASIC
+#define HALF mediump
+#else
+#define HALF highp
+#endif
+
 struct PBRParameters
 {
-	vec3 Albedo;
-	vec3 Normal;
-	float Metalness;
-	float Roughness;
+	HALF vec3 Albedo;
+	HALF vec3 Normal;
+	HALF float Metalness;
+	HALF float Roughness;
 
-	vec3 View;
-	float NdotV;
+	HALF vec3 View;
+	HALF float NdotV;
 };
 
 PBRParameters m_Params;
 
 // GGX/Towbridge-Reitz normal distribution function.
 // Uses Disney's reparametrization of alpha = roughness^2
-float ndfGGX(float cosLh, float roughness)
+// Takes the squared sine of the angle between the normal and the half vector, not its cosine: in a smooth surface's highlight the
+// cosine is 1 but for its last digits, which directions in half precision don't have (the highlight came out as stripes)
+float ndfGGX(float sinLhSq, float roughness)
 {
 	float alpha = roughness * roughness;
 	float alphaSq = alpha * alpha;
 
-	float denom = (cosLh * cosLh) * (alphaSq - 1.0) + 1.0;
+	float denom = sinLhSq + (1.0 - sinLhSq) * alphaSq;
 	return alphaSq / (PI * denom * denom);
 }
 
 // Single term for separable Schlick-GGX below.
-float gaSchlickG1(float cosTheta, float k)
+HALF float gaSchlickG1(HALF float cosTheta, HALF float k)
 {
 	return cosTheta / (cosTheta * (1.0 - k) + k);
 }
 
 // Schlick-GGX approximation of geometric attenuation function using Smith's method.
-float gaSchlickGGX(float cosLi, float NdotV, float roughness)
+HALF float gaSchlickGGX(HALF float cosLi, HALF float NdotV, HALF float roughness)
 {
-	float r = roughness + 1.0;
-	float k = (r * r) / 8.0; // Epic suggests using this roughness remapping for analytic lights.
+	HALF float r = roughness + 1.0;
+	HALF float k = (r * r) / 8.0; // Epic suggests using this roughness remapping for analytic lights.
 	return gaSchlickG1(cosLi, k) * gaSchlickG1(NdotV, k);
 }
 
@@ -88,7 +99,7 @@ float GeometrySmith(vec3 N, vec3 V, vec3 L, float roughness)
 }
 
 // To the fifth power by multiplying: a phone's GPU is slow at pow
-float FifthPower(float x)
+HALF float FifthPower(HALF float x)
 {
 	return (x * x) * (x * x) * x;
 }
@@ -96,12 +107,12 @@ float FifthPower(float x)
 // Shlick's approximation of the Fresnel factor. The cosine of two normalized vectors can come out as a little more than 1, and
 // pow of a negative number is undefined: Direct3D 12 makes it a NaN (single white dots on surfaces seen straight on, spread by
 // the bloom), so 1 - cosTheta is kept in 0..1.
-vec3 fresnelSchlick(vec3 F0, float cosTheta)
+HALF vec3 fresnelSchlick(HALF vec3 F0, HALF float cosTheta)
 {
 	return F0 + (1.0 - F0) * FifthPower(clamp(1.0 - cosTheta, 0.0, 1.0));
 }
 
-vec3 fresnelSchlickRoughness(vec3 F0, float cosTheta, float roughness)
+HALF vec3 fresnelSchlickRoughness(HALF vec3 F0, HALF float cosTheta, HALF float roughness)
 {
     return F0 + (max(vec3(1.0 - roughness), F0) - F0) * FifthPower(clamp(1.0 - cosTheta, 0.0, 1.0));
 } 
@@ -169,22 +180,26 @@ vec3 PrefilterEnvMap(float Roughness, vec3 R)
 
 // Cook-Torrance BRDF for one light. L points from the surface towards the light; radiance is the light that arrives
 // at the surface (attenuation and cone already applied).
-vec3 EvaluateBRDF(vec3 F0, vec3 L, vec3 radiance)
+vec3 EvaluateBRDF(HALF vec3 F0, HALF vec3 L, vec3 radiance)
 {
-	float cosLi = max(0.0, dot(m_Params.Normal, L));
+	HALF float cosLi = max(0.0, dot(m_Params.Normal, L));
 	if (cosLi <= 0.0)
 	{
 		return vec3(0.0);
 	}
-	vec3 Lh = normalize(L + m_Params.View);
-	float cosLh = max(0.0, dot(m_Params.Normal, Lh));
+	// (copies in full precision: GLSL computes with the precision of what goes in, not of the result)
+	highp vec3 light = L;
+	highp vec3 view = m_Params.View;
+	highp vec3 normal = m_Params.Normal;
+	highp vec3 Lh = normalize(light + view);
+	highp vec3 sine = cross(normal, Lh);
 
-	vec3 F = fresnelSchlick(F0, max(0.0, dot(Lh, m_Params.View)));
-	float D = ndfGGX(cosLh, m_Params.Roughness);
-	float G = gaSchlickGGX(cosLi, m_Params.NdotV, m_Params.Roughness);
+	HALF vec3 F = fresnelSchlick(F0, max(0.0, dot(Lh, view)));
+	float D = ndfGGX(min(dot(sine, sine), 1.0), m_Params.Roughness);
+	HALF float G = gaSchlickGGX(cosLi, m_Params.NdotV, m_Params.Roughness);
 
-	vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
-	vec3 diffuseBRDF = kd * m_Params.Albedo;
+	HALF vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
+	HALF vec3 diffuseBRDF = kd * m_Params.Albedo;
 	vec3 specularBRDF = (F * D * G) / max(Epsilon, 4.0 * cosLi * m_Params.NdotV);
 
 	return (diffuseBRDF + specularBRDF) * radiance * cosLi;
@@ -378,24 +393,24 @@ float SpecularOcclusion(float ao, float NdotV, float roughness)
 // The occlusion of the diffuse light with the light that bounces within the occluded place (Jimenez 2016): the plain
 // value assumes that light hitting a neighbor is lost, but a bright surface sends most of it on, and some arrives after
 // all. So a white crevice is lighter than a dark one, and takes its surface's color.
-vec3 MultiBounceOcclusion(float ao, vec3 albedo)
+HALF vec3 MultiBounceOcclusion(HALF float ao, HALF vec3 albedo)
 {
-	vec3 a = 2.0404 * albedo - 0.3324;
-	vec3 b = -4.7951 * albedo + 0.6417;
-	vec3 c = 2.7552 * albedo + 0.6903;
+	HALF vec3 a = 2.0404 * albedo - 0.3324;
+	HALF vec3 b = -4.7951 * albedo + 0.6417;
+	HALF vec3 c = 2.7552 * albedo + 0.6903;
 	return max(vec3(ao), ((ao * a + b) * ao + c) * ao);
 }
 
 // The indirect light leaving the surface towards the viewer (Lr: the reflection vector), with ambient occlusion ao
-vec3 IndirectLight(vec3 F0, vec3 Lr, float ao)
+vec3 IndirectLight(HALF vec3 F0, HALF vec3 Lr, HALF float ao)
 {
-	vec3 F = fresnelSchlickRoughness(F0, m_Params.NdotV, m_Params.Roughness);
-	vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
+	HALF vec3 F = fresnelSchlickRoughness(F0, m_Params.NdotV, m_Params.Roughness);
+	HALF vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
 	vec3 arriving = IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
 	vec3 diffuse = m_Params.Albedo * arriving;
 
 	// Sample BRDF Lut, 1.0 - roughness for y-coord because texture was generated (in Sparky) for gloss model
-	vec2 specularBRDF = SampleBRDFLUT(m_Params.NdotV, m_Params.Roughness);
+	HALF vec2 specularBRDF = SampleBRDFLUT(m_Params.NdotV, m_Params.Roughness);
 	// What the surface reflects: the environment (darkened by the probes and by the ambient occlusion, which both stand
 	// for what the scene hides of it), or where a ray found a reflection, what it found (it met whatever hides the
 	// environment, so nothing is taken off it)

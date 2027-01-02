@@ -82,10 +82,10 @@ state.Pipeline = m_Pipeline.Get();
 state.Bindings = { m_Set.Get() };
 commandList-&gt;SetComputeState(state);
 commandList-&gt;SetDrawConstants(push);
-commandList-&gt;Dispatch((CellCount + 63) / 64);</pre>
+commandList-&gt;Dispatch(GridX / GroupX, GridY / GroupY, GridZ); // a group of threads for each block of cells</pre>
 <p>Which program (its <i>pipeline</i>, chapter 11), which resources (chapter 8), which numbers, go. <code>Dispatch</code> is a compute shader's "draw". The shader works on
-64 cells per group, and the grid has 10,752 cells, so 168 groups are started. The <code>+ 63</code> rounds up, for numbers that don't
-divide evenly.</p>
+a block of 8 × 7 cells per group, and the grid has 24 × 14 × 32 cells, so 3 × 2 × 32 = 192 groups are started. The block's size was chosen so that it
+divides the grid evenly. Otherwise one would have to round up.</p>
 <p>In the Vulkan backend this call comes down to one line:</p>
 <pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdDispatch(GetCommandBuffer(), groupsX, groupsY, groupsZ);</pre>
 <p>All Vulkan functions that begin with <code>vkCmd</code> have a <i>command buffer</i> as their first parameter, Vulkan's word for a

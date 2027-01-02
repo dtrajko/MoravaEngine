@@ -7,7 +7,7 @@
 #include <cstdint>
 
 
-namespace RHI { class BindingSet; class CommandList; class Texture; }
+namespace RHI { class BindingSet; class CommandList; class Texture; struct FramebufferInfo; }
 
 class Scene;
 class GBuffer;
@@ -33,13 +33,18 @@ namespace Decals
 {
 	void Shutdown();
 
+	// Each frame, before the scene pass: the pipelines for the scene's target, made when there are none for it yet. Not first by
+	// Record: the first bullet hole of a game would then wait for them (half a second on a phone that hasn't them in its cache)
+	void Prepare(const RHI::FramebufferInfo& target);
+
 	// Each frame, before the frame's commands are recorded: the decals into the frame slot's buffer
 	void Update(Scene& scene, uint32_t frameSlot);
 
 	// Outside the scene's render pass, its depth in DepthRead | ShaderResource (tested read-only, sampled): the decals into
-	// the scene's color (left in ShaderResource). frameSet: set 0 (per frame); viewProjection: the main view's as drawn
+	// the scene's color (left in ShaderResource). frameSet: set 0 (per frame); viewProjection: the main view's as drawn.
+	// hasNormals: the G-buffer holds this frame's normals; otherwise (no prepass: RenderSettings::SkipPrepass) from the depth
 	void Record(RHI::CommandList* commandList, RHI::BindingSet* frameSet, RHI::Texture* color, const GBuffer& gbuffer,
-		const glm::mat4& viewProjection, uint32_t frameSlot);
+		const glm::mat4& viewProjection, uint32_t frameSlot, bool hasNormals);
 
 	bool HasDecals();
 

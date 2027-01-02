@@ -112,13 +112,13 @@ albedo map is transparent) or Display (a screen that shows its picture unlit). T
 <pre data-source="Resources/Shaders/Include/PBRCommon.glslh">// Constant normal incidence Fresnel factor for all dielectrics.
 const vec3 Fdielectric = vec3(0.04);</pre>
 <pre data-source="Resources/Shaders/Include/HazelPBR_Fragment.glslh">// Fresnel reflectance, metals use albedo
-vec3 F0 = mix(Fdielectric, m_Params.Albedo, m_Params.Metalness);</pre>
-<p>("Dielectric" is the physicist's word for a material that doesn't conduct electricity, here simply: not a metal.)</p>
+HALF vec3 F0 = mix(Fdielectric, m_Params.Albedo, m_Params.Metalness);</pre>
+<p>("Dielectric" is the physicist's word for a material that doesn't conduct electricity, here simply: not a metal. And <code>HALF</code> is a number with half the bits, but only on weak GPUs such as a phone's, where it is faster. On a PC it is an ordinary number. <a href="48-android.html#half">Chapter 48</a> tells more.)</p>
 
 <h3 id="fresnel">F: everything is a mirror at a low angle</h3>
 <p>Look straight down into a lake and you see the bottom; look across it and you see the sky. The reflection grows towards
 grazing angles, for every material. Schlick's approximation describes it with one power:</p>
-<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 fresnelSchlick(vec3 F0, float cosTheta)
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">HALF vec3 fresnelSchlick(HALF vec3 F0, HALF float cosTheta)
 {
 	return F0 + (1.0 - F0) * FifthPower(clamp(1.0 - cosTheta, 0.0, 1.0));
 }</pre>
@@ -132,15 +132,16 @@ grazing angles, for every material. Schlick's approximation describes it with on
 <h3 id="ggx">D: the size and the brightness of the highlight</h3>
 <pre data-source="Resources/Shaders/Include/PBRCommon.glslh">// GGX/Towbridge-Reitz normal distribution function.
 // Uses Disney's reparametrization of alpha = roughness^2
-float ndfGGX(float cosLh, float roughness)
+...
+float ndfGGX(float sinLhSq, float roughness)
 {
 	float alpha = roughness * roughness;
 	float alphaSq = alpha * alpha;
 
-	float denom = (cosLh * cosLh) * (alphaSq - 1.0) + 1.0;
+	float denom = sinLhSq + (1.0 - sinLhSq) * alphaSq;
 	return alphaSq / (PI * denom * denom);
 }</pre>
-<p><code>cosLh</code> is the cosine of the angle between the normal and the half vector. Some values:</p>
+<p><code>sinLhSq</code> is the squared sine of the angle between the normal and the half vector. Textbooks write the formula with the cosine, cos² · (α² − 1) + 1. Because sin² + cos² = 1, it is the same. But in the middle of a highlight the cosine is so close to 1 that a number with few digits can't tell the difference, and the sine is close to 0, where it can (<a href="48-android.html#half">chapter 48</a>). Some values:</p>
 <div class="table"><table>
   <tr><th>Roughness</th><th>D in the middle of the highlight</th></tr>
   <tr><td>1</td><td>0.32</td></tr>
@@ -154,21 +155,22 @@ no pixel would show it. That is what the minimum of 0.05 in <code>MaterialRoughn
 
 <h3 id="g">G: facets in each other's shadow</h3>
 <p>At low angles facets hide one another, from the light and from the viewer. The function is applied once for each direction:</p>
-<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">float r = roughness + 1.0;
-float k = (r * r) / 8.0; // Epic suggests using this roughness remapping for analytic lights.
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">HALF float r = roughness + 1.0;
+HALF float k = (r * r) / 8.0; // Epic suggests using this roughness remapping for analytic lights.
 return gaSchlickG1(cosLi, k) * gaSchlickG1(NdotV, k);</pre>
 <p>Head-on it is 1. "Analytic lights" are lamps and the sun, given by a formula; the environment (chapter 22) isn't one.</p>
 
 <h3 id="brdf">All together, for one light</h3>
-<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 F = fresnelSchlick(F0, max(0.0, dot(Lh, m_Params.View)));
-float D = ndfGGX(cosLh, m_Params.Roughness);
-float G = gaSchlickGGX(cosLi, m_Params.NdotV, m_Params.Roughness);
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">HALF vec3 F = fresnelSchlick(F0, max(0.0, dot(Lh, view)));
+float D = ndfGGX(min(dot(sine, sine), 1.0), m_Params.Roughness);
+HALF float G = gaSchlickGGX(cosLi, m_Params.NdotV, m_Params.Roughness);
 
-vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
-vec3 diffuseBRDF = kd * m_Params.Albedo;
+HALF vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
+HALF vec3 diffuseBRDF = kd * m_Params.Albedo;
 vec3 specularBRDF = (F * D * G) / max(Epsilon, 4.0 * cosLi * m_Params.NdotV);
 
 return (diffuseBRDF + specularBRDF) * radiance * cosLi;</pre>
+<p><code>sine</code> is the cross product of the normal and the half vector. Its length is the sine of the angle between them (chapter 17), and a vector times itself is its length squared.</p>
 <p><code>kd</code> keeps the promise of every PBR BRDF: only what wasn't reflected (<code>1 − F</code>) can scatter, and in a metal nothing does.
 <code>radiance</code> is the light arriving, with distance and shadow already applied (chapter 23), and <code>cosLi</code> is
 dot(N, L).</p>

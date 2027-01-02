@@ -16,7 +16,7 @@ static constexpr uint64_t RetireFrames = 3;
 struct UIConstants
 {
 	glm::vec2 ViewSize;
-	glm::vec2 Padding;
+	glm::vec2 Turn;
 	float Exposure;
 	float HuePreservation;
 };
@@ -146,23 +146,24 @@ void UIRenderer::Prepare(RHI::CommandList* commandList, const UIDrawList& list)
 	m_Written = true;
 }
 
-void UIRenderer::Record(RHI::CommandList* commandList, const UIDrawList& list, RHI::Format format, uint32_t width, uint32_t height, float exposure,
+void UIRenderer::Record(RHI::CommandList* commandList, const UIDrawList& list, const PassHelpers::PictureTarget& target, uint32_t width, uint32_t height, float exposure,
 	float huePreservation)
 {
-	RHI::GraphicsPipeline* pipeline = m_Written ? m_Pass.GetPipeline(format) : nullptr;
+	RHI::GraphicsPipeline* pipeline = m_Written ? m_Pass.GetPipeline(target.Format) : nullptr;
 	if (!pipeline)
 	{
 		return;
 	}
-	UIConstants constants = { glm::vec2((float)width, (float)height), glm::vec2(0.0f), exposure, huePreservation };
+	UIConstants constants = { glm::vec2((float)width, (float)height), target.GetTurn(), exposure, huePreservation };
 
 	RHI::GraphicsState state;
 	state.Pipeline = pipeline;
 	state.VertexBuffers = { { m_Vertices.Get(), 0, 0 } };
 	state.IndexBuffer = { m_Indices.Get(), RHI::Format::R32_UINT, 0 };
 	RHI::Viewport viewport;
-	viewport.MaxX = (float)width;
-	viewport.MaxY = (float)height;
+	viewport.MaxX = (float)target.Size.x;
+	viewport.MinY = target.Flipped ? (float)target.Size.y : 0.0f;
+	viewport.MaxY = target.Flipped ? 0.0f : (float)target.Size.y;
 	state.Viewport.Viewports = { viewport };
 	for (const UIDrawBatch& batch : list.Batches)
 	{

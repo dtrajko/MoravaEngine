@@ -78,11 +78,11 @@ Outpost on the same phone, through the sniper rifle's scope:
 
 ![Outpost on an Android phone: the view through the scope, with buttons for the next zoom, for firing, reloading and holding the breath](Screenshots/2027-01-02_06-56-10.png)
 
-The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scripts running, played with two sticks and buttons on the screen:
+The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scripts running, played with a stick and buttons on the screen. A finger on the picture turns the camera:
 
-![Level 1 of the Sample game on an Android phone: a stick on the left to walk, one on the right to turn the camera, and the buttons Jump, View and Pause](Screenshots/2027-01-02_05-15-01.png)
+![Level 1 of the Sample game on an Android phone: a stick on the left to walk, and the buttons Jump, View and Pause](Screenshots/2027-01-02_09-10-00.png)
 
-The quality level made for phones, with the debug overlay on:
+The quality level made for phones, with the debug overlay on (its first version; it runs at about 35 frames per second now):
 
 ![Level 1 on an Android phone at the quality level Mobile Low, 23 frames per second](Screenshots/2027-01-01_23-38-15.png)
 

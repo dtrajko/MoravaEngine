@@ -40476,7 +40476,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 13390772481026650817, PrefabHash: 17203684570755231476, InstanceHash: 15360470047278460514, HashVersion: 2}
+    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 13390772481026650817, PrefabHash: 5766382255254811402, InstanceHash: 16473565557840567528, HashVersion: 2}
     Script:
       Class: Outpost.TouchControls
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 5}
@@ -40787,6 +40787,29 @@ Entities:
       Color: [1, 1, 1, 0.22]
       Pressed: [1, 1, 1, 0.5]
   - ID: 7320000000000002016
+    Name: Run Button
+    Parent: 7320000000000002001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [525, -405], Size: [150, 150], Visible: true}
+    UIText:
+      Text: Run
+      Font: ""
+      Size: 40
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Run
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000002017
     Name: Map Area
     Parent: 7320000000000002001
     Transform:
@@ -40809,7 +40832,7 @@ Entities:
       Radius: 130
       Color: [1, 1, 1, 0]
       Pressed: [1, 1, 1, 0.12]
-  - ID: 7320000000000002017
+  - ID: 7320000000000002018
     Name: Fire Mode Area
     Parent: 7320000000000002001
     Transform:

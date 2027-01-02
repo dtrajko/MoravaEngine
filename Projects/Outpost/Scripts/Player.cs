@@ -324,6 +324,9 @@ namespace Outpost
         public bool IsCrouched => motor.IsCrouched;
         public bool IsGrounded => motor.IsGrounded;
         public bool IsSprinting => motor.IsSprinting;
+
+        /// <summary>A gamepad's or a phone's switch between walking and running stands on running.</summary>
+        public bool RunsOn => input.RunsOn;
         public float CurrentHeight => character.Height;
         /// <summary>Its speed over the ground (meters per second: what the guards' aim allows for, Phase 5.2).</summary>
         public float GroundSpeed

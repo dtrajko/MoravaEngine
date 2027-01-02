@@ -244,7 +244,8 @@ static constexpr uint32_t HiddenModelLod = 1;
 // shadows a model casts on itself there are seen up close
 static constexpr uint32_t CascadeModelLods[ShadowCascadeCount] = { 0, 1, 1, 2 };
 // A mesh whose box is smaller than this many texels of a cascade (half its diagonal) isn't drawn in it: its shadow would be
-// a faint dot (the far cascade had every chair and lamp inside the buildings)
+// a faint dot (the far cascade had every chair and lamp inside the buildings). In the two far ones the quality level can ask for
+// more (RenderSettings::LeastFarCaster)
 static constexpr float LeastCasterTexels = 2.0f;
 static Renderer::LodStats s_LodStats;
 static constexpr float ViewModelDepthScale = 0.1f; // their depth, of what it would be: in front of everything but what nearly touches the near plane (Include/SSAO.glslh: ViewModelDepthMax)
@@ -266,7 +267,6 @@ static std::vector<glm::mat4> s_CulledBoxes; // the unit cube (0..1) to each cul
 static std::vector<glm::mat4> s_HiddenBoxes; // the same of those hidden behind others
 static Renderer::CullingStats s_CullingStats;
 static glm::mat4 s_CullingViewProjection = glm::mat4(1.0f);
-static bool s_PrepassSkipped = false; // by the last frame recorded (SkipsPrepass)
 static bool s_CullingFrozen = false; // s_CullingViewProjection is kept from an earlier frame (FreezeCulling)
 
 
@@ -803,6 +803,7 @@ static Glass s_Glass;
 static TextureViews s_TextureViews;
 // The game UI (7.2): laid out from the scene's canvases every frame (UILayout), drawn over the viewport composite
 static UIRenderer s_UI;
+static bool s_PictureInWindow = false; // this frame's picture was drawn straight into the window (DrawsIntoWindow)
 static UIDrawList s_UIDrawList;
 // The debug overlay (7.4): its owner's choice and the running game's numbers (SetDebugOverlay), added to the UI's list
 static bool s_DebugOverlayShown = false;
@@ -2097,8 +2098,16 @@ void Renderer::Shutdown()
 // Instanced draws in the main view's passes, through the RHI: the foliage's copies (FoliageRenderer::CullMainView: a
 // draw per mesh of a species for each run of its cells in view) and the repeated static meshes (MeshInstancing),
 // the copies' transforms from the instance buffer in slot 1 (where the prepass's other draws have their previous
-// transforms). gbuffer: the G-buffer prepass's (drawn last there), else the scene pass's (tested: in a frame without the prepass)
-static void RecordInstanced(PassHelpers::DrawState& state, const std::vector<FoliageRenderer::Draw>& draws, RHI::Buffer* instances, bool gbuffer, bool tested = false)
+// transforms).
+enum class InstancedPass
+{
+	GBuffer,     // the G-buffer prepass, drawn last there
+	Scene,       // the scene pass: what is left of their depth is shaded
+	SceneDepth,  // the scene pass of a frame without the prepass, first: their depth
+};
+
+static void RecordInstanced(PassHelpers::DrawState& state, const std::vector<FoliageRenderer::Draw>& draws, RHI::Buffer* instances, InstancedPass pass,
+	bool fades = false)
 {
 	if (draws.empty() || !instances)
 	{
@@ -2109,7 +2118,8 @@ static void RecordInstanced(PassHelpers::DrawState& state, const std::vector<Fol
 	{
 		RHI::BindingSet* materialSet = draw.Material->GetBindingSet();
 		::Model* model = const_cast<::Model*>(draw.Model);
-		RHI::GraphicsPipeline* pipeline = gbuffer ? s_GBuffer.GetInstancedPipeline(draw.Material->IsCutout()) : s_ScenePass.GetInstancedPipeline(tested);
+		RHI::GraphicsPipeline* pipeline = pass == InstancedPass::GBuffer ? s_GBuffer.GetInstancedPipeline(draw.Material->IsCutout()) :
+			pass == InstancedPass::SceneDepth ? s_ScenePass.GetInstancedDepthPipeline(fades || draw.Material->IsCutout()) : s_ScenePass.GetInstancedPipeline();
 		if (!materialSet || !state.Set(pipeline, { s_Data.FrameSet.Get(), materialSet }, model->GetVertexBuffer()->GetRHIBuffer(),
 			model->GetIndexBuffer()->GetRHIBuffer(), instances))
 		{
@@ -2258,7 +2268,9 @@ struct MeshPassDraw
 	bool ViewModel = false;
 	const glm::vec4* CullPlanes = nullptr;
 	bool WholeTerrain = false;
-	bool Tested = false; // the main view's scene pass in a frame without the prepass (SkipsPrepass): with the depth-tested pipelines
+	// The main view's scene pass in a frame without the prepass (SkipsPrepass), first: the depth alone; a terrain: tested, written and
+	// shaded at once, its nearest chunks first
+	bool Depth = false;
 };
 
 // A model into a mesh pass, through the RHI (the frame set, the material's, the bones; the prepass's previous transforms in
@@ -2273,6 +2285,15 @@ static void RecordModel(PassHelpers::DrawState& state, const Ref<::Model>& model
 	{
 		return;
 	}
+	if (pass.Depth && draws.Terrain)
+	{
+		const glm::vec3 camera = s_Data.SceneData.SceneCamera.Camera.GetPosition();
+		const auto distance = [&](const ModelMeshDraw& draw)
+		{
+			return glm::length(glm::vec3(draw.Transform * glm::vec4((draw.Mesh->BoundingBox.Min + draw.Mesh->BoundingBox.Max) * 0.5f, 1.0f)) - camera);
+		};
+		std::sort(draws.Meshes.begin(), draws.Meshes.end(), [&](const ModelMeshDraw& a, const ModelMeshDraw& b) { return distance(a) < distance(b); });
+	}
 	RHI::Buffer* previousTransforms = pass.Pass == MeshPass::GBuffer ? s_GBuffer.GetPreviousTransformBuffer() : nullptr;
 	for (const ModelMeshDraw& draw : draws.Meshes)
 	{
@@ -2283,9 +2304,9 @@ static void RecordModel(PassHelpers::DrawState& state, const Ref<::Model>& model
 			pipeline = draws.Terrain ? s_GBuffer.GetTerrainPipeline() : s_GBuffer.GetPipeline(draws.Skinned, draw.Cutout);
 			break;
 		case MeshPass::Scene:
-			if (pass.Tested)
+			if (pass.Depth)
 			{
-				pipeline = draws.Terrain ? s_ScenePass.GetDepthTestedTerrainPipeline(false) : s_ScenePass.GetDepthTestedPipeline(draws.Skinned, draw.Cutout);
+				pipeline = draws.Terrain ? s_ScenePass.GetDepthTestedTerrainPipeline(false) : s_ScenePass.GetDepthPipeline(draws.Skinned, draw.Cutout);
 				break;
 			}
 			pipeline = draws.Terrain ? s_ScenePass.GetTerrainPipeline() : s_ScenePass.GetMeshPipeline(draws.Skinned);
@@ -2315,13 +2336,13 @@ static void RecordModel(PassHelpers::DrawState& state, const Ref<::Model>& model
 }
 
 // A submitted model into one of the main view's passes
-static void RecordModel(PassHelpers::DrawState& state, const SubmittedModel& submitted, Renderer::MeshPass pass, bool viewModel = false, bool tested = false)
+static void RecordModel(PassHelpers::DrawState& state, const SubmittedModel& submitted, Renderer::MeshPass pass, bool viewModel = false, bool depth = false)
 {
 	MeshPassDraw draw;
 	draw.Pass = pass;
 	draw.FrameSet = s_Data.FrameSet.Get();
 	draw.ViewModel = viewModel;
-	draw.Tested = tested;
+	draw.Depth = depth;
 	RecordModel(state, submitted.Model, submitted.Transform, submitted.Materials, submitted.FirstDraw, draw);
 }
 
@@ -2564,7 +2585,7 @@ static float GetMeshRadius(const glm::mat4& transform, const AABB& box)
 // The foliage's copies into a shadow map (FoliageRenderer::CollectShadowDraws: the cells in its view, within the
 // foliage's shadow distance of the camera), instanced as in the main view: the leaves' holes let the light through
 static void DrawFoliageShadowCasters(ShadowPass& pass, const glm::mat4& viewProjection, const glm::vec4 planes[6], const glm::vec3* lightCenter,
-	float lightRadius)
+	float lightRadius, float smallest)
 {
 	RHI::Buffer* instances = FoliageRenderer::GetInstanceBuffer();
 	if (!s_ViewOptions.Foliage || !FoliageRenderer::HasCopies() || !instances || !s_ShadowPipelineInstanced.IsValid())
@@ -2572,7 +2593,7 @@ static void DrawFoliageShadowCasters(ShadowPass& pass, const glm::mat4& viewProj
 		return;
 	}
 	static std::vector<FoliageRenderer::Draw> draws;
-	FoliageRenderer::CollectShadowDraws(planes, s_Data.SceneData.SceneCamera.Camera.GetPosition(), draws, lightCenter, lightRadius);
+	FoliageRenderer::CollectShadowDraws(planes, s_Data.SceneData.SceneCamera.Camera.GetPosition(), draws, lightCenter, lightRadius, smallest);
 	for (const FoliageRenderer::Draw& draw : draws)
 	{
 		RHI::BindingSet* materialSet = draw.Material->IsCutout() ? draw.Material->GetBindingSet() : nullptr;
@@ -2602,7 +2623,7 @@ static void DrawFoliageShadowCasters(ShadowPass& pass, const glm::mat4& viewProj
 }
 
 // leastLod: the models at this level of detail at least; smallest: the meshes whose box's half diagonal is under it (meters)
-// left out
+// left out, and the skinned models whose box's is
 static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProjection, const glm::vec3* lightCenter = nullptr, float lightRadius = 0.0f,
 	uint32_t leastLod = 0, float smallest = 0.0f)
 {
@@ -2631,7 +2652,8 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 		if (s_ViewOptions.FrustumCulling)
 		{
 			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
-			if (IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f))
+			if (IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f) ||
+				(skinned && glm::length(boundsMax - boundsMin) * 0.5f < smallest))
 			{
 				continue;
 			}
@@ -2707,7 +2729,7 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 		}
 		drawn++;
 	}
-	DrawFoliageShadowCasters(pass, viewProjection, planes, lightCenter, lightRadius);
+	DrawFoliageShadowCasters(pass, viewProjection, planes, lightCenter, lightRadius, smallest);
 	return drawn;
 }
 
@@ -2804,8 +2826,8 @@ static void RecordGlassShadowLayer(ShadowPass& pass, const GlassShadowMap& map, 
 // Some cascades are kept for a frame or two: their layers and their matrices stay as they were drawn.
 // The farthest cascade is drawn every other frame (the speed PR, 2026-12-07: in the shooter's base it had most of the sun's
 // shadow draws, 900 of 1200, and half its time). On a phone's quality levels (RenderSettings::ShadowsInTurn) the nearest one is
-// drawn every frame and the three others one after the other, a cascade each frame: most of their cost is vertices, which
-// a phone's GPU has less speed for. Not kept when the sun or the shadow settings changed, or when the cascade moved more
+// drawn every frame and the three others in turn: the second and the third every third frame, the farthest every sixth. Most of
+// their cost is vertices, which a phone's GPU has less speed for. Not kept when the sun or the shadow settings changed, or when the cascade moved more
 // than an eighth of its width (the camera turned fast or jumped), or when something moves fast where it is used (a racing car:
 // its shadow would lie behind it and jump, two frames long and then right again).
 struct KeptCascade
@@ -2875,7 +2897,9 @@ static bool KeepsCascade(uint32_t cascade, const ShadowCascade& fresh)
 {
 	const KeptCascade& kept = s_KeptCascades[cascade];
 	// How long a cascade is good for: until its next turn
-	const uint32_t frames = s_RenderSettings.ShadowsInTurn ? (cascade == 0 ? 1 : ShadowCascadeCount - 1) : (cascade == ShadowCascadeCount - 1 ? 2 : 1);
+	static constexpr uint32_t turns[ShadowCascadeCount] = { 1, 3, 3, 6 };
+	const bool farthest = cascade == ShadowCascadeCount - 1;
+	const uint32_t frames = s_RenderSettings.ShadowsInTurn ? turns[cascade] : (farthest ? 2 : 1);
 	if (kept.Age == 0 || kept.Age >= frames)
 	{
 		return false;
@@ -2975,8 +2999,8 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 		Profiler::Scope cascadeScope(commandList, "Cascade " + std::to_string(cascade), "One layer of the sun's shadow map: every "
 			"shadow caster in the cascade's view drawn from the sun into it, with the cascade's light view and projection.");
 		BeginShadowPass(pass, s_ShadowMap, cascade, depthBias, slopeBias);
-		DrawShadowCasters(pass, s_ShadowCascades[cascade].ViewProjection, nullptr, 0.0f, CascadeModelLods[cascade],
-			s_ShadowCascades[cascade].TexelWorldSize * LeastCasterTexels);
+		DrawShadowCasters(pass, s_ShadowCascades[cascade].ViewProjection, nullptr, 0.0f, CascadeModelLods[cascade] + s_RenderSettings.ShadowModelLod,
+			s_ShadowCascades[cascade].TexelWorldSize * (cascade >= ShadowCascadeCount / 2 ? std::max(s_RenderSettings.LeastFarCaster, LeastCasterTexels) : LeastCasterTexels));
 		s_ShadowMap.EndPass(commandList, cascade);
 		RecordGlassShadowLayer(pass, s_ShadowGlass, s_ShadowMap, cascade, s_ShadowCascades[cascade].ViewProjection, glm::vec4(s_Lights.Sun.GetDirection(), 0.0f),
 			depthBias, slopeBias);
@@ -3114,6 +3138,13 @@ static void InstanceStaticMeshes()
 // last: the camera is in their boxes, and what stands on them hides much of them
 static std::vector<std::pair<float, uint32_t>> s_NearestFirst;
 
+static bool IsTerrain(const SubmittedModel& submitted)
+{
+	RHI::BindingSet* terrainSet = nullptr;
+	TerrainRenderer::Uniforms terrainUniforms;
+	return !submitted.Model->IsSkinned() && TerrainRenderer::Find(submitted.Model.Raw(), terrainSet, terrainUniforms);
+}
+
 static void SortNearestFirst(const glm::vec3& cameraPosition)
 {
 	s_NearestFirst.clear();
@@ -3125,9 +3156,7 @@ static void SortNearestFirst(const glm::vec3& cameraPosition)
 			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
 			distance = glm::length(glm::clamp(cameraPosition, boundsMin, boundsMax) - cameraPosition);
 		}
-		RHI::BindingSet* terrainSet = nullptr;
-		TerrainRenderer::Uniforms terrainUniforms;
-		if (!s_SubmittedModels[m].Model->IsSkinned() && TerrainRenderer::Find(s_SubmittedModels[m].Model.Raw(), terrainSet, terrainUniforms))
+		if (IsTerrain(s_SubmittedModels[m]))
 		{
 			distance = std::numeric_limits<float>::max();
 		}
@@ -3148,10 +3177,9 @@ static OcclusionCulling::View GetOcclusionView()
 	return view;
 }
 
-// (not after a frame without the prepass, as a phone's quality levels have them: it is found from the prepass's depth)
 static bool HidesMeshes()
 {
-	return !s_PrepassSkipped && s_ViewOptions.OcclusionCulling && s_ViewOptions.FrustumCulling && !Application::Get()->GetCommandLine().NoOcclusionCulling;
+	return s_ViewOptions.OcclusionCulling && s_ViewOptions.FrustumCulling && !Application::Get()->GetCommandLine().NoOcclusionCulling;
 }
 
 // Occlusion culling of the main view: of the meshes in the camera's frustum, the ones hidden behind others (OcclusionCulling)
@@ -3265,6 +3293,16 @@ static void CullMainView()
 	glm::vec4 planes[6];
 	GetFrustumPlanes(s_CullingViewProjection, planes);
 
+	// A mesh this far away, in its own half diagonals, is smaller than the quality level's LeastMeshPixels
+	const ::Camera& camera = s_Data.SceneData.SceneCamera.Camera;
+	const float leastPixels = s_RenderSettings.LeastMeshPixels;
+	const float smallFrom = leastPixels > 0.0f ? std::abs(camera.GetProjectionMatrix()[1][1]) * 0.5f * (float)s_RenderSize.y / leastPixels : 0.0f;
+	const auto isTooSmall = [&](const glm::mat4& transform, const AABB& box)
+	{
+		return smallFrom > 0.0f && glm::length(glm::vec3(transform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f)) - camera.GetPosition()) >
+			GetMeshRadius(transform, box) * (smallFrom + 1.0f);
+	};
+
 	s_MeshInView.assign(s_PreviousDrawTransforms.size(), 1);
 	s_CulledBoxes.clear();
 	s_HiddenBoxes.clear();
@@ -3310,7 +3348,7 @@ static void CullMainView()
 			}
 			const AABB& box = meshes[s]->BoundingBox;
 			const glm::mat4& transform = s_DrawTransforms[submitted.FirstDraw + s];
-			if ((modelOutside || IsMeshOutsideFrustum(planes, transform, box)) && submitted.FirstDraw + s < s_MeshInView.size())
+			if ((modelOutside || IsMeshOutsideFrustum(planes, transform, box) || isTooSmall(transform, box)) && submitted.FirstDraw + s < s_MeshInView.size())
 			{
 				s_MeshInView[submitted.FirstDraw + s] = 0;
 				s_CullingStats.Culled++;
@@ -3346,20 +3384,14 @@ const Renderer::LodStats& Renderer::GetLodStats()
 // ChooseChunk). A cube face is 32 x 32 pixels: a meter at 100 m is far below one of them
 static constexpr float ProbeCaptureTerrainTolerance = 8.0f;
 
-// The quality level's wish to draw the meshes only once (RenderSettings::SkipPrepass): without ambient occlusion and screen-space reflections the
-// prepass only saves pixels that are covered later, which a phone's GPU does by itself. Whether this frame can: nothing in it needs the
-// G-buffer or the depth before the scene pass (known after CullMainView). Foliage and a cutout mesh drawn instanced have no
-// shader that cuts away by itself; the view models would be cut by the walls they reach into
+// The quality level's wish for no prepass (RenderSettings::SkipPrepass): without ambient occlusion and screen-space reflections nobody needs its
+// normals, and the scene pass can draw the depth first itself. Whether this frame can: nothing in it needs the
+// G-buffer or the depth before the scene pass. The decals find their normals from the depth then (Decals.glsl), and the occlusion
+// culling looks at the scene pass's depth
 static bool SkipsPrepass()
 {
-	if (!s_RenderSettings.SkipPrepass || s_RenderSettings.AmbientOcclusion.Enabled || s_ViewOptions.DebugView != 0 || GetViewAntialiasing() == AntialiasingMode::TAA ||
-		(s_RenderSettings.Reflections.Enabled && (s_RenderSettings.Reflections.ScreenSpace || ReflectionsTraceRays())) || Decals::HasDecals() ||
-		!s_SubmittedViewModels.empty() || (s_ViewOptions.Foliage && !FoliageRenderer::GetMainViewDraws().empty()))
-	{
-		return false;
-	}
-	const std::vector<FoliageRenderer::Draw>& instanced = MeshInstancing::GetDraws();
-	return std::none_of(instanced.begin(), instanced.end(), [](const FoliageRenderer::Draw& draw) { return draw.Material->IsCutout(); });
+	return s_RenderSettings.SkipPrepass && !s_RenderSettings.AmbientOcclusion.Enabled && s_ViewOptions.DebugView == 0 && GetViewAntialiasing() != AntialiasingMode::TAA &&
+		!(s_RenderSettings.Reflections.Enabled && (s_RenderSettings.Reflections.ScreenSpace || ReflectionsTraceRays()));
 }
 
 static void RecordProbeUpdate(RHI::CommandList* commandList)
@@ -3762,7 +3794,17 @@ void Renderer::GeometryPass()
 		Profiler::BeginFrame(drawList);
 		passes.Next("GPU timers read");
 
-		// The shadow maps first (the sun's, then the spot and point lights'): the geometry pass below samples them
+		// The light grid: which point and spot lights reach each cell of the camera's frustum, for the scene pass's pixels. Before
+		// the shadow maps: a compute pass between them and the scene would hold up the scene's vertices (ConvertState in VulkanCommandList.cpp)
+		{
+			Profiler::Scope gridScope(drawList, "Light Grid", "Clustered lighting: the camera's frustum in "
+				"24 x 14 x 32 cells, each listing the point and spot lights that reach into it (a compute pass, a thread per cell "
+				"against every light). A pixel then lights itself with its cell's lights only.");
+			::Camera& gridCamera = s_Data.SceneData.SceneCamera.Camera;
+			s_LightGrid.Record(s_FrameList.Get(), gridCamera.GetViewMatrix(), gridCamera.GetProjectionMatrix());
+		}
+
+		// The shadow maps (the sun's, then the spot and point lights'): the geometry pass below samples them
 		glm::vec3 casterBoundsMin, casterBoundsMax;
 		ComputeShadowCasterBounds(casterBoundsMin, casterBoundsMax);
 		RecordShadowPasses(s_FrameList.Get(), casterBoundsMin, casterBoundsMax);
@@ -3820,15 +3862,6 @@ void Renderer::GeometryPass()
 		}
 
 		passes.Next("Ray tracing scene, debug views");
-
-		// The light grid: which point and spot lights reach each cell of the camera's frustum, for the scene pass's pixels
-		{
-			Profiler::Scope gridScope(drawList, "Light Grid", "Clustered lighting: the camera's frustum in "
-				"24 x 14 x 32 cells, each listing the point and spot lights that reach into it (a compute pass, a thread per cell "
-				"against every light). A pixel then lights itself with its cell's lights only.");
-			::Camera& gridCamera = s_Data.SceneData.SceneCamera.Camera;
-			s_LightGrid.Record(s_FrameList.Get(), gridCamera.GetViewMatrix(), gridCamera.GetProjectionMatrix());
-		}
 
 		// The water's caustics: the meshes under the water (in the reflection and the scene pass) are lit through them
 		if (s_WaterSettings.Enabled)
@@ -3931,7 +3964,6 @@ void Renderer::GeometryPass()
 		// The G-buffer prepass: the opaque meshes' normals, roughness, motion and depth, before the scene pass
 		CullMainView();
 		const bool skipsPrepass = SkipsPrepass();
-		s_PrepassSkipped = skipsPrepass;
 		if (!skipsPrepass)
 		{
 			Profiler::Scope prepassScope(drawList, "G-Buffer Prepass", "The surface data of every pixel (normal, "
@@ -3955,20 +3987,29 @@ void Renderer::GeometryPass()
 				RecordModel(prepass, s_SubmittedModels[index], MeshPass::GBuffer);
 			}
 			// Last: they bind their instance buffers where the previous transforms were
-			RecordInstanced(prepass, MeshInstancing::GetDraws(), MeshInstancing::GetInstanceBuffer(), true);
+			RecordInstanced(prepass, MeshInstancing::GetDraws(), MeshInstancing::GetInstanceBuffer(), InstancedPass::GBuffer);
 			if (s_ViewOptions.Foliage)
 			{
-				RecordInstanced(prepass, FoliageRenderer::GetMainViewDraws(), FoliageRenderer::GetMainViewInstanceBuffer(), true);
+				RecordInstanced(prepass, FoliageRenderer::GetMainViewDraws(), FoliageRenderer::GetMainViewInstanceBuffer(), InstancedPass::GBuffer);
 			}
 			s_GBuffer.EndPass(prepass.CommandList);
 		}
+		// After the prepass, or without one after the scene pass (below): from the depth of the opaque meshes
 		// (frozen: what is hidden stays what it was)
-		if (HidesMeshes() && !s_CullingFrozen && s_CullingStats.Meshes - s_CullingStats.Culled >= OcclusionCulling::LeastMeshes)
+		auto recordOcclusionCulling = [&]()
 		{
+			if (!HidesMeshes() || s_CullingFrozen || s_CullingStats.Meshes - s_CullingStats.Culled < OcclusionCulling::LeastMeshes)
+			{
+				return;
+			}
 			Profiler::Scope occlusionDepthScope(drawList, "Occlusion Culling", "What hides what: a compute pass finds the farthest "
 				"depth in each block of 16 x 16 pixels, and the edges past which a moving camera sees. The CPU reads them a frame or "
 				"two later and doesn't draw the meshes hidden behind them.");
 			s_OcclusionCulling.Record(s_FrameList.Get(), s_GBuffer.GetDepthTexture(), GetOcclusionView(), FrameSlot());
+		};
+		if (!skipsPrepass)
+		{
+			recordOcclusionCulling();
 		}
 
 		passes.Next("Culling, G-buffer prepass");
@@ -4041,53 +4082,69 @@ void Renderer::GeometryPass()
 		sceneTarget.Depth = sceneDepth;
 		sceneTarget.ClearColor = RHI::Color(0.1f, 0.1f, 0.1f, 1.0f); // (the skybox covers what no mesh does)
 		sceneTarget.KeepDepth = !skipsPrepass;                       // the prepass's
+		Decals::Prepare(s_ScenePass.GetFramebufferInfo()); // (before the first bullet hole or skid mark: not while the player waits)
+		Trails::Prepare(s_ScenePass.GetFramebufferInfo());
 		s_ScenePass.Begin(scene, sceneTarget);
 
-		auto recordSkybox = [&]()
+		if (skipsPrepass)
+		{
+			// The depth first, in this same pass: a phone's GPU keeps it in its tile memory, where the prepass writes its images out to
+			// the memory and reads them back. Nearest first, the view models before all, as there
+			Profiler::Scope depthScope(drawList, "Depth First", "The depth of every mesh in the camera's view, without colors: "
+				"each pixel is then shaded once; and the terrains, shaded. For phones, in place of the G-buffer prepass.");
+			for (const SubmittedModel& submitted : s_SubmittedViewModels)
+			{
+				RecordModel(scene, submitted, MeshPass::Scene, true, true);
+			}
+			SortNearestFirst(s_Data.SceneData.SceneCamera.Camera.GetPosition());
+			for (const auto& [distance, index] : s_NearestFirst)
+			{
+				if (!IsTerrain(s_SubmittedModels[index]))
+				{
+					RecordModel(scene, s_SubmittedModels[index], MeshPass::Scene, false, true);
+				}
+			}
+			RecordInstanced(scene, MeshInstancing::GetDraws(), MeshInstancing::GetInstanceBuffer(), InstancedPass::SceneDepth);
+			if (s_ViewOptions.Foliage)
+			{
+				RecordInstanced(scene, FoliageRenderer::GetMainViewDraws(), FoliageRenderer::GetMainViewInstanceBuffer(), InstancedPass::SceneDepth, true);
+			}
+			// A terrain whole, behind them: it has most of a scene's triangles, and hides little of itself (Outpost's: 136 000 of 227 000)
+			for (const SubmittedModel& submitted : s_SubmittedModels)
+			{
+				if (IsTerrain(submitted))
+				{
+					RecordModel(scene, submitted, MeshPass::Scene, false, true);
+				}
+			}
+		}
 		{
 			Profiler::Scope skyboxScope(drawList, "Skybox", "The environment map on a cube around the camera: the "
 				"background wherever no mesh is drawn (only those pixels are shaded: the prepass's depth hides the rest).");
 			Renderer::RenderSkybox(scene);
-		};
-		if (!skipsPrepass)
-		{
-			recordSkybox();
 		}
 
 		{
 			Profiler::Scope meshesScope(drawList, "Opaque Meshes", "Every mesh in the camera's view (the others are "
 				"culled by their boxes), one draw call per mesh, with its material: the PBR fragment shader runs once for each covered "
 				"pixel (the depth test keeps only the surface the G-buffer prepass found in front). Usually the biggest part of the frame.");
-			if (skipsPrepass)
+			for (const SubmittedModel& submitted : s_SubmittedModels)
 			{
-				// The nearest first, as the prepass does
-				SortNearestFirst(s_Data.SceneData.SceneCamera.Camera.GetPosition());
-				for (const auto& [distance, index] : s_NearestFirst)
-				{
-					RecordModel(scene, s_SubmittedModels[index], MeshPass::Scene, false, true);
-				}
-			}
-			else
-			{
-				for (const SubmittedModel& submitted : s_SubmittedModels)
+				if (!skipsPrepass || !IsTerrain(submitted))
 				{
 					RecordModel(scene, submitted, MeshPass::Scene);
 				}
 			}
-			RecordInstanced(scene, MeshInstancing::GetDraws(), MeshInstancing::GetInstanceBuffer(), false, skipsPrepass);
+			RecordInstanced(scene, MeshInstancing::GetDraws(), MeshInstancing::GetInstanceBuffer(), InstancedPass::Scene);
 			if (s_ViewOptions.Foliage)
 			{
-				RecordInstanced(scene, FoliageRenderer::GetMainViewDraws(), FoliageRenderer::GetMainViewInstanceBuffer(), false);
+				RecordInstanced(scene, FoliageRenderer::GetMainViewDraws(), FoliageRenderer::GetMainViewInstanceBuffer(), InstancedPass::Scene);
 			}
 			// The view models last (Shooter E2): their own camera, in front of everything
 			for (const SubmittedModel& submitted : s_SubmittedViewModels)
 			{
 				RecordModel(scene, submitted, MeshPass::Scene, true);
 			}
-		}
-		if (skipsPrepass)
-		{
-			recordSkybox(); // where the meshes left the depth cleared
 		}
 		// The trails' marks on the opaque surfaces (the water and the glass, next, see them)
 		if (Trails::HasPoints())
@@ -4110,7 +4167,7 @@ void Renderer::GeometryPass()
 			s_ScenePass.Pause(scene);
 			makeDepthReadable();
 			Decals::Record(s_FrameList.Get(), frameSet, sceneColor, s_GBuffer, sceneCamera.GetProjectionMatrix() * sceneCamera.GetViewMatrix(),
-				FrameSlot());
+				FrameSlot(), !skipsPrepass);
 			s_ScenePass.Continue(scene);
 		}
 		if (s_Probes.ShowsSpheres())
@@ -4196,6 +4253,10 @@ void Renderer::GeometryPass()
 		// Linear Depth debug view), the debug drawings test against it in their shader
 		makeDepthReadable();
 		s_HasLastSceneColor = IsSceneColorLit(); // (for the next frame's reflections)
+		if (skipsPrepass)
+		{
+			recordOcclusionCulling();
+		}
 
 		// The particles, over everything drawn so far (the water and the glass too)
 		if (Particles::HasEmitters())
@@ -4867,8 +4928,35 @@ static RHI::BindingSet* GetViewportCompositeBindingSet(const std::array<RHI::Tex
 	return s_CompositeRHI.BindingSet.Get();
 }
 
+// Whether the last pass of the picture (the enlargement, then the UI) can draw into the window's back buffer itself, not into an
+// image that CompositePass then copies there: on a phone each pass over the whole screen costs over a millisecond. Only the
+// simple enlargement can turn the picture as the screen is; the editor shows the image in its Viewport panel
+static RHI::Texture* DrawsIntoWindow(bool spatial, bool overlay, uint32_t width, uint32_t height, PassHelpers::PictureTarget& target)
+{
+	RHI::Swapchain* swapchain = RHI::GetDevice()->GetSwapchain();
+	RHI::Texture* backBuffer = swapchain && !s_RecordUserInterface && spatial && !overlay && s_Upscaler.IsSimple() ?
+		swapchain->GetBackBuffer(swapchain->GetCurrentBackBufferIndex()) : nullptr;
+	if (!backBuffer)
+	{
+		return nullptr;
+	}
+	PassHelpers::PictureTarget window;
+	window.Format = backBuffer->GetDesc().Format;
+	window.Size = glm::uvec2(backBuffer->GetDesc().Width, backBuffer->GetDesc().Height);
+	window.Turns = swapchain->GetQuarterTurns();
+	window.Flipped = true;
+	const glm::uvec2 upright = window.Turns % 2 == 1 ? glm::uvec2(window.Size.y, window.Size.x) : window.Size;
+	if (upright != glm::uvec2(width, height))
+	{
+		return nullptr; // (the window was resized just now: the image, which CompositePass copies)
+	}
+	target = window;
+	return backBuffer;
+}
+
 void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 {
+	s_PictureInWindow = false;
 	// All through the RHI (R2.1 the tone mapping, R2.3b the antialiasing and the UI), on the frame's command list
 	Ref<Framebuffer> framebuffer = s_ViewportCompositeFramebuffer;
 	const uint32_t width = framebuffer->GetWidth();
@@ -5020,6 +5108,9 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 	commandList->DrawIndexed(draw);
 	Profiler::CountDraw(s_Data.QuadIndexBuffer->GetCount() / 3);
 
+	PassHelpers::PictureTarget target; // where the enlargement and the UI go
+	target.Format = pictureColor->GetDesc().Format;
+	target.Size = glm::uvec2(width, height);
 	if (targetColor != pictureColor)
 	{
 		// The picture smoothed and enlarged into the composite's target, where the UI goes on
@@ -5053,11 +5144,16 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 		{
 			s_Upscaler.PrepareOverlay(commandList, s_OverlayFramebuffer->GetRHIColorTexture(), s_SelectionMaskFramebuffer->GetRHIColorTexture());
 		}
+		if (RHI::Texture* backBuffer = DrawsIntoWindow(spatial, overlay, width, height, target))
+		{
+			pictureColor = backBuffer;
+			s_PictureInWindow = true;
+		}
 		PassHelpers::BeginRenderPass(commandList, pictureColor, RHI::LoadOp::Clear, clearColor, nullptr, spatial ? "Upscale sharpen" : "Antialiasing");
 		Profiler::CountRenderPass(width, height);
 		if (spatial)
 		{
-			s_Upscaler.RecordFinish(commandList, pictureColor->GetDesc().Format);
+			s_Upscaler.RecordFinish(commandList, target);
 		}
 		else
 		{
@@ -5074,13 +5170,16 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 		Profiler::Scope uiScope(commandList, "UI", "The game UI: the canvases' images and text as quads, over the "
 			"finished image (after tonemapping, so their colors are the colors given). Text is read from signed distance field "
 			"font atlases, sharp at any size. The debug overlay (F3) is drawn with it.");
-		s_UI.Record(commandList, s_UIDrawList, pictureColor->GetDesc().Format, width, height, uniforms.Exposure, s_TonemapHuePreservation);
+		s_UI.Record(commandList, s_UIDrawList, target, width, height, uniforms.Exposure, s_TonemapHuePreservation);
 	}
 
 	// The picture sampled after it (the window's image, the Viewport panel, a copy)
 	commandList->EndRenderPass();
-	commandList->SetTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-	commandList->CommitBarriers();
+	if (!s_PictureInWindow)
+	{
+		commandList->SetTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+		commandList->CommitBarriers();
+	}
 }
 
 // The window's image (Present.glsl) through the RHI: its shaders, binding layout and sampler (CreatePresentRHI); the
@@ -5152,6 +5251,10 @@ void Renderer::CompositePass()
 	if (!backBuffer)
 	{
 		RecordUserInterface(nullptr); // (WebGPU's window has none for this frame: the user interface's frame ends undrawn)
+	}
+	else if (s_PictureInWindow)
+	{
+		s_PictureInWindow = false; // (drawn: ViewportCompositePass)
 	}
 	else if (bindings)
 	{
@@ -5265,7 +5368,7 @@ void Renderer::Draw(::Camera* camera)
 	// their levels of detail from this camera, in every pass
 	TerrainRenderer::Update(*s_Scene);
 	FoliageRenderer::Update(*s_Scene); // on the terrains' heights
-	TerrainRenderer::SetViewPosition(glm::vec3(glm::inverse(camera->GetViewMatrix())[3]), s_DetailZoom);
+	TerrainRenderer::SetViewPosition(glm::vec3(glm::inverse(camera->GetViewMatrix())[3]), s_DetailZoom, s_RenderSettings.TerrainLodScale);
 	stages.Next("Environment, lights, water, probes, terrains");
 
 	// Shadow map resolutions that differ from the settings (changed in the panel, a scene opened): the maps are recreated

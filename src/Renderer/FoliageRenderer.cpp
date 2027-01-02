@@ -57,6 +57,7 @@ namespace FoliageRenderer
 		glm::vec3 Min = glm::vec3(0.0f), Max = glm::vec3(0.0f);
 		float DrawDistance = 0.0f, ShadowDistance = 0.0f, ImpostorFade = 0.0f;
 		uint32_t Cell = 0; // in s_CellBoxes
+		float Radius = 0.0f; // half the diagonal of its largest copy's box
 	};
 
 	static std::unordered_map<EntityID, ComponentState> s_Components;
@@ -324,6 +325,7 @@ namespace FoliageRenderer
 						card[0][3] = card[1][3] = 0.0f;
 						card[2][3] = 1.0f;
 						s_Cards.push_back(card);
+						range.Radius = std::max(range.Radius, glm::length(glm::vec3(boxTransform[1])) * glm::length(kind.BoundsMax - kind.BoundsMin) * 0.5f); // (its scale is one number)
 						for (int corner = 0; corner < 8; corner++)
 						{
 							const glm::vec3 point((corner & 1) ? kind.BoundsMax.x : kind.BoundsMin.x, (corner & 2) ? kind.BoundsMax.y : kind.BoundsMin.y,
@@ -655,11 +657,11 @@ namespace FoliageRenderer
 		return s_MainCount > 0 ? s_MainBuffer.Get() : nullptr;
 	}
 
-	void CollectShadowDraws(const glm::vec4 planes[6], const glm::vec3& viewPosition, std::vector<Draw>& draws, const glm::vec3* lightCenter, float lightRadius)
+	void CollectShadowDraws(const glm::vec4 planes[6], const glm::vec3& viewPosition, std::vector<Draw>& draws, const glm::vec3* lightCenter, float lightRadius, float smallest)
 	{
 		MakeDraws(draws, [&](const Range& range)
 		{
-			if (DistanceToBox(viewPosition, range.Min, range.Max) > range.ShadowDistance)
+			if (DistanceToBox(viewPosition, range.Min, range.Max) > range.ShadowDistance || range.Radius < smallest)
 			{
 				return false;
 			}

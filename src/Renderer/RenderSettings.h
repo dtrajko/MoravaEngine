@@ -55,6 +55,10 @@ struct RenderSettings
 	// Not saved: the quality tier's, for a GPU as weak as a phone's (docs/android/Android_Export_Plan.html, #phase-4-1-built)
 	bool SimpleLighting = false;         // fewer texture lookups in a lit pixel (u_SimpleLighting, Include/FrameSet.glslh)
 	bool ShadowsInTurn = false;          // of the sun's shadow map only the nearest cascade each frame, the three others one after the other
+	uint32_t ShadowModelLod = 0;         // in the sun's shadow map the models this many levels of detail coarser
+	float TerrainLodScale = 1.0f;        // the error a terrain's coarser levels may have, times this
+	float LeastMeshPixels = 0.0f;        // the main view leaves out a mesh smaller than this many pixels (half its box's diagonal; a skinned one never)
+	float LeastFarCaster = 2.0f;         // the sun's two far cascades leave out what is smaller than this many of their texels (half its box's diagonal)
 	bool SkipPrepass = false;            // the meshes drawn once, without the G-buffer, while nothing needs it (Renderer: SkipsPrepass)
 	bool SimpleUpscaling = false;        // the small picture enlarged in one cheap pass (Upscaler)
 	bool SmallBloom = false;             // the bloom starts at a quarter of the picture's width and height, not at half

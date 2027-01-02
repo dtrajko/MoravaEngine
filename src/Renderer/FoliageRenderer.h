@@ -72,9 +72,9 @@ namespace FoliageRenderer
 	const std::vector<Draw>& GetMainViewDraws();
 	RHI::Buffer* GetMainViewInstanceBuffer(); // the main view's draws' instances (null: none this frame)
 	// A shadow map's view: the cells in its frustum within the shadow distance of the camera (and within lightRadius of
-	// lightCenter, a spot or point light's)
+	// lightCenter, a spot or point light's). smallest: without the species whose half diagonal is under it (meters)
 	void CollectShadowDraws(const glm::vec4 planes[6], const glm::vec3& viewPosition, std::vector<Draw>& draws, const glm::vec3* lightCenter = nullptr,
-		float lightRadius = 0.0f);
+		float lightRadius = 0.0f, float smallest = 0.0f);
 
 	RHI::Buffer* GetInstanceBuffer(); // every copy as its model, for the shadow maps (null: no copies)
 	bool HasCopies();

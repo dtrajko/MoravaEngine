@@ -135,7 +135,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#phase-1">Phase 1: platform seams, on the desktop</a> (<a href="#phase-1-1-built">1.1</a>, <a href="#phase-1-2-built">1.2</a> and <a href="#phase-1-3-built">1.3</a> as built)</li>
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
       <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a>, <a href="#phase-3-2-built">3.2</a> as built)</li>
-      <li><a href="#phase-4">Phase 4: mobile textures and rendering</a> (<a href="#phase-4-1-built">4.1</a>, <a href="#phase-4-2-built">4.2</a> as built)</li>
+      <li><a href="#phase-4">Phase 4: mobile textures and rendering</a> (<a href="#phase-4-1-built">4.1</a>, <a href="#phase-4-2-built">4.2</a>, <a href="#phase-4-3-built">4.3</a> as built)</li>
       <li><a href="#phase-5">Phase 5: touch controls and the app's life</a> (<a href="#phase-5-1-built">5.1</a>, <a href="#phase-5-1-1-built">5.1.1</a>, <a href="#phase-5-2-built">5.2</a> as built)</li>
       <li><a href="#phase-6">Phase 6: Build Game for Android</a></li>
       <li><a href="#phase-7">Phase 7: Play Store release</a></li>
@@ -486,7 +486,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
   </ul>
   <div class="box warn"><b>The low end decides the renderer</b>The common phone GPUs are small: two to four cores (Mali-G52, Mali-G57, Adreno 610), often on 3–4 GB of RAM and screens of 2400×1080 or more. A deferred G-buffer, GTAO and bloom leave them little to spare. If Phase 2's frame times on the low-end phones are far from 33 ms even at a render scale of 0.5, a forward path for Mobile Low moves from "Risks" into this phase.</div>
   <div class="box note"><b>Done when</b>Coin Collector runs at 40 fps for 15 minutes on every phone in the matrix at the tier <code>QualityTier</code> picks for it, without thermal throttling bringing it under 30 fps. (The goal since 2027-01-02: 40 to 60 fps; it was 30. On a 120 Hz screen 40 is even: each picture stays for three refreshes, 25 ms.) The APK size, peak memory and the tier and render scale each phone got are written here.</div>
-  <p>In three PRs: 4.1 the phone's quality levels and cheaper passes, 4.2 ASTC textures, 4.3 tiles, memory and frame pacing.</p>
+  <p>In four PRs: 4.1 the phone's quality levels and cheaper passes, 4.2 ASTC textures, 4.3 tiles and triangles, and then 4.4, in which the GPU works on two frames at once. Memory and a measured 15 minutes of play follow.</p>
   <div class="box note" id="phase-4-1-built"><b>4.1, speed: as built (2027-01-01)</b>
     <ul>
       <li><b>Measured</b> on the Redmi (Mali-G57 MC2), Sample's Level 1, 2400 × 1080, the frame rate limit off:
@@ -504,10 +504,10 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>Shadows in turn</b>: the nearest cascade every frame, the three others every 3rd frame each, never two of them together. The probes' own sun map every 8th update.</li>
       <li><b>No prepass</b> where nothing needs it: the GPU sorts out hidden pixels by itself, and the meshes are drawn nearest first. Grass, decals and a weapon in view still need it; then it runs, with occlusion culling.</li>
       <li><b>The choice on a phone</b>: the highest level that should be ready in 25 ms by the GPU's measured speed, else Mobile Low. The Redmi (speed 1.3) gets Mobile Low. Only phones get these two by themselves; the games' Settings list them only there. The Basic level of the renderer is used below speed 8 (<code>--no-basic</code>: not).</li>
-      <li><b>30 frames a second at most</b> on a phone until the player chooses: Project Settings &gt; On a Phone (<code>PhoneFrameRateLimit</code>).</li>
+      <li><b>30 frames a second at most</b> on a phone until the player chooses: Project Settings &gt; On a Phone (<code>PhoneFrameRateLimit</code>). Racing has 40 since <a href="#phase-4-3-built">4.3</a>.</li>
       <li><b>Where the time goes now</b> (Mobile Low, no overlay): the opaque meshes 18.9 ms, the picture scaled up with the UI 3.8, the sun's shadows 3.3, the probes 2.6, glass 2.5 and its copy of the picture 2.0, FXAA 1.3, the window 1.2; other cameras 7.7 in every 8th frame.</li>
       <li><b>The phone slows down after about 4 seconds</b>: every pass by 10 to 15 % at once, so its GPU's clock goes down. Level 2 held 29 to 30 FPS until then. A steady 30 needs a frame of about 28 ms, not 33 (4.3).</li>
-      <li><b>What is missing in the picture</b>: point lights cast no shadows at Mobile and Mobile Low, and can't at the Basic level, which has no cube map arrays. Level 1 is lit by a lamp, so there the hero and the moving platform have no shadow on the floor. That makes a jump harder to judge: a simple round shadow under the hero is an idea for 4.3.</li>
+      <li><b>What is missing in the picture</b>: point lights cast no shadows at Mobile and Mobile Low, and can't at the Basic level, which has no cube map arrays. Level 1 is lit by a lamp, so there the hero and the moving platform have no shadow on the floor. That makes a jump harder to judge: a simple round shadow under the hero is an idea for later.</li>
       <li><b>Tried</b>: half precision in the lighting shader gave 24.2 FPS in place of 22.6, without a check of what it does to the picture: for 4.3. Without the probes' visibility test: 23.8, not worth light through walls.</li>
       <li><b>Checked on the computer</b>: Sample, Outpost and Racing at the new levels and at Medium or High (no validation messages), all shaders for DirectX 12 and WebGPU. Not checked: other phones (the limits for Mobile and Low on faster ones are calculated), Outpost and Racing on a phone, 15 minutes of play and its heat.</li>
     </ul>
@@ -531,6 +531,30 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>For 4.3</b>: the large items in memory are now others: four environment cubes 80 MB, four framebuffers' depth 45 MB and color 38 MB, three shadow maps 34 MB.</li>
       <li><b>Outpost's pack</b>, made for a test only: 107.6 MB for phones, 131.7 MB for the desktop (which has DirectX 12's or WebGPU's shaders as well); 96 maps cooked within the 20 s the pack takes.</li>
       <li><b>Not checked</b>: other phones; a game with many maps on a phone; a phone without ASTC (only with the switch).</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-4-3-built"><b>4.3, tiles and triangles: as built (2027-01-02)</b>
+    <ul>
+      <li><b>Measured</b> on the Redmi, frame rate limit off, 20 seconds of walking, shooting or driving by test fingers:
+        <table>
+          <tr><th>FPS</th><th>Before, full overlay</th><th>Now, full overlay</th><th>Now, no overlay</th><th>GPU, ms (no overlay)</th></tr>
+          <tr><td>Outpost, Base</td><td>20.2</td><td>30.1</td><td>32.6</td><td>29.9</td></tr>
+          <tr><td>Outpost, BaseNight</td><td>22.7</td><td>34.1</td><td>35.6</td><td>27.3</td></tr>
+          <tr><td>Racing, Circuit</td><td>37.1</td><td>52.0</td><td>54.6</td><td>17.2</td></tr>
+          <tr><td>Coin Collector, Level 1</td><td>23 to 26</td><td>35.0</td><td>36.6</td><td>26.6</td></tr>
+        </table>
+        Racing is over the goal of 40 and is limited to a steady 40 on a phone. <b>Outpost isn't there yet.</b></li>
+      <li><b>What the time goes to</b>: with nearly all pixels cut away (a scissor of 16 &times; 16) Outpost's frame still took 14.8 of its 32 ms, Racing's 10.8. So about half of the work is triangles, and a phone's GPU does it before the pixels. The numbers of single passes can't be trusted there, because the passes overlap: only whole frames were compared.</li>
+      <li><b>Fewer triangles</b>, in Outpost's first view 786 000 before, about 350 000 now: coarser models in the sun's shadow (<code>ShadowModelLod</code>), a terrain that gets coarser sooner (<code>TerrainLodScale</code>), no meshes under 3 pixels (<code>LeastMeshPixels</code>: 24 000 triangles of signs on the floor were 2 or 3 pixels large), no small things in the two far shadow maps (<code>LeastFarCaster</code>), levels of detail for the player's soldier, and the terrain drawn once, not twice.</li>
+      <li><b>Less memory traffic</b>: no G-buffer prepass any more where grass, decals or a weapon needed it. In its place the depth is drawn first <i>in the same pass</i> as the picture (<code>DepthOnly_*.glsl</code>), so it never leaves the tile memory. Decals take the surface's direction from the depth. The last pass draws straight into the window's image.</li>
+      <li><b>Other savings</b>: the light grid sorts the lights in two steps (first per block of cells); the farthest shadow map is drawn every 6th frame; colors and directions in half precision at the Basic level (<code>HALF</code>, <code>PBRCommon.glslh</code>).</li>
+      <li><b>Half precision has traps</b>: in <code>ndfGGX</code> it left black specks in the grass, and a smooth floor's highlight came out as stripes. The highlight is now computed from the sine, in full precision.</li>
+      <li><b>No gain</b>: narrower waits inside a frame (30.4 in place of 30.7 FPS, within the error). They stay, because 4.4 needs them.</li>
+      <li><b>Coin Collector</b>: the camera stick of 5.1.1 is gone. A finger anywhere on the free screen turns the camera, a short tap there swings it behind the hero (<code>LookTap</code>: a look area can be tapped like a stick). The cameras' near plane is at 5 cm, not 1: the walls' corners had teeth on the phone.</li>
+      <li><b>Outpost</b>: a <b>Run</b> button switches between walking and running and lights up while running; a tap on the left stick does the same, as the pressed stick on a gamepad. The stick pushed all the way no longer runs by itself. The objectives are 1.45 times as large, except beside the full statistics.</li>
+      <li><b>Checked on the computer</b>: Vulkan (also for missing waits), DirectX 12 and WebGPU, at the normal and the Basic level, no messages.</li>
+      <li><b>For 4.4</b>: today the GPU starts a frame only when the one before is finished. The next frame's triangles could be sorted while this one's pixels are drawn. Each buffer that the CPU writes every frame then needs a copy per frame.</li>
+      <li><b>Left for later</b>: 15 minutes of play and its heat, memory (see 4.2), single slow frames in Outpost's fights (50 to 75 ms), cards in place of whole trees in the far shadow map.</li>
     </ul>
   </div>
 </section>
@@ -570,7 +594,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
   <div class="box note" id="phase-5-1-1-built"><b>5.1.1, the camera stick: as built (2027-01-02)</b>
     <ul>
       <li><b>Why</b>: the first game played by real thumbs went well, but the camera couldn't be turned. It could, by a finger on the free part of the screen, which nothing showed. And the camera doesn't follow a hero who walks towards it, so the next platform was often behind the player.</li>
-      <li><b>A second stick</b> at the bottom right (<code>RightStick</code>) turns the camera around the hero, as fast as a gamepad's. Jump is at its top left, for the same thumb; View is smaller and under Pause. A finger on the rest of the screen still turns the view as before.</li>
+      <li><b>A second stick</b> at the bottom right (<code>RightStick</code>) turns the camera around the hero, as fast as a gamepad's. Jump is at its top left, for the same thumb; View is smaller and under Pause. A finger on the rest of the screen still turns the view as before. (Gone again in <a href="#phase-4-3-built">4.3</a>: the finger on the screen is enough, and the tap works there.)</li>
       <li><b>A tap on it</b> swings the camera behind the hero in 0.35 s (<code>CameraFollow.CenterSeconds</code>). On a gamepad: the right stick pressed.</li>
       <li><b>In the engine</b>: a stick touched for less than 0.3 s and pushed less than 20 % is a tap, a button with <code>Tap</code> after the stick's name: <code>{ Touch: RightStickTap }</code>. Any game can bind it.</li>
       <li><b>Statistics</b> in the Sample's Settings: Off, FPS only, Full (F3's overlay), kept for the next start; for scripts <code>Screen.DebugOverlay</code>. <i>FPS only</i> is one line in the top-right corner, left of a phone's buttons there. Over the full overlay the sticks and buttons are drawn once more.</li>
@@ -582,7 +606,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>In the engine</b>: a touch button can have a <b>Drag Control</b> (<code>UITouchControlComponent::DragControl</code>): the finger that holds it is a look area of that name as well. Everything below where one thumb does two things is made with it.</li>
       <li><b>Racing</b> (<code>Assets/Prefabs/TouchControls.mprefab</code>, <code>Scripts/TouchControls.cs</code>): a steering stick for the left thumb; Gas, Brake and Drift for the right one; Pause and Reset at the top right. The dials move to the top right on a phone.</li>
       <li><b>Racing's manual gearbox</b>: the thumb on a pedal can't tap a gear button as well. So Gas slid up, towards the + above it, shifts up, and Brake slid up shifts down; the pedal stays pressed. A little down and up again is the next gear. + and &minus; can be tapped too, and + lights up when the engine is ready for the next gear. With the automatic they aren't there.</li>
-      <li><b>Outpost</b>: a stick (pushed a little: quiet steps; all the way forward: running), and Fire, Aim, Jump, Crouch, Reload, Swap. The thumb on Fire or Aim also turns the view. Use and Drag are there only when there is something to use or drag, Light only by night. The minimap opens the big map, the ammunition changes the rifle's fire mode.</li>
+      <li><b>Outpost</b>: a stick (pushed a little: quiet steps; all the way forward: running, since <a href="#phase-4-3-built">4.3</a> by the Run button or a tap on the stick), and Fire, Aim, Jump, Crouch, Reload, Swap. The thumb on Fire or Aim also turns the view. Use and Drag are there only when there is something to use or drag, Light only by night. The minimap opens the big map, the ammunition changes the rifle's fire mode.</li>
       <li><b>Outpost's sniper rifle</b>: Aim is a tap, not held, and says what the next one does: 4x, 10x, Exit. While scoped the left thumb has <i>Hold breath</i>, and Jump is away. <b>Reload</b> lights up at the last quarter of the magazine; Fire on an empty one reloads too.</li>
       <li><b>Settings</b> of both games on a phone: no mouse, window and keys; Statistics (Off, FPS only, Full) in place of Display; 40 among the frame rate limits, on computers too. Hints about keys are gone.</li>
       <li><b>Three apps</b>: <code>Tools/Android/Build-Games.ps1</code> makes Outpost, Morava Racing and Coin Collector, each with its own name, package, saved data and icon (<code>Build-App.ps1 -Icon</code>), side by side on the phone: 132, 56 and 71 MB. Outpost got an icon, which its Windows build has now too.</li>

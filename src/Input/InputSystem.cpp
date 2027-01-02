@@ -287,7 +287,10 @@ void InputSystem::Update(void* window, bool enabled, float frameTime)
 			state.Held = value != glm::vec2(0.0f);
 		}
 		state.Value = value;
-		state.Binding = binding;
+		if (binding >= 0 || !state.PressedSinceFixed)
+		{
+			state.Binding = binding; // (a short press the fixed step hasn't seen yet: still where it came from)
+		}
 		state.PressedThisFrame = state.Held && !wasHeld;
 		state.ReleasedThisFrame = !state.Held && wasHeld;
 		state.PressedSinceFixed |= state.PressedThisFrame;

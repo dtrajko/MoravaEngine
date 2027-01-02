@@ -80,7 +80,7 @@ void LightGrid::Record(RHI::CommandList* commandList, const glm::mat4& view, con
 	state.Bindings = { m_Set.Get() };
 	commandList->SetComputeState(state);
 	commandList->SetDrawConstants(push);
-	commandList->Dispatch((CellCount + 63) / 64);
+	commandList->Dispatch(GridX / GroupX, GridY / GroupY, GridZ); // a group of threads for each block of cells
 	// Read by the fragment shaders of this frame's passes, through the frame set
 	commandList->SetBufferState(m_Buffer.Get(), RHI::ResourceStates::ShaderResource);
 	commandList->CommitBarriers();

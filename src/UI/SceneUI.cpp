@@ -124,7 +124,7 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 			std::chrono::duration<double>(std::chrono::steady_clock::now() - held.Since).count() < s_TapSeconds)
 		{
 			const UITouchControlComponent& control = m_Scene->Get<UITouchControlComponent>(held.Control);
-			if (control.Kind == TouchControlKind::Stick)
+			if (control.Kind != TouchControlKind::Button)
 			{
 				InputTouchControl tap;
 				tap.Name = control.Control + "Tap";
@@ -179,12 +179,12 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 		};
 		control.Held = true;
 		control.Base = held.Base;
+		const glm::vec2 way = (touch.Position - held.Base) / std::max(control.Radius * FindElement(held.Control)->Scale, 1.0f);
+		held.Pushed |= glm::length(way) > s_TapPush;
 		switch (control.Kind)
 		{
 			case TouchControlKind::Stick:
-				control.Push = (touch.Position - held.Base) / std::max(control.Radius * FindElement(held.Control)->Scale, 1.0f);
-				control.Push /= std::max(glm::length(control.Push), 1.0f);
-				held.Pushed |= glm::length(control.Push) > s_TapPush;
+				control.Push = way / std::max(glm::length(way), 1.0f);
 				state.Value = glm::vec2(control.Push.x, -control.Push.y);
 				break;
 			case TouchControlKind::LookArea:
@@ -310,6 +310,13 @@ bool SceneUI::SelfTestTouchControls()
 	expect(ui.GetTouchControls().size() == 1 && is("StickTap", glm::vec2(1.0f, 0.0f)), "a tap on a stick");
 	update({ finger(1, InputTouchPhase::Began, glm::vec2(200.0f, 300.0f)) });
 	expect(ui.GetTouchControls().size() == 1 && is("Stick", glm::vec2(0.0f)), "a tap lasts one frame");
+	update({ finger(7, InputTouchPhase::Began, glm::vec2(600.0f, 100.0f)) });
+	update({ finger(7, InputTouchPhase::Ended, glm::vec2(605.0f, 100.0f)), finger(8, InputTouchPhase::Began, glm::vec2(600.0f, 100.0f)) });
+	expect(is("LookTap", glm::vec2(1.0f, 0.0f)), "a tap on a look area");
+	update({ finger(8, InputTouchPhase::Moved, glm::vec2(650.0f, 100.0f), glm::vec2(50.0f, 0.0f)) });
+	update({ finger(8, InputTouchPhase::Ended, glm::vec2(600.0f, 100.0f)) });
+	expect(ui.GetTouchControls().empty(), "a finger that moved over a look area is no tap");
+	update({ finger(1, InputTouchPhase::Began, glm::vec2(200.0f, 300.0f)) });
 	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(200.0f, 300.0f)), finger(6, InputTouchPhase::Began, glm::vec2(650.0f, 350.0f)) });
 	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(200.0f, 300.0f)), finger(6, InputTouchPhase::Moved, glm::vec2(700.0f, 350.0f), glm::vec2(50.0f, 0.0f)) });
 	expect(is("Fire", glm::vec2(1.0f, 0.0f)) && is("Look", glm::vec2(108.0f, 0.0f)), "a button whose finger turns the view");

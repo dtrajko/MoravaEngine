@@ -161,12 +161,12 @@ return environment * EnvironmentVisibility(P, N, V, R);</pre>
 <p>A level between two is blended by the GPU. The levels were made for i / 10, but the shader asks for roughness × 11, so a roughness of 0.5 reads level 5.5, made for 0.55:
 reflections are a touch blurrier than the number says.</p>
 <p>Then the table, and the two parts together (<code>Lr</code> is the mirrored direction):</p>
-<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 F = fresnelSchlickRoughness(F0, m_Params.NdotV, m_Params.Roughness);
-vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">HALF vec3 F = fresnelSchlickRoughness(F0, m_Params.NdotV, m_Params.Roughness);
+HALF vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
 vec3 arriving = IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
 vec3 diffuse = m_Params.Albedo * arriving;
 ...
-vec2 specularBRDF = SampleBRDFLUT(m_Params.NdotV, m_Params.Roughness);
+HALF vec2 specularBRDF = SampleBRDFLUT(m_Params.NdotV, m_Params.Roughness);
 ...
 vec3 specular = reflected * (F0 * specularBRDF.x + specularBRDF.y);
 

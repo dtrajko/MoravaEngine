@@ -92,6 +92,7 @@ DRAW_CONSTANTS DecalDrawPush
 {
 	mat4 InverseViewProjection; // the frame's, as drawn (the jitter too): a pixel and its depth back to the world
 	vec4 ViewSize;              // xy: the pixels across and down; zw: their inverses
+	vec4 Options;               // x: 1 the G-buffer's normals, 0 from the depth (a frame without the prepass)
 } u_Draw;
 
 layout (location = 0) flat in uint v_Decal;
@@ -140,6 +141,31 @@ vec3 LightOnPaint(vec3 P, vec3 N)
 	return arriving + IndirectDiffuse(P, N, V) * WaterSkylightAt(P) * occlusion;
 }
 
+vec3 WorldAt(ivec2 pixel, float depth)
+{
+	vec2 ndc = (vec2(pixel) + 0.5) * u_Draw.ViewSize.zw * 2.0 - 1.0;
+	vec4 world = u_Draw.InverseViewProjection * vec4(ndc, depth, 1.0);
+	return world.xyz / world.w;
+}
+
+// The surface's own normal, from the places of the pixels beside it: across and down, on each the neighbor whose depth is nearer
+// to the pixel's (the other may lie past an edge)
+vec3 NormalFromDepth(ivec2 pixel, float depth, vec3 position)
+{
+	const ivec2 last = ivec2(u_Draw.ViewSize.xy) - 1;
+	vec3 along[2];
+	for (int axis = 0; axis < 2; axis++)
+	{
+		const ivec2 offset = axis == 0 ? ivec2(1, 0) : ivec2(0, 1);
+		const ivec2 before = max(pixel - offset, ivec2(0)), after = min(pixel + offset, last);
+		const float depthBefore = texelFetch(u_SceneDepth, before, 0).r, depthAfter = texelFetch(u_SceneDepth, after, 0).r;
+		const bool useAfter = before == pixel || (after != pixel && abs(depthAfter - depth) < abs(depthBefore - depth));
+		along[axis] = useAfter ? WorldAt(after, depthAfter) - position : position - WorldAt(before, depthBefore);
+	}
+	const vec3 normal = normalize(cross(along[0], along[1]));
+	return dot(normal, u_CameraPosition - position) < 0.0 ? -normal : normal;
+}
+
 void main()
 {
 	if (v_Away == 0u)
@@ -152,9 +178,7 @@ void main()
 	{
 		discard; // the sky; the first person's arms and gun
 	}
-	vec2 ndc = (vec2(pixel) + 0.5) * u_Draw.ViewSize.zw * 2.0 - 1.0;
-	vec4 world = u_Draw.InverseViewProjection * vec4(ndc, depth, 1.0);
-	vec3 worldPosition = world.xyz / world.w;
+	vec3 worldPosition = WorldAt(pixel, depth);
 
 	Decal decal = u_Decals[v_Decal];
 	vec3 local = (decal.Inverse * vec4(worldPosition, 1.0)).xyz;
@@ -165,7 +189,7 @@ void main()
 
 	// Turned away from the box's up: fading out from 70 degrees to 85 (a hole on a wall's corner stays on its face)
 	vec3 up = normalize(decal.World[1].xyz);
-	vec3 normal = texelFetch(u_SceneNormals, pixel, 0).xyz;
+	vec3 normal = u_Draw.Options.x > 0.5 ? texelFetch(u_SceneNormals, pixel, 0).xyz : NormalFromDepth(pixel, depth, worldPosition);
 	float facing = dot(normal, normal) > 1e-6 ? dot(normalize(normal), up) : 1.0;
 	float fade = smoothstep(0.08, 0.34, facing);
 	// And toward the box's ends along its up
