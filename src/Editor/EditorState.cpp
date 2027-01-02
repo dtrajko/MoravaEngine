@@ -9,7 +9,6 @@
 Scene s_Scene;
 RenderSettings s_RenderSettings;
 ViewOptions s_ViewOptions = ViewOptions::Editor();
-bool s_DebugOverlay = false;
 Camera* s_Camera = nullptr;
 EditorSelection s_EditorSelection(s_Scene); // see EditorSelection
 

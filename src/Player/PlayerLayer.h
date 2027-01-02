@@ -105,7 +105,6 @@ private:
 	int m_FramesAfterLoad = 0; // of the scene: the first ones have its loading in them, the minute leaves them out
 	void LogEachMinute(float frameTime);
 	void LogMinute(); // what there is of it, and a new one begins
-	bool m_DebugOverlay = false;
 	PlayerResolution m_Resolution; // the player's choice: fullscreen's display mode, a window's size (0 x 0: none chosen)
 	std::vector<PlayerResolution> m_Resolutions;
 	bool m_HasResolutions = false;

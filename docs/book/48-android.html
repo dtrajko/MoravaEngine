@@ -277,15 +277,16 @@ pad-&gt;Keys[button] = down;</pre>
 
 <h3 id="sticks">A stick made of light</h3>
 <figure>
-<img src="images/phone-sticks.jpg" width="1200" height="540" alt="The archer walks along an orange wall. On the left a ring with a bright knob pushed up, on the right round buttons: Jump, View and Pause">
-<figcaption>Level 1 with controls on the glass. The bright knob is where the finger pushes it. The large area between the stick and the buttons has a use as well: a finger that moves there turns the camera.</figcaption>
+<img src="images/phone-sticks.jpg" width="1200" height="540" alt="The archer in Level 1. On the left a ring with a knob for walking, on the right one for the camera, and round buttons: Jump, View and Pause">
+<figcaption>Level 1 with controls on the glass: the left stick walks, the right one turns the camera.</figcaption>
 </figure>
 <p>In a dark bedroom you find the light switch with your hand. You feel its edge, and then you know where to press. Now imagine a switch that is only painted on the wall. You would have to turn on the light to find it.</p>
 <p>A gamepad's stick is the real switch: the thumb feels where its middle is. A stick on a phone is painted on. The player looks at the hero, the thumb wanders off by a centimeter, and nothing tells it. So we turn the matter around. The thumb doesn't look for the stick, the stick comes to the thumb. Wherever the finger lands in the lower left of the screen, there is the stick's middle, until the finger is lifted:</p>
 <pre data-source="src/UI/SceneUI.cpp">control.Push = (touch.Position - held.Base) / std::max(control.Radius * FindElement(held.Control)-&gt;Scale, 1.0f);
 control.Push /= std::max(glm::length(control.Push), 1.0f);
+held.Pushed |= glm::length(control.Push) &gt; s_TapPush;
 state.Value = glm::vec2(control.Push.x, -control.Push.y);</pre>
-<p><code>Base</code> is the place where the finger landed. On this phone the stick's radius is 145 pixels. A finger 72 pixels above that place gives 0.5, half pushed. At 145 pixels it gives 1, and the second line sees to it that it gives no more at 300. The last line turns y around, because on the screen it grows downwards, and for a stick up is positive.</p>
+<p><code>Base</code> is the place where the finger landed. On this phone the stick's radius is 145 pixels. A finger 72 pixels above that place gives 0.5, half pushed. At 145 pixels it gives 1, and the second line sees to it that it gives no more at 300. The third line only remembers that this was a real push; we will need that <a href="#seen">below</a>. The last line turns y around, because on the screen it grows downwards, and for a stick up is positive.</p>
 <p>The scripts know nothing of this. They ask for Move, as they always did, and the input file got one more line (chapter 37):</p>
 <pre>- Name: Move
   Type: Axis2D
@@ -293,7 +294,14 @@ state.Value = glm::vec2(control.Push.x, -control.Push.y);</pre>
     - { Composite: WASD }
     - { Gamepad: LeftStick }
     - { Touch: LeftStick }</pre>
-<p>A camera is turned in another way. A stick says how <i>fast</i> to turn, and one holds it until the view is right. A finger on a picture moves the picture, and when it stops, the picture stops. The difference shows in the numbers. Our action wants a speed in degrees per second, because keys and sticks give it one. So the finger's way in this frame is divided by the frame's time. Say a finger moves 108 units in a frame of 40 ms (the screen is 1080 units high). That is 2700 units per second. The binding's scale of 0.2 makes it 540 degrees per second. The camera's script multiplies by the frame's time again and turns by 21.6 degrees. At 60 frames per second the finger's way is cut into smaller pieces, but the sum is the same 21.6 degrees.</p>
+<p>A camera can be turned in another way too: by a finger that moves over the free part of the screen. A stick says how <i>fast</i> to turn, and one holds it until the view is right. A finger on a picture moves the picture, and when it stops, the picture stops. The difference shows in the numbers. Our action wants a speed in degrees per second, because keys and sticks give it one. So the finger's way in this frame is divided by the frame's time. Say a finger moves 108 units in a frame of 40 ms (the screen is 1080 units high). That is 2700 units per second. The binding's scale of 0.2 makes it 540 degrees per second. The camera's script multiplies by the frame's time again and turns by 21.6 degrees. At 60 frames per second the finger's way is cut into smaller pieces, but the sum is the same 21.6 degrees.</p>
+<h3 id="seen">What nobody sees, nobody uses</h3>
+<p>At first that moving finger was the only way to turn the camera. All our tests passed. Then the game was played by somebody who hadn't written the tests, and the report was: I can't turn the camera. It worked the whole time, but there was nothing on the screen that said so. It was a door without a handle in a wall of the same color.</p>
+<p>So now there is a second stick on the right. It does nothing that the finger couldn't do, but it can be seen.</p>
+<p>It solved a second problem as well. The camera turns by itself to where the hero walks, but not when the hero walks towards it: otherwise each step back would spin the world around. So whoever goes back to a platform runs towards it blind. A short tap on the right stick now swings the camera behind the hero. And what is a tap? A finger that was lifted soon and hardly moved:</p>
+<pre data-source="src/UI/SceneUI.cpp">if (isThere &amp;&amp; touch != touches.end() &amp;&amp; touch-&gt;Phase == InputTouchPhase::Ended &amp;&amp; !held.Pushed &amp;&amp;
+	std::chrono::duration&lt;double&gt;(std::chrono::steady_clock::now() - held.Since).count() &lt; s_TapSeconds)</pre>
+<p><code>Pushed</code> becomes true once the stick was pushed further than 20 %, and it stays true even if the finger comes back to the middle. The time limit is 0.3 seconds. In the input file the tap is a button with a name of its own, <code>RightStickTap</code>, beside the gamepad's stick that is pressed down.</p>
 <p>And when should such controls be there at all? Not on a PC. Not in the pause menu, where they would only be in the way. And not for somebody who plays with a gamepad: the first push of its stick hides them, and the next touch of the glass brings them back.</p>
 
 <h3 id="back">The button that belongs to everyone</h3>

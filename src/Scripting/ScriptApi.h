@@ -633,6 +633,9 @@ struct ScriptNativeApi
 	void (*Screen_GetSize)(uint32_t* out);
 	// How much of it the debug overlay (F3) covers from the right edge, in pixels (0: hidden)
 	float (*Screen_GetDebugOverlayWidth)();
+	// The overlay (DebugOverlayMode: 0 hidden, 1 the frame rate, 2 all of it)
+	int32_t (*Screen_GetDebugOverlay)();
+	void (*Screen_SetDebugOverlay)(int32_t mode);
 	// Ragdolls (Shooter Phase 12: SceneRagdolls, of a skinned model's entity): 0 when it can't (no game, no animated model,
 	// fewer than two hitboxes on its bones; Stop, IsResting, Pull: no ragdoll; Pull: no such bone). Start: impulse in N s
 	// at point in the world. IsActive: 1 it has one

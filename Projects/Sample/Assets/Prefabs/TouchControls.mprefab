@@ -38,6 +38,20 @@ Entities:
       Radius: 130
       Color: [1, 1, 1, 0.22]
       Pressed: [1, 1, 1, 0.5]
+  - ID: 7
+    Name: Camera Stick
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [0, 0], Size: [700, 600], Visible: true}
+    UITouchControl:
+      Kind: Stick
+      Control: RightStick
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
   - ID: 4
     Name: Jump Button
     Parent: 1
@@ -45,7 +59,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-130, -130], Size: [190, 190], Visible: true}
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-500, -405], Size: [190, 190], Visible: true}
     UIText:
       Text: Jump
       Font: ""
@@ -68,11 +82,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-100, -380], Size: [120, 120], Visible: true}
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-67, 200], Size: [96, 96], Visible: true}
     UIText:
       Text: View
       Font: ""
-      Size: 32
+      Size: 28
       Color: [1, 1, 1, 0.9]
       Align: Center
       VerticalAlign: Middle

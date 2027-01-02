@@ -58,7 +58,6 @@ extern Scene s_Scene;
 extern RenderSettings s_RenderSettings;
 extern ViewOptions s_ViewOptions;
 // The debug overlay (7.4) over the viewport: F3, the Environment panel, --debug-overlay
-extern bool s_DebugOverlay;
 // The editor's camera (the viewport's): given to OnUpdate every frame
 extern Camera* s_Camera;
 extern EditorSelection s_EditorSelection;

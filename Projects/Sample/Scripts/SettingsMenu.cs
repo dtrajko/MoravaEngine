@@ -35,6 +35,8 @@ namespace Sample
         public Entity? DisplayDropdown;
         public Entity? ResolutionDropdown;
         public Entity? VSyncDropdown;
+        /// <summary>The statistics over the game: Off, FPS only, Full (DebugOverlayMode's order).</summary>
+        public Entity? StatisticsDropdown;
 
         /// <summary>The button that puts the lists' choices in place (shown dimmed while there is nothing to apply).</summary>
         public Entity? ApplyButton;
@@ -148,7 +150,7 @@ namespace Sample
             (string Name, Entity? Control, Entity? Value)[] rows =
             {
                 ("Music", MusicSlider, MusicValue), ("Effects", EffectsSlider, EffectsValue),
-                ("Quality", QualityDropdown, null), ("Render scale", RenderScaleDropdown, null),
+                ("Quality", QualityDropdown, null), ("Render scale", RenderScaleDropdown, null), ("Statistics", StatisticsDropdown, null),
             };
             for (int i = 0; i < rows.Length; i++)
             {
@@ -156,7 +158,7 @@ namespace Sample
                 {
                     if (entity?.GetComponent<UIRect>() is not UIRect rect)
                         continue;
-                    rect.Position = new Vector2(rect.Position.X, -270.0f + 140.0f * i);
+                    rect.Position = new Vector2(rect.Position.X, -275.0f + 118.0f * i);
                     if (Dropdown(entity) != null)
                         rect.Size = new Vector2(rect.Size.X, 100.0f);
                     else if (Slider(entity) != null)
@@ -230,7 +232,7 @@ namespace Sample
             then?.Invoke();
         }
 
-        Entity?[] Lists => new[] { QualityDropdown, RenderScaleDropdown, DisplayDropdown, ResolutionDropdown, VSyncDropdown };
+        Entity?[] Lists => new[] { QualityDropdown, RenderScaleDropdown, DisplayDropdown, ResolutionDropdown, VSyncDropdown, StatisticsDropdown };
 
         // The render scale in force as the list's entry (one the list doesn't have: the nearest)
         static int RenderScaleIndex()
@@ -256,6 +258,8 @@ namespace Sample
                 return true;
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && resolution.Value >= 0 && resolution.Value < resolutions.Length &&
                 !resolutions[resolution.Value].Equals(Application.Resolution))
+                return true;
+            if (Dropdown(StatisticsDropdown) is UIDropdown statistics && statistics.Value != (int)Screen.DebugOverlay)
                 return true;
             return Dropdown(VSyncDropdown) is UIDropdown vsync && (vsync.Value == 1) != Application.VSync;
         }
@@ -285,6 +289,8 @@ namespace Sample
                 Application.Fullscreen = display.Value == 0;
             if (Dropdown(VSyncDropdown) is UIDropdown vsync && (vsync.Value == 1) != Application.VSync)
                 Application.VSync = vsync.Value == 1;
+            if (Dropdown(StatisticsDropdown) is UIDropdown statistics && statistics.Value != (int)Screen.DebugOverlay)
+                GameOptions.SetStatistics((DebugOverlayMode)statistics.Value);
             pending = false;
             settling = 3;
             refill = true; // "Automatic" names the level it chose
@@ -336,6 +342,8 @@ namespace Sample
                 resolution.Value = Math.Max(0, Array.IndexOf(resolutions, Application.Resolution));
             if (Dropdown(VSyncDropdown) is UIDropdown vsync && !vsync.IsOpen)
                 vsync.Value = Application.VSync ? 1 : 0;
+            if (Dropdown(StatisticsDropdown) is UIDropdown statistics && !statistics.IsOpen)
+                statistics.Value = (int)Screen.DebugOverlay;
         }
 
         void OpenControls()

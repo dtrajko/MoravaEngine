@@ -4872,7 +4872,12 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 				frame.Resolution += "  (window " + std::to_string(windowWidth) + " x " + std::to_string(windowHeight) + ")";
 			}
 			DebugOverlay::Build(s_UIDrawList, viewSize, s_DebugOverlayScale, frame,
-				s_DebugOverlayHasGame ? &s_DebugOverlayGame : nullptr, s_DebugOverlaySceneName, s_DebugOverlayProjectName);
+				s_DebugOverlayHasGame ? &s_DebugOverlayGame : nullptr, s_DebugOverlaySceneName, s_DebugOverlayProjectName,
+				gameUI ? UILayout::GetLeftOfTouchControls(*s_Scene, s_UIDrawList) : 0.0f);
+			if (gameUI && DebugOverlay::GetWidth() > 0.0f)
+			{
+				UILayout::AddTouchControlsAgain(*s_Scene, s_UIDrawList, viewSize.x - DebugOverlay::GetWidth());
+			}
 		}
 	}
 

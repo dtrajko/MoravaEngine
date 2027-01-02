@@ -2312,6 +2312,16 @@ static float ScreenGetDebugOverlayWidth()
 	return DebugOverlay::GetWidth();
 }
 
+static int32_t ScreenGetDebugOverlay()
+{
+	return (int32_t)DebugOverlay::GetMode();
+}
+
+static void ScreenSetDebugOverlay(int32_t mode)
+{
+	DebugOverlay::SetGameMode((DebugOverlayMode)std::clamp(mode, 0, 2));
+}
+
 // ---- Ragdolls (Shooter Phase 12)
 
 static SceneRagdolls* GetRagdolls()
@@ -3082,6 +3092,8 @@ namespace ScriptBindings
 		api.Debug_DrawTriangle = DebugDrawTriangle;
 		api.Screen_GetSize = ScreenGetSize;
 		api.Screen_GetDebugOverlayWidth = ScreenGetDebugOverlayWidth;
+		api.Screen_GetDebugOverlay = ScreenGetDebugOverlay;
+		api.Screen_SetDebugOverlay = ScreenSetDebugOverlay;
 		api.Ragdoll_Start = RagdollStart;
 		api.Ragdoll_Stop = RagdollStop;
 		api.Ragdoll_IsActive = RagdollIsActive;

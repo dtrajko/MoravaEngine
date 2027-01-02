@@ -136,7 +136,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
       <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a>, <a href="#phase-3-2-built">3.2</a> as built)</li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a> (<a href="#phase-4-1-built">4.1</a>, <a href="#phase-4-2-built">4.2</a> as built)</li>
-      <li><a href="#phase-5">Phase 5: touch controls and the app's life</a> (<a href="#phase-5-1-built">5.1</a> as built)</li>
+      <li><a href="#phase-5">Phase 5: touch controls and the app's life</a> (<a href="#phase-5-1-built">5.1</a>, <a href="#phase-5-1-1-built">5.1.1</a> as built)</li>
       <li><a href="#phase-6">Phase 6: Build Game for Android</a></li>
       <li><a href="#phase-7">Phase 7: Play Store release</a></li>
       <li><a href="#ios">iOS later</a></li>
@@ -485,7 +485,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
     <li><b>Memory:</b> respond to the LowMemory lifecycle event by dropping cached, unused assets. Record peak memory on each phone, and keep it within what a 3 GB phone allows an app.</li>
   </ul>
   <div class="box warn"><b>The low end decides the renderer</b>The common phone GPUs are small: two to four cores (Mali-G52, Mali-G57, Adreno 610), often on 3–4 GB of RAM and screens of 2400×1080 or more. A deferred G-buffer, GTAO and bloom leave them little to spare. If Phase 2's frame times on the low-end phones are far from 33 ms even at a render scale of 0.5, a forward path for Mobile Low moves from "Risks" into this phase.</div>
-  <div class="box note"><b>Done when</b>Coin Collector runs at 30 fps for 15 minutes on every phone in the matrix at the tier <code>QualityTier</code> picks for it, without thermal throttling bringing it under 25 fps. The APK size, peak memory and the tier and render scale each phone got are written here.</div>
+  <div class="box note"><b>Done when</b>Coin Collector runs at 40 fps for 15 minutes on every phone in the matrix at the tier <code>QualityTier</code> picks for it, without thermal throttling bringing it under 30 fps. (The goal since 2027-01-02: 40 to 60 fps; it was 30. On a 120 Hz screen 40 is even: each picture stays for three refreshes, 25 ms.) The APK size, peak memory and the tier and render scale each phone got are written here.</div>
   <p>In three PRs: 4.1 the phone's quality levels and cheaper passes, 4.2 ASTC textures, 4.3 tiles, memory and frame pacing.</p>
   <div class="box note" id="phase-4-1-built"><b>4.1, speed: as built (2027-01-01)</b>
     <ul>
@@ -564,7 +564,17 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>Sample</b>: the prefab <code>TouchControls.mprefab</code> (a stick, the whole screen as a look area behind it, Jump, View, Pause) in Level 1 and Level 2.</li>
       <li><b>Checked on the Redmi</b> with test fingers in Level 1: walking, turning the view, Jump, Pause, and the controls gone while a test gamepad walks. 25.1 to 25.5 FPS with the debug overlay, 27.5 without it. On the computer: a self-test at every start, Level 1 without controls, Level 2 as on a phone, the main menus of Outpost and Racing; no validation messages.</li>
       <li><b>Not checked</b>: a whole level played by real thumbs, whether the sizes and the look area's speed feel right, a real Bluetooth gamepad.</li>
-      <li><b>Left for later</b>: controls for Outpost and Racing; the debug overlay covers the buttons on the right (they still work under it).</li>
+      <li><b>Left for later</b>: controls for Outpost and Racing; the debug overlay covers the buttons on the right (they still work under it; since 5.1.1 they are drawn over it).</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-5-1-1-built"><b>5.1.1, the camera stick: as built (2027-01-02)</b>
+    <ul>
+      <li><b>Why</b>: the first game played by real thumbs went well, but the camera couldn't be turned. It could, by a finger on the free part of the screen, which nothing showed. And the camera doesn't follow a hero who walks towards it, so the next platform was often behind the player.</li>
+      <li><b>A second stick</b> at the bottom right (<code>RightStick</code>) turns the camera around the hero, as fast as a gamepad's. Jump is at its top left, for the same thumb; View is smaller and under Pause. A finger on the rest of the screen still turns the view as before.</li>
+      <li><b>A tap on it</b> swings the camera behind the hero in 0.35 s (<code>CameraFollow.CenterSeconds</code>). On a gamepad: the right stick pressed.</li>
+      <li><b>In the engine</b>: a stick touched for less than 0.3 s and pushed less than 20 % is a tap, a button with <code>Tap</code> after the stick's name: <code>{ Touch: RightStickTap }</code>. Any game can bind it.</li>
+      <li><b>Statistics</b> in the Sample's Settings: Off, FPS only, Full (F3's overlay), kept for the next start; for scripts <code>Screen.DebugOverlay</code>. <i>FPS only</i> is one line in the top-right corner, left of a phone's buttons there. Over the full overlay the sticks and buttons are drawn once more.</li>
+      <li><b>On the Redmi</b>: both sticks at once, the tap, Jump (inside the camera stick's touch area, but it wins there) and the Statistics list work by finger; no validation messages. Level 1 runs at 23 to 26 fps, Level 2 at 25, as before: this step was about playing, not speed.</li>
     </ul>
   </div>
 </section>

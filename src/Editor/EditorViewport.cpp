@@ -16,6 +16,7 @@
 #include "Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
+#include "UI/DebugOverlay.h"
 
 #include "imgui.h"
 #include "imgui_internal.h" // BeginDragDropTargetCustom (the Models and Meshes panel as one drop area)
@@ -873,7 +874,7 @@ void HandleViewportFullscreenKeys()
 	}
 	if (ImGui::IsKeyPressed(ImGuiKey_F3, false))
 	{
-		s_DebugOverlay = !s_DebugOverlay;
+		DebugOverlay::Toggle();
 	}
 	if (ImGui::IsKeyPressed(ImGuiKey_F11, false))
 	{

@@ -2224,6 +2224,7 @@ Entities:
         DisplayDropdown: {Entity: 7310000000000008051}
         ResolutionDropdown: {Entity: 7310000000000008061}
         VSyncDropdown: {Entity: 7310000000000008071}
+        StatisticsDropdown: {Entity: 7310000000000008081}
         ApplyButton: {Entity: 7310000000000008093}
         Hint: {Entity: 7310000000000008092}
         Title: {Entity: 7310000000000008003}
@@ -2330,7 +2331,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -259], Size: [420, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -262], Size: [420, 70], Visible: true}
     UIText:
       Text: Effects
       Font: ""
@@ -2347,7 +2348,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -259], Size: [560, 16], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -262], Size: [560, 16], Visible: true}
     UIImage: {Texture: "", Color: [0.12, 0.13, 0.17, 0.9]}
     UISlider:
       Value: 1
@@ -2372,7 +2373,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -259], Size: [180, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -262], Size: [180, 70], Visible: true}
     UIText:
       Text: ""
       Font: ""
@@ -2389,7 +2390,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -186], Size: [420, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -192], Size: [420, 70], Visible: true}
     UIText:
       Text: Mouse sensitivity
       Font: ""
@@ -2406,7 +2407,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -186], Size: [560, 16], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -192], Size: [560, 16], Visible: true}
     UIImage: {Texture: "", Color: [0.12, 0.13, 0.17, 0.9]}
     UISlider:
       Value: 1
@@ -2431,7 +2432,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -186], Size: [180, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -192], Size: [180, 70], Visible: true}
     UIText:
       Text: ""
       Font: ""
@@ -2448,7 +2449,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -113], Size: [420, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -122], Size: [420, 70], Visible: true}
     UIText:
       Text: Quality
       Font: ""
@@ -2465,7 +2466,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -113], Size: [560, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -122], Size: [560, 60], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
     UIDropdown:
       Options: [Automatic, Low, Medium, High, Ultra]
@@ -2495,7 +2496,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -40], Size: [420, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -52], Size: [420, 70], Visible: true}
     UIText:
       Text: Render scale
       Font: ""
@@ -2512,7 +2513,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -40], Size: [560, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -52], Size: [560, 60], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
     UIDropdown:
       Options: [Automatic, 100 %, 85 %, 75 %, 67 %, 50 %]
@@ -2542,7 +2543,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 33], Size: [420, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 18], Size: [420, 70], Visible: true}
     UIText:
       Text: Display
       Font: ""
@@ -2559,7 +2560,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 33], Size: [560, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 18], Size: [560, 60], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
     UIDropdown:
       Options: [Fullscreen, Window]
@@ -2589,7 +2590,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 106], Size: [420, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 88], Size: [420, 70], Visible: true}
     UIText:
       Text: Resolution
       Font: ""
@@ -2606,7 +2607,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 106], Size: [560, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 88], Size: [560, 60], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
     UIDropdown:
       Options: []
@@ -2636,7 +2637,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 179], Size: [420, 70], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 158], Size: [420, 70], Visible: true}
     UIText:
       Text: VSync
       Font: ""
@@ -2653,10 +2654,57 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 179], Size: [560, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 158], Size: [560, 60], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
     UIDropdown:
       Options: [Off, On]
+      Value: 0
+      Interactable: true
+      ListColor: [0.07, 0.08, 0.11, 0.97]
+      ItemHighlight: [0.16, 0.42, 0.78, 1]
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnValueChanged: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 40
+      Color: [1, 1, 1, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000008080
+    Name: Statistics Label
+    Parent: 7310000000000008002
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 228], Size: [420, 70], Visible: true}
+    UIText:
+      Text: Statistics
+      Font: ""
+      Size: 44
+      Color: [1, 1, 1, 1]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000008081
+    Name: Statistics Dropdown
+    Parent: 7310000000000008002
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 228], Size: [560, 60], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIDropdown:
+      Options: [Off, FPS only, Full]
       Value: 0
       Interactable: true
       ListColor: [0.07, 0.08, 0.11, 0.97]
@@ -3251,7 +3299,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 10378060263458560051, PrefabHash: 2470280024446353428, InstanceHash: 6969758639580755330, HashVersion: 2}
+    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 10378060263458560051, PrefabHash: 17859816740324834708, InstanceHash: 16018645266483914550, HashVersion: 2}
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: -10}
   - ID: 7310000000000009502
     Name: Look Area
@@ -3281,6 +3329,20 @@ Entities:
       Radius: 130
       Color: [1, 1, 1, 0.22]
       Pressed: [1, 1, 1, 0.5]
+  - ID: 7310000000000009507
+    Name: Camera Stick
+    Parent: 7310000000000009501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [0, 0], Size: [700, 600], Visible: true}
+    UITouchControl:
+      Kind: Stick
+      Control: RightStick
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
   - ID: 7310000000000009504
     Name: Jump Button
     Parent: 7310000000000009501
@@ -3288,7 +3350,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-130, -130], Size: [190, 190], Visible: true}
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-500, -405], Size: [190, 190], Visible: true}
     UIText:
       Text: Jump
       Font: ""
@@ -3311,11 +3373,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-100, -380], Size: [120, 120], Visible: true}
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-67, 200], Size: [96, 96], Visible: true}
     UIText:
       Text: View
       Font: ""
-      Size: 32
+      Size: 28
       Color: [1, 1, 1, 0.9]
       Align: Center
       VerticalAlign: Middle
