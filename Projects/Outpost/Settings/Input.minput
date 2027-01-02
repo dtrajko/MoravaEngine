@@ -6,20 +6,25 @@ Actions:
     Bindings:
       - { Composite: WASD, Up: W, Down: S, Left: A, Right: D }
       - { Gamepad: LeftStick, DeadZone: 0.15 }
+      - { Touch: LeftStick, DeadZone: 0.1 } # (on a phone's screen: Assets/Prefabs/TouchControls.mprefab; pushed all the way forward: running)
   - Name: Look          # Axis2D, a rate: degrees per second (the mouse 0.1 degree per pixel, the right stick 180 a second)
     Type: Axis2D
     Bindings:
       - { Mouse: Delta, Scale: 0.1 }
       - { Gamepad: RightStick, Scale: 180, DeadZone: 0.15 }
+      - { Touch: Look, Scale: 0.2 } # a finger that moves beside the controls, or on Fire or Aim
   - Name: Fire          # held: the automatic rifle fires on; a press: one shot (Phase 2)
     Type: Button
-    Bindings: [ { Mouse: Left }, { Gamepad: RightTrigger } ]
+    Bindings: [ { Mouse: Left }, { Gamepad: RightTrigger }, { Touch: Fire } ]
   - Name: Aim           # aiming down the sights; the sniper's scope steps through its zoom levels (Phase 2)
     Type: Button
     Bindings: [ { Mouse: Right }, { Gamepad: LeftTrigger } ]
+  - Name: AimToggle     # a press: aiming until pressed again (the scope: its next zoom): a phone's, whose thumb has to fire as well
+    Type: Button
+    Bindings: [ { Touch: Aim } ]
   - Name: Jump          # the player jumps
     Type: Button
-    Bindings: [ { Key: Space }, { Gamepad: A } ]
+    Bindings: [ { Key: Space }, { Gamepad: A }, { Touch: Jump } ]
   - Name: Crouch        # held: the player crouches (E7)
     Type: Button
     Bindings: [ { Key: LeftControl }, { Gamepad: B } ]
@@ -31,32 +36,32 @@ Actions:
     Bindings: [ { Key: Q }, { Key: LeftControl }, { Gamepad: B } ]
   - Name: CrouchToggle  # a press: crouched until pressed again
     Type: Button
-    Bindings: [ { Key: C } ]
+    Bindings: [ { Key: C }, { Touch: Crouch } ]
   - Name: Sprint        # held: running faster (louder steps), forward; a gamepad: a press switches between walking and running (scoped: held, the breath); the debug fly camera goes faster
     Type: Button
-    Bindings: [ { Key: LeftShift }, { Gamepad: LeftThumb } ]
+    Bindings: [ { Key: LeftShift }, { Gamepad: LeftThumb }, { Touch: Breath } ]
   - Name: Walk          # held: walking quietly, slower (the guards hear less), steadying the scope; a gamepad: a light push of the stick
     Type: Button
     Bindings: [ { Key: LeftAlt } ]
   - Name: Reload
     Type: Button
-    Bindings: [ { Key: R }, { Gamepad: X } ]
+    Bindings: [ { Key: R }, { Gamepad: X }, { Touch: Reload } ]
   - Name: Use           # doors, switches, picking up
     Type: Button
-    Bindings: [ { Key: E }, { Gamepad: Y } ]
+    Bindings: [ { Key: E }, { Gamepad: Y }, { Touch: Use } ]
   - Name: Drag          # a dead guard taken or let go, on a lift too, where Use is the lift's (a gamepad: Use held there)
     Type: Button
-    Bindings: [ { Key: G } ]
+    Bindings: [ { Key: G }, { Touch: Drag } ]
   - Name: Flashlight    # a press: the player's flashlight on or off (Phase 10.2: by night)
     Type: Button
-    Bindings: [ { Key: F }, { Gamepad: DPadRight } ]
+    Bindings: [ { Key: F }, { Gamepad: DPadRight }, { Touch: Light } ]
   - Name: WeaponScroll  # Axis1D, the wheel's notches this frame: the next or previous weapon (scoped: the zoom)
     Type: Axis1D
     Bindings:
       - { Mouse: Wheel }
   - Name: NextWeapon
     Type: Button
-    Bindings: [ { Gamepad: RightBumper } ]
+    Bindings: [ { Gamepad: RightBumper }, { Touch: Swap } ]
   - Name: PreviousWeapon
     Type: Button
     Bindings: [ { Gamepad: LeftBumper } ]
@@ -77,10 +82,10 @@ Actions:
     Bindings: [ { Key: 4 } ]
   - Name: FireMode      # the rifle: semi-automatic or automatic
     Type: Button
-    Bindings: [ { Key: B }, { Gamepad: DPadDown } ]
+    Bindings: [ { Key: B }, { Gamepad: DPadDown }, { Touch: FireMode } ]
   - Name: SwitchView    # first person or third person
     Type: Button
-    Bindings: [ { Key: V }, { Gamepad: RightThumb } ]
+    Bindings: [ { Key: V }, { Gamepad: RightThumb }, { Touch: View } ]
   - Name: SwapShoulder  # third person: the camera over the other shoulder
     Type: Button
     Bindings: [ { Key: X }, { Gamepad: DPadLeft } ]
@@ -89,10 +94,10 @@ Actions:
     Bindings: [ { Key: Tab }, { Gamepad: Back } ]
   - Name: Map           # a press: the big map over the screen (Phase 3.4); again: the minimap
     Type: Button
-    Bindings: [ { Key: M }, { Gamepad: DPadUp } ]
+    Bindings: [ { Key: M }, { Gamepad: DPadUp }, { Touch: Map } ]
   - Name: Pause
     Type: Button
-    Bindings: [ { Key: Escape }, { Gamepad: Start } ]
+    Bindings: [ { Key: Escape }, { Gamepad: Start }, { Touch: Pause } ]
   - Name: DebugFly      # a press: the debug fly camera takes the view (the player stands still), again: back to the player
     Type: Button
     Bindings: [ { Key: F2 } ]

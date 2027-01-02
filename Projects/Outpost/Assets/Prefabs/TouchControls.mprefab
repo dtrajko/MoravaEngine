@@ -1,0 +1,366 @@
+Prefab:
+  Version: 1
+  Name: TouchControls
+Entities:
+  - ID: 1
+    Name: TouchControls
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.TouchControls
+    UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 5}
+  - ID: 2
+    Name: Look Area
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UITouchControl:
+      Kind: LookArea
+      Control: Look
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 3
+    Name: Move Stick
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [0, 0], Size: [700, 600], Visible: true}
+    UITouchControl:
+      Kind: Stick
+      Control: LeftStick
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 4
+    Name: Fire Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-190, -190], Size: [210, 210], Visible: true}
+    UIText:
+      Text: Fire
+      Font: ""
+      Size: 50
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Fire
+      DragControl: Look
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 5
+    Name: Aim Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-40, -340], Size: [150, 150], Visible: true}
+    UIText:
+      Text: Aim
+      Font: ""
+      Size: 40
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Aim
+      DragControl: Look
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 6
+    Name: Jump Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-40, -150], Size: [130, 130], Visible: true}
+    UIText:
+      Text: Jump
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Jump
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7
+    Name: Crouch Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-420, -150], Size: [130, 130], Visible: true}
+    UIText:
+      Text: Crouch
+      Font: ""
+      Size: 30
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Crouch
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 8
+    Name: Reload Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-425, -300], Size: [150, 150], Visible: true}
+    UIText:
+      Text: Reload
+      Font: ""
+      Size: 36
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Reload
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 9
+    Name: Use Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-265, -455], Size: [130, 130], Visible: true}
+    UIText:
+      Text: Use
+      Font: ""
+      Size: 38
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Use
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 10
+    Name: Drag Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-420, -470], Size: [110, 110], Visible: true}
+    UIText:
+      Text: Drag
+      Font: ""
+      Size: 30
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Drag
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 11
+    Name: Swap Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-560, -36], Size: [100, 100], Visible: true}
+    UIText:
+      Text: Swap
+      Font: ""
+      Size: 28
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Swap
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 12
+    Name: Pause Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-40, 36], Size: [100, 100], Visible: true}
+    UIText:
+      Text: II
+      Font: ""
+      Size: 38
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Pause
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 13
+    Name: Light Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-45, 156], Size: [90, 90], Visible: true}
+    UIText:
+      Text: Light
+      Font: ""
+      Size: 26
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Light
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 14
+    Name: View Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-45, 264], Size: [90, 90], Visible: true}
+    UIText:
+      Text: View
+      Font: ""
+      Size: 26
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: View
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 15
+    Name: Breath Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [525, -405], Size: [150, 150], Visible: true}
+    UIText:
+      Text: "Hold\nbreath"
+      Font: ""
+      Size: 32
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Breath
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 16
+    Name: Map Area
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 40], Size: [300, 300], Visible: true}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 30
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Map
+      Radius: 130
+      Color: [1, 1, 1, 0]
+      Pressed: [1, 1, 1, 0.12]
+  - ID: 17
+    Name: Fire Mode Area
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-40, -36], Size: [320, 106], Visible: true}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 30
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: FireMode
+      Radius: 130
+      Color: [1, 1, 1, 0]
+      Pressed: [1, 1, 1, 0.12]

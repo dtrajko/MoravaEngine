@@ -894,6 +894,8 @@ struct UITouchControlComponent
 {
 	TouchControlKind Kind = TouchControlKind::Stick;
 	std::string Control = "LeftStick"; // the name the bindings have for it
+	std::string DragControl;           // a button's: the finger on it is also a look area of this name while it moves (Fire, and aiming with the
+	                                   // same thumb). "": none
 	float Radius = 130.0f;             // a stick's: this far from where the finger landed it is fully pushed (reference pixels)
 	glm::vec4 Color = glm::vec4(1.0f, 1.0f, 1.0f, 0.22f);
 	glm::vec4 Pressed = glm::vec4(1.0f, 1.0f, 1.0f, 0.5f); // the knob's or button's with a finger on it

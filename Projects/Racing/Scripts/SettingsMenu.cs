@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Morava;
 
 namespace Racing
@@ -42,13 +43,13 @@ namespace Racing
         public Entity? DisplayDropdown;
         public Entity? ResolutionDropdown;
         public Entity? VSyncDropdown;
-        /// <summary>The frame rate limit: Off, 30, 60, 120, 144, 240 (FrameRateOptions).</summary>
+        /// <summary>The frame rate limit: Off, 30, 40, 60, 120, 144, 240 (FrameRateOptions).</summary>
         public Entity? FrameRateDropdown;
         /// <summary>On a laptop's battery: 60 fps (0), As plugged in (1).</summary>
         public Entity? BatteryDropdown;
 
         // The frame rate limit's choices (0: none), and the battery's limit when it has one
-        static readonly int[] FrameRateOptions = { 0, 30, 60, 120, 144, 240 };
+        static readonly int[] FrameRateOptions = { 0, 30, 40, 60, 120, 144, 240 };
         const int BatteryLimit = 60;
 
         /// <summary>The button that puts the lists' choices in place (shown dimmed while there is nothing to apply).</summary>
@@ -151,9 +152,62 @@ namespace Racing
                 if (bindings[i].Button?.GetComponent<UIButton>() is UIButton button)
                     button.Clicked += () => Rebind(index);
             }
+            if (Application.IsMobile)
+                ArrangeForPhone();
             Show(Panel, false);
             Show(ControlsPanel, false);
         }
+
+        // On a phone: no mouse, window or keys; the Display list is the statistics over the game (Off, FPS only, Full:
+        // DebugOverlayMode's order); the rows that stay are farther apart, for fingers
+        void ArrangeForPhone()
+        {
+            foreach (string name in new[] { "Mouse sensitivity", "Resolution", "VSync", "On battery" })
+                Show(Scene.FindEntityByName($"{name} Label"), false);
+            foreach (Entity? control in new[] { MouseSlider, MouseValue, ResolutionDropdown, VSyncDropdown, BatteryDropdown, Scene.FindEntityByName("Controls Button") })
+                Show(control, false);
+            SetText(Scene.FindEntityByName("Display Label"), "Statistics");
+            if (Dropdown(DisplayDropdown) is UIDropdown statistics)
+                statistics.Options = new[] { "Off", "FPS only", "Full" };
+            SetText(Scene.FindEntityByName("Menu Hint"), "");
+            SetText(Scene.FindEntityByName("Pause Hint"), "");
+            SetText(Scene.FindEntityByName("Settings Hint"), ""); // (no room under the buttons)
+
+            (string Name, Entity? Control, Entity? Value)[] rows =
+            {
+                ("Music", MusicSlider, MusicValue), ("Effects", EffectsSlider, EffectsValue),
+                ("Gearbox", GearboxDropdown, null), ("Engine power", PowerDropdown, null), ("Ghost", GhostDropdown, null),
+                ("Quality", QualityDropdown, null), ("Render scale", RenderScaleDropdown, null), ("Display", DisplayDropdown, null),
+                ("Frame rate limit", FrameRateDropdown, null),
+            };
+            for (int i = 0; i < rows.Length; i++)
+            {
+                foreach (Entity? entity in new[] { Scene.FindEntityByName($"{rows[i].Name} Label"), rows[i].Control, rows[i].Value })
+                {
+                    if (entity?.GetComponent<UIRect>() is not UIRect rect)
+                        continue;
+                    rect.Position = new Vector2(rect.Position.X, -315.0f + 74.0f * i);
+                    if (Dropdown(entity) != null)
+                        rect.Size = new Vector2(rect.Size.X, 62.0f);
+                    else if (Slider(entity) != null)
+                        rect.Size = new Vector2(rect.Size.X, 22.0f);
+                }
+            }
+            // A phone's screen is wider than a monitor's, which leaves less room above and below
+            if (Scene.FindEntityByName("Settings Title")?.GetComponent<UIRect>() is UIRect title)
+                title.Position = new Vector2(0.0f, -400.0f);
+            MoveTo(ApplyButton, -210.0f);
+            MoveTo(Scene.FindEntityByName("Settings Back Button"), 210.0f);
+        }
+
+        static void MoveTo(Entity? entity, float x)
+        {
+            if (entity?.GetComponent<UIRect>() is UIRect rect)
+                rect.Position = new Vector2(x, rect.Position.Y);
+        }
+
+        // The Display list's choice that is in place: the screen's mode, on a phone the statistics'
+        static int DisplayIndex() => Application.IsMobile ? (int)Screen.DebugOverlay : Application.Fullscreen ? 0 : 1;
 
         /// <summary>Shows the screen with the values as they are; onClosed when Back closes it.</summary>
         public void Open(Action? onClosed)
@@ -250,7 +304,7 @@ namespace Racing
                 return true;
             if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && renderScale.Value != RenderScaleIndex())
                 return true;
-            if (Dropdown(DisplayDropdown) is UIDropdown display && (display.Value == 0) != Application.Fullscreen)
+            if (Dropdown(DisplayDropdown) is UIDropdown display && display.Value != DisplayIndex())
                 return true;
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && resolution.Value >= 0 && resolution.Value < resolutions.Length &&
                 !resolutions[resolution.Value].Equals(Application.Resolution))
@@ -289,8 +343,13 @@ namespace Racing
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && resolution.Value >= 0 && resolution.Value < resolutions.Length &&
                 !resolutions[resolution.Value].Equals(Application.Resolution))
                 Application.Resolution = resolutions[resolution.Value];
-            if (Dropdown(DisplayDropdown) is UIDropdown display && (display.Value == 0) != Application.Fullscreen)
-                Application.Fullscreen = display.Value == 0;
+            if (Dropdown(DisplayDropdown) is UIDropdown display && display.Value != DisplayIndex())
+            {
+                if (Application.IsMobile)
+                    GameOptions.SetStatistics((DebugOverlayMode)display.Value);
+                else
+                    Application.Fullscreen = display.Value == 0;
+            }
             if (Dropdown(VSyncDropdown) is UIDropdown vsync && (vsync.Value == 1) != Application.VSync)
                 Application.VSync = vsync.Value == 1;
             if (Dropdown(FrameRateDropdown) is UIDropdown frameRate && frameRate.Value != FrameRateIndex())
@@ -349,7 +408,7 @@ namespace Racing
             if (Dropdown(RenderScaleDropdown) is UIDropdown renderScale && !renderScale.IsOpen)
                 renderScale.Value = RenderScaleIndex();
             if (Dropdown(DisplayDropdown) is UIDropdown display && !display.IsOpen)
-                display.Value = Application.Fullscreen ? 0 : 1;
+                display.Value = DisplayIndex();
             if (Dropdown(ResolutionDropdown) is UIDropdown resolution && !resolution.IsOpen && resolutions.Length > 0)
                 resolution.Value = Math.Max(0, Array.IndexOf(resolutions, Application.Resolution));
             if (Dropdown(VSyncDropdown) is UIDropdown vsync && !vsync.IsOpen)

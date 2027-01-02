@@ -417,11 +417,11 @@ namespace Outpost
             IUsable? usable = player.IsDead || player.ScopeShown ? null : player.UseTarget;
             Show(UsePrompt, usable != null);
             if (usable != null)
-                SetText(usePrompt, usable.CanUse ? $"{HudMap.Binding("Use")}  {usable.UseText}" : usable.UseText);
+                SetText(usePrompt, usable.CanUse ? $"{HudMap.KeyHint("Use")}{usable.UseText}" : usable.UseText);
             Guard? body = usable == null || ReferenceEquals(usable, player.DragTarget) ? null : player.DragTarget;
             Show(DragPrompt, body != null);
             if (body != null)
-                SetText(dragPrompt, $"{HudMap.Binding("Drag")}  {body.UseText}");
+                SetText(dragPrompt, $"{HudMap.KeyHint("Drag")}{body.UseText}");
 
             // The hit's red at the edges; low on health a little stays, dead more
             // (the death cam: less red, the killer has to be seen)

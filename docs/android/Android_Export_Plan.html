@@ -136,7 +136,7 @@ svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3;
       <li><a href="#phase-2">Phase 2: the first frame on a phone</a> (<a href="#phase-2-1-built">2.1</a>, <a href="#phase-2-2-built">2.2</a>, <a href="#phase-2-3-built">2.3</a> as built)</li>
       <li><a href="#phase-3">Phase 3: scripts and input</a> (<a href="#phase-3-1-built">3.1</a>, <a href="#phase-3-2-built">3.2</a> as built)</li>
       <li><a href="#phase-4">Phase 4: mobile textures and rendering</a> (<a href="#phase-4-1-built">4.1</a>, <a href="#phase-4-2-built">4.2</a> as built)</li>
-      <li><a href="#phase-5">Phase 5: touch controls and the app's life</a> (<a href="#phase-5-1-built">5.1</a>, <a href="#phase-5-1-1-built">5.1.1</a> as built)</li>
+      <li><a href="#phase-5">Phase 5: touch controls and the app's life</a> (<a href="#phase-5-1-built">5.1</a>, <a href="#phase-5-1-1-built">5.1.1</a>, <a href="#phase-5-2-built">5.2</a> as built)</li>
       <li><a href="#phase-6">Phase 6: Build Game for Android</a></li>
       <li><a href="#phase-7">Phase 7: Play Store release</a></li>
       <li><a href="#ios">iOS later</a></li>
@@ -464,7 +464,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>Sample</b>: on a phone the settings have only Music, Effects, Quality and Render scale, in larger rows; the hints speak of tapping; Back twice in the main menu quits. The new scene <code>Scenes/Touch.mscene</code> shows each finger and logs it.</li>
       <li><b>Fingers for tests</b>: <code>Run-Android.ps1 -Touch "3:0.5,0.6 5:0.5,0.2&gt;0.6,0.2 8:Back"</code>.</li>
       <li><b>Checked on the Redmi</b> with Vulkan's validation layer (no messages): a tap, a slider, two fingers at once, the settings with an open list, Back through list, settings and main menu until the game quits, pause and resume in Level 1 by Back and by touch, a tap after Home and back. A finger that was moving when Home was pressed never ended for the scripts at first; fixed, and seen canceled after the return. Not checked: real fingers, more than two at once, the swipe for Back, a phone with an Android older than 16.</li>
-      <li><b>Left for later</b>: sticks and buttons on the glass (done in <a href="#phase-5-1-built">5.1</a>). Outpost's and Racing's menus weren't tried by touch, and still show what a phone doesn't have.</li>
+      <li><b>Left for later</b>: sticks and buttons on the glass (done in <a href="#phase-5-1-built">5.1</a>). Outpost's and Racing's menus and controls: <a href="#phase-5-2-built">5.2</a>.</li>
     </ul>
   </div>
 </section>
@@ -552,7 +552,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
     <li><b>Keep the screen on</b> while a game is playing.</li>
   </ul>
   <div class="box note"><b>Done when</b>Coin Collector plays by touch alone, and 20 cycles of Home, back, rotate and screen-off/on run without a crash, a leak (memory after cycle 20 within a few percent of cycle 1) or a validation message.</div>
-  <p>In two PRs: 5.1 touch controls, made before 4.2 and 4.3 because without them nobody can play on a phone that has no gamepad; 5.2 the safe area, the orientation, the app's life and the screen that stays on.</p>
+  <p>In three PRs: 5.1 touch controls, made before 4.2 and 4.3 because without them nobody can play on a phone that has no gamepad; 5.2 controls for Outpost and Racing and an app for each game, before 4.3 as well, because the two games are what the speed work is measured with; 5.3 the safe area, the orientation, the app's life and the screen that stays on.</p>
   <div class="box note" id="phase-5-1-built"><b>5.1, touch controls: as built (2027-01-02)</b>
     <ul>
       <li><b><code>UITouchControlComponent</code></b> (Inspector: Touch Control; in the editor's Add menu under UI): one component per control on an ordinary UI element, in place of the plan's one component for all. The element's rectangle and anchors say where a finger gets it. Three kinds: <b>Stick</b>, <b>Look Area</b>, <b>Button</b>.</li>
@@ -564,7 +564,7 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>Sample</b>: the prefab <code>TouchControls.mprefab</code> (a stick, the whole screen as a look area behind it, Jump, View, Pause) in Level 1 and Level 2.</li>
       <li><b>Checked on the Redmi</b> with test fingers in Level 1: walking, turning the view, Jump, Pause, and the controls gone while a test gamepad walks. 25.1 to 25.5 FPS with the debug overlay, 27.5 without it. On the computer: a self-test at every start, Level 1 without controls, Level 2 as on a phone, the main menus of Outpost and Racing; no validation messages.</li>
       <li><b>Not checked</b>: a whole level played by real thumbs, whether the sizes and the look area's speed feel right, a real Bluetooth gamepad.</li>
-      <li><b>Left for later</b>: controls for Outpost and Racing; the debug overlay covers the buttons on the right (they still work under it; since 5.1.1 they are drawn over it).</li>
+      <li><b>Left for later</b>: controls for Outpost and Racing (<a href="#phase-5-2-built">5.2</a>); the debug overlay covers the buttons on the right (they still work under it; since 5.1.1 they are drawn over it).</li>
     </ul>
   </div>
   <div class="box note" id="phase-5-1-1-built"><b>5.1.1, the camera stick: as built (2027-01-02)</b>
@@ -575,6 +575,22 @@ Tools/Testing/Run-Android.ps1     <span class="c">install, start, read logcat, l
       <li><b>In the engine</b>: a stick touched for less than 0.3 s and pushed less than 20 % is a tap, a button with <code>Tap</code> after the stick's name: <code>{ Touch: RightStickTap }</code>. Any game can bind it.</li>
       <li><b>Statistics</b> in the Sample's Settings: Off, FPS only, Full (F3's overlay), kept for the next start; for scripts <code>Screen.DebugOverlay</code>. <i>FPS only</i> is one line in the top-right corner, left of a phone's buttons there. Over the full overlay the sticks and buttons are drawn once more.</li>
       <li><b>On the Redmi</b>: both sticks at once, the tap, Jump (inside the camera stick's touch area, but it wins there) and the Statistics list work by finger; no validation messages. Level 1 runs at 23 to 26 fps, Level 2 at 25, as before: this step was about playing, not speed.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-5-2-built"><b>5.2, Outpost and Racing by touch, and an app for each game: as built (2027-01-02)</b>
+    <ul>
+      <li><b>In the engine</b>: a touch button can have a <b>Drag Control</b> (<code>UITouchControlComponent::DragControl</code>): the finger that holds it is a look area of that name as well. Everything below where one thumb does two things is made with it.</li>
+      <li><b>Racing</b> (<code>Assets/Prefabs/TouchControls.mprefab</code>, <code>Scripts/TouchControls.cs</code>): a steering stick for the left thumb; Gas, Brake and Drift for the right one; Pause and Reset at the top right. The dials move to the top right on a phone.</li>
+      <li><b>Racing's manual gearbox</b>: the thumb on a pedal can't tap a gear button as well. So Gas slid up, towards the + above it, shifts up, and Brake slid up shifts down; the pedal stays pressed. A little down and up again is the next gear. + and &minus; can be tapped too, and + lights up when the engine is ready for the next gear. With the automatic they aren't there.</li>
+      <li><b>Outpost</b>: a stick (pushed a little: quiet steps; all the way forward: running), and Fire, Aim, Jump, Crouch, Reload, Swap. The thumb on Fire or Aim also turns the view. Use and Drag are there only when there is something to use or drag, Light only by night. The minimap opens the big map, the ammunition changes the rifle's fire mode.</li>
+      <li><b>Outpost's sniper rifle</b>: Aim is a tap, not held, and says what the next one does: 4x, 10x, Exit. While scoped the left thumb has <i>Hold breath</i>, and Jump is away. <b>Reload</b> lights up at the last quarter of the magazine; Fire on an empty one reloads too.</li>
+      <li><b>Settings</b> of both games on a phone: no mouse, window and keys; Statistics (Off, FPS only, Full) in place of Display; 40 among the frame rate limits, on computers too. Hints about keys are gone.</li>
+      <li><b>Three apps</b>: <code>Tools/Android/Build-Games.ps1</code> makes Outpost, Morava Racing and Coin Collector, each with its own name, package, saved data and icon (<code>Build-App.ps1 -Icon</code>), side by side on the phone: 132, 56 and 71 MB. Outpost got an icon, which its Windows build has now too.</li>
+      <li><b>A shadow that lagged</b>: on a phone three of the sun's four shadow maps are drawn in turn (<a href="#phase-4-1-built">4.1</a>). The racing car is in the second, so its shadow was up to three frames old and jumped. A map with something fast in it (more than 0.1 m and two of its texels in a frame) is drawn in every frame now.</li>
+      <li><b>On the Redmi</b>, without the limit of 30 and with the full overlay, while playing: <b>Racing 37 fps</b> (1% low 26; 44 before the shadow was repaired), <b>Outpost's Base 20</b> with hitches up to 0.5 s in the first fight, <b>BaseNight 23</b> (1% low 17). With the limit Racing holds its 30. No validation messages on the computer.</li>
+      <li><b>Tests</b>: <code>Run-Android.ps1 -Touch "3:a=0.9,0.8 5:b=0.2,0.7 9:b=up"</code>: fingers that stay on the glass, up to five.</li>
+      <li><b>Not checked</b>: a race and a mission played by real thumbs.</li>
+      <li><b>For 4.3</b>: Outpost's 45 ms on the GPU and its hitches; the milliseconds the car's shadow costs.</li>
     </ul>
   </div>
 </section>

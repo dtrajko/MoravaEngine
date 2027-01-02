@@ -2,37 +2,44 @@
 Actions:
   - Name: Accelerate    # Axis1D, 0 to 1: the car's throttle (the engine reads it for a vehicle with Controls: Player)
     Type: Axis1D
-    Bindings: [ { Key: W }, { Key: Up }, { Gamepad: RightTrigger } ]
+    Bindings: [ { Key: W }, { Key: Up }, { Gamepad: RightTrigger }, { Touch: Gas } ] # (on a phone's screen: Assets/Prefabs/TouchControls.mprefab)
   - Name: Brake         # Axis1D, 0 to 1: the car brakes, and once it stops, reverses
     Type: Axis1D
-    Bindings: [ { Key: S }, { Key: Down }, { Gamepad: LeftTrigger } ]
+    Bindings: [ { Key: S }, { Key: Down }, { Gamepad: LeftTrigger }, { Touch: Brake } ]
   - Name: Steer         # Axis1D: -1 left, 1 right
     Type: Axis1D
     Bindings:
       - { Composite: AD, Negative: A, Positive: D }
       - { Gamepad: LeftStickX, DeadZone: 0.15 }
+      - { Touch: Steer, DeadZone: 0.05 } # the stick's left and right
   - Name: SteerArrows   # Axis1D: the arrows' steering, added to Steer only with the automatic gearbox (manual: they shift)
     Type: Axis1D
     Bindings:
       - { Composite: Arrows, Negative: Left, Positive: Right }
   - Name: ShiftUp       # a gear up with the manual gearbox (Settings: Gearbox)
     Type: Button
-    Bindings: [ { Key: Right }, { Key: Equal }, { Key: KeypadAdd }, { Gamepad: RightBumper } ]
+    Bindings: [ { Key: Right }, { Key: Equal }, { Key: KeypadAdd }, { Gamepad: RightBumper }, { Touch: GearUp } ]
   - Name: ShiftDown     # a gear down with the manual gearbox
     Type: Button
-    Bindings: [ { Key: Left }, { Key: Minus }, { Key: KeypadSubtract }, { Gamepad: LeftBumper } ]
+    Bindings: [ { Key: Left }, { Key: Minus }, { Key: KeypadSubtract }, { Gamepad: LeftBumper }, { Touch: GearDown } ]
+  - Name: GasSlide      # Axis2D: on a phone's screen the finger that holds Gas, sliding (up: a gear up, Scripts/TouchControls.cs)
+    Type: Axis2D
+    Bindings: [ { Touch: GasSlide } ]
+  - Name: BrakeSlide    # Axis2D: the finger that holds Brake (up: a gear down)
+    Type: Axis2D
+    Bindings: [ { Touch: BrakeSlide } ]
   - Name: Handbrake     # held: the drift (the rear wheels lock, the throttle lets go)
     Type: Button
-    Bindings: [ { Key: Space }, { Gamepad: A } ]
+    Bindings: [ { Key: Space }, { Gamepad: A }, { Touch: Drift } ]
   - Name: Respawn       # back to the last checkpoint passed, standing still, facing along the track (RaceManager, Phase 4)
     Type: Button
-    Bindings: [ { Key: Backspace }, { Gamepad: B } ]
+    Bindings: [ { Key: Backspace }, { Gamepad: B }, { Touch: Reset } ]
   - Name: Restart       # the race from the start (RaceManager, Phase 4)
     Type: Button
     Bindings: [ { Key: Enter }, { Gamepad: Back } ]
   - Name: Pause         # the pause menu opens or closes (Phase 5)
     Type: Button
-    Bindings: [ { Key: Escape }, { Gamepad: Start } ]
+    Bindings: [ { Key: Escape }, { Gamepad: Start }, { Touch: Pause } ]
   - Name: Look          # Axis2D, a rate: degrees per second: the mouse turns the chase camera's view (VehicleCamera)
     Type: Axis2D
     Bindings:
@@ -42,6 +49,7 @@ Actions:
     Bindings:
       - { Composite: QERF, Up: R, Down: F, Left: Q, Right: E, Scale: 120 }
       - { Gamepad: RightStick, Scale: 180, DeadZone: 0.15 }
+      - { Touch: Look, Scale: 0.2 } # a finger that moves beside the controls
   - Name: Zoom          # Axis1D, notches this frame: the chase camera closer or farther (VehicleCamera)
     Type: Axis1D
     Bindings:

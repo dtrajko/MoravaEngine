@@ -37,6 +37,8 @@ namespace Racing
         /// <summary>The ghost of the best lap drives beside the car (RaceGhost); false (the default): no ghost.</summary>
         public static bool Ghost { get; private set; }
 
+        public const string StatisticsKey = "Statistics";
+
         static bool applied;
 
         /// <summary>The saved choices into the game, once per run (later calls do nothing).</summary>
@@ -45,6 +47,8 @@ namespace Racing
             if (applied)
                 return;
             applied = true;
+            if (Application.IsMobile && Screen.DebugOverlay == DebugOverlayMode.Hidden) // (a phone has no F3; else --debug-overlay came first)
+                Screen.DebugOverlay = (DebugOverlayMode)Settings.GetInt(StatisticsKey);
             MouseSensitivity = Settings.GetFloat(MouseKey, 1.0f);
             ManualGearbox = Settings.GetBool(GearboxKey, false);
             Ghost = Settings.GetBool(GhostKey, false);
@@ -53,6 +57,13 @@ namespace Racing
                 $"mouse x{MouseSensitivity:0.00}, gearbox {(ManualGearbox ? "manual" : "automatic")}, power {(RealisticPower ? "realistic" : "buffed")}, ghost {(Ghost ? "on" : "off")}, quality {Quality.Level}{(Quality.IsAutomatic ? " (automatic)" : "")}, render scale {Quality.RenderScale * 100.0f:0} %{(Quality.IsRenderScaleAutomatic ? " (automatic)" : "")}, " +
                 $"{(Application.Fullscreen ? "fullscreen" : "a window")}, VSync {(Application.VSync ? "on" : "off")}, " +
                 $"frame rate limit {(Application.FrameRateLimit > 0 ? Application.FrameRateLimit.ToString() : "off")}, on battery {(Application.BatteryFrameRateLimit > 0 ? Application.BatteryFrameRateLimit.ToString() : "as plugged in")}{(Application.OnBattery ? " (on battery now)" : "")}");
+        }
+
+        /// <summary>The statistics over the game (a phone's Settings; a computer has F3).</summary>
+        public static void SetStatistics(DebugOverlayMode mode)
+        {
+            Screen.DebugOverlay = mode;
+            Settings.SetInt(StatisticsKey, (int)mode);
         }
 
         public static void SetMouseSensitivity(float times)

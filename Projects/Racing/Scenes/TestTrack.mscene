@@ -3162,7 +3162,7 @@ Entities:
       Wrap: false
       LineSpacing: 1
   - ID: 6020
-    Name: Hint
+    Name: Pause Hint
     Parent: 6001
     Transform:
       Translation: [0, 0, 0]
@@ -3231,7 +3231,7 @@ Entities:
     UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: false}
     UIImage: {Texture: "", Color: [0.01, 0.012, 0.02, 0.9]}
   - ID: 7002
-    Name: Title
+    Name: Settings Title
     Parent: 7001
     Transform:
       Translation: [0, 0, 0]
@@ -3853,7 +3853,7 @@ Entities:
       Wrap: false
       LineSpacing: 1
   - ID: 7092
-    Name: Back Button
+    Name: Settings Back Button
     Parent: 7001
     Transform:
       Translation: [0, 0, 0]
@@ -3879,7 +3879,7 @@ Entities:
       Wrap: false
       LineSpacing: 1
   - ID: 7093
-    Name: Hint
+    Name: Settings Hint
     Parent: 7001
     Transform:
       Translation: [0, 0, 0]
@@ -4558,3 +4558,205 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+  - ID: 7320000000000001001
+    Name: TouchControls
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 11731846520933477263, PrefabHash: 15723461097375940272, InstanceHash: 13279042060586869146, HashVersion: 2}
+    Script:
+      Class: Racing.TouchControls
+    UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 5}
+  - ID: 7320000000000001002
+    Name: Look Area
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UITouchControl:
+      Kind: LookArea
+      Control: Look
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001003
+    Name: Steering Stick
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [0, 0], Size: [760, 620], Visible: true}
+    UITouchControl:
+      Kind: Stick
+      Control: Steer
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001004
+    Name: Gas Button
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-60, -50], Size: [230, 230], Visible: true}
+    UIText:
+      Text: Gas
+      Font: ""
+      Size: 52
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Gas
+      DragControl: GasSlide
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001005
+    Name: Brake Button
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-325, -50], Size: [190, 190], Visible: true}
+    UIText:
+      Text: Brake
+      Font: ""
+      Size: 42
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Brake
+      DragControl: BrakeSlide
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001006
+    Name: Drift Button
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-550, -50], Size: [140, 140], Visible: true}
+    UIText:
+      Text: Drift
+      Font: ""
+      Size: 36
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Drift
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001007
+    Name: Gear Up Button
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-100, -300], Size: [150, 150], Visible: true}
+    UIText:
+      Text: +
+      Font: ""
+      Size: 72
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: GearUp
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001008
+    Name: Gear Down Button
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-345, -260], Size: [150, 150], Visible: true}
+    UIText:
+      Text: "-"
+      Font: ""
+      Size: 72
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: GearDown
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001009
+    Name: Pause Button
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-40, 40], Size: [110, 110], Visible: true}
+    UIText:
+      Text: II
+      Font: ""
+      Size: 40
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Pause
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7320000000000001010
+    Name: Reset Button
+    Parent: 7320000000000001001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-47, 170], Size: [96, 96], Visible: true}
+    UIText:
+      Text: Reset
+      Font: ""
+      Size: 28
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Reset
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]

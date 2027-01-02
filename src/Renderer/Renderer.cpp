@@ -2806,7 +2806,8 @@ static void RecordGlassShadowLayer(ShadowPass& pass, const GlassShadowMap& map, 
 // shadow draws, 900 of 1200, and half its time). On a phone's quality levels (RenderSettings::ShadowsInTurn) the nearest one is
 // drawn every frame and the three others one after the other, a cascade each frame: most of their cost is vertices, which
 // a phone's GPU has less speed for. Not kept when the sun or the shadow settings changed, or when the cascade moved more
-// than an eighth of its width (the camera turned fast or jumped).
+// than an eighth of its width (the camera turned fast or jumped), or when something moves fast where it is used (a racing car:
+// its shadow would lie behind it and jump, two frames long and then right again).
 struct KeptCascade
 {
 	ShadowCascade Cascade; // as last drawn
@@ -2817,6 +2818,53 @@ static glm::vec3 s_KeptCascadesSun = glm::vec3(0.0f); // what they were drawn wi
 static ShadowSettings s_KeptCascadesSettings;
 static uint32_t s_KeptCascadesResolution = 0;
 static constexpr float KeptCascadeDrift = 0.25f; // of the map's clip space (-1 to 1): an eighth of its width
+
+static constexpr float FastCasterStep = 0.1f; // meters in one frame, and at least FastCasterTexels: a guard who walks is slower
+static constexpr float FastCasterTexels = 2.0f;
+
+// The casters that move fast in this frame, as they are seen from the camera: their boxes, and how far in front of it
+struct FastCaster
+{
+	glm::vec3 Center, HalfSize;
+	float Step; // in this frame
+	float Depth;
+};
+static std::vector<FastCaster> s_FastCasters;
+
+static void FindFastCasters(const glm::vec3& cameraPosition, const glm::vec3& cameraForward)
+{
+	s_FastCasters.clear();
+	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
+	{
+		const size_t draw = s_SubmittedModels[m].FirstDraw;
+		if (!s_SubmittedModels[m].CastShadows || draw >= s_DrawTransforms.size() || draw >= s_PreviousDrawTransforms.size())
+		{
+			continue;
+		}
+		const glm::vec3 step = glm::vec3(s_DrawTransforms[draw][3] - s_PreviousDrawTransforms[draw][3]);
+		if (glm::dot(step, step) > FastCasterStep * FastCasterStep)
+		{
+			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
+			const glm::vec3 center = (boundsMin + boundsMax) * 0.5f;
+			s_FastCasters.push_back({ center, (boundsMax - boundsMin) * 0.5f, glm::length(step), glm::dot(center - cameraPosition, cameraForward) });
+		}
+	}
+}
+
+// A fast caster's shadow falls where the cascade is used: in the cascade's view, and its depth (the shadow up to the box's
+// size beside it) among those the cascade is for
+static bool HasFastCaster(uint32_t cascade, const ShadowCascade& fresh)
+{
+	glm::vec4 planes[6];
+	GetFrustumPlanes(fresh.ViewProjection, planes);
+	const float nearest = cascade == 0 ? 0.0f : s_ShadowCascades[cascade - 1].SplitDistance;
+	return std::any_of(s_FastCasters.begin(), s_FastCasters.end(), [&](const FastCaster& caster)
+	{
+		const float reach = 2.0f * glm::length(caster.HalfSize);
+		return caster.Step > fresh.TexelWorldSize * FastCasterTexels && caster.Depth + reach > nearest && caster.Depth - reach < fresh.SplitDistance &&
+			!IsBoxOutsideFrustum(planes, caster.Center, caster.HalfSize);
+	});
+}
 
 static void ForgetKeptCascades()
 {
@@ -2829,6 +2877,10 @@ static bool KeepsCascade(uint32_t cascade, const ShadowCascade& fresh)
 	// How long a cascade is good for: until its next turn
 	const uint32_t frames = s_RenderSettings.ShadowsInTurn ? (cascade == 0 ? 1 : ShadowCascadeCount - 1) : (cascade == ShadowCascadeCount - 1 ? 2 : 1);
 	if (kept.Age == 0 || kept.Age >= frames)
+	{
+		return false;
+	}
+	if (HasFastCaster(cascade, fresh))
 	{
 		return false;
 	}
@@ -2888,6 +2940,7 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 	ComputeShadowCascades(cameraPosition, cameraForward, cornerRays, camera.GetPerspectiveNearClip(), s_RenderSettings.Shadows, s_Lights.Sun.GetDirection(),
 		boundsMin, boundsMax, s_ShadowCascades);
 	CheckKeptCascades(s_Lights.Sun.GetDirection());
+	FindFastCasters(cameraPosition, cameraForward);
 	std::array<bool, ShadowCascadeCount> keeps = {};
 	// In turn: the one kept longest is next, and the others stay (in the first frames, and after a jump, more are drawn)
 	for (uint32_t cascade = 0; cascade < ShadowCascadeCount; cascade++)

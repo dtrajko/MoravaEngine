@@ -706,6 +706,10 @@ namespace SceneSerializer
 			out << YAML::Key << "UITouchControl" << YAML::Value << YAML::BeginMap;
 			out << YAML::Key << "Kind" << YAML::Value << UITouchControlComponent::GetKindName(touch->Kind);
 			out << YAML::Key << "Control" << YAML::Value << touch->Control;
+			if (!touch->DragControl.empty())
+			{
+				out << YAML::Key << "DragControl" << YAML::Value << touch->DragControl;
+			}
 			out << YAML::Key << "Radius" << YAML::Value << touch->Radius;
 			WriteVec4(out, "Color", touch->Color);
 			WriteVec4(out, "Pressed", touch->Pressed);
@@ -1635,6 +1639,7 @@ namespace SceneSerializer
 				touch.Kind = kind == UITouchControlComponent::GetKindName(other) ? other : touch.Kind;
 			}
 			Read(touchNode, "Control", touch.Control);
+			Read(touchNode, "DragControl", touch.DragControl);
 			Read(touchNode, "Radius", touch.Radius);
 			ReadVec4(touchNode["Color"], touch.Color);
 			ReadVec4(touchNode["Pressed"], touch.Pressed);

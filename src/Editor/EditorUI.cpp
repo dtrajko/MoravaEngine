@@ -1081,6 +1081,20 @@ static void TouchControlControls(EntityID entity, UITouchControlComponent& touch
 			"A stick tapped without a push is a button too, with Tap after its name: { Touch: RightStickTap }",
 			touch.Control.empty() ? "LeftStick" : touch.Control.c_str());
 	}
+	if (touch.Kind == TouchControlKind::Button)
+	{
+		char drag[64] = {};
+		snprintf(drag, sizeof(drag), "%s", touch.DragControl.c_str());
+		if (ImGui::InputText("Drag Control", drag, sizeof(drag)))
+		{
+			touch.DragControl = drag;
+		}
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Empty: nothing. A look area's name (Look): the finger that holds the button also turns the view\n"
+				"while it moves, as on that area: a shooter's Fire, which the same thumb aims");
+		}
+	}
 	if (touch.Kind == TouchControlKind::Stick)
 	{
 		ImGui::DragFloat("Radius", &touch.Radius, 1.0f, 10.0f, 1000.0f, "%.0f");

@@ -82,6 +82,8 @@ namespace Outpost
         public int Reserve { get; private set; }
         public string FireMode => data.FireModes[fireMode];
         public bool IsReloading => reloadLeft > 0.0f;
+        /// <summary>Nothing left to fire, but more in reserve.</summary>
+        public bool NeedsReload => !IsMelee && Ammo <= 0 && Reserve > 0 && !IsReloading;
 
         /// <summary>The knife is striking (from the Fire until the strike's end).</summary>
         public bool IsAttacking => strikeLeft > 0.0f;

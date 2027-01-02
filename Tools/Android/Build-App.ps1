@@ -33,6 +33,7 @@ param(
     [string]$Abi = "arm64-v8a",               # x86_64: the emulator
     [string]$Package = "com.dtrajko.moravaplayer",
     [string]$Name = "Morava Player",          # under the app's icon
+    [string]$Icon,                            # the app's icon, a square PNG (default: the engine's own). The phone cuts it to its shape, mostly a circle
     [ValidateSet("Landscape", "Portrait", "Both")]
     [string]$Orientation = "Landscape",       # each follows the phone's sensor; Both: as the phone's rotation setting allows
     [string]$Version = "1.0.0",
@@ -130,7 +131,7 @@ if ($Scripts -and $Scripts -ne "none")
     try
     {
         Invoke-Tool "dotnet" @("publish", "$repo/ScriptCore/Aot/MoravaGameAot.csproj", "-c", "Release", "-r", $runtime, "--nologo", "-v", "q",
-            "--artifacts-path", "$BuildFolder/scripts", "-o", "$app/scripts", "-p:GameAssembly=$((Resolve-Path $Scripts).Path)", "-p:MoravaScriptCoreDir=$((Resolve-Path $ScriptCore).Path)/")
+            "--artifacts-path", "$BuildFolder/scripts/$([System.IO.Path]::GetFileNameWithoutExtension($Scripts))", "-o", "$app/scripts", "-p:GameAssembly=$((Resolve-Path $Scripts).Path)", "-p:MoravaScriptCoreDir=$((Resolve-Path $ScriptCore).Path)/")
     }
     finally { $env:PATH = $path }
     Invoke-Tool "$toolchain/bin/llvm-strip$exe" @("--strip-unneeded", "-o", "$libraries/libMoravaGame.so", "$app/scripts/libMoravaGame.so")
@@ -147,6 +148,13 @@ Copy-Item -Recurse -Force "$source/res" $app
 $values = [System.IO.File]::ReadAllText("$source/res/values/values.xml")
 $label = [System.Security.SecurityElement]::Escape($Name).Replace("&apos;", "\'")
 [System.IO.File]::WriteAllText("$app/res/values/values.xml", $values.Replace(">Morava Player<", ">$label<"), $utf8)
+if ($Icon)
+{
+    # (the phone shows the middle two thirds of an icon's front at most: the picture fills just those)
+    New-Item -ItemType Directory -Force "$app/res/drawable-nodpi" | Out-Null
+    Copy-Item $Icon "$app/res/drawable-nodpi/icon_picture.png"
+    [System.IO.File]::WriteAllText("$app/res/drawable/icon_front.xml", "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<inset xmlns:android=`"http://schemas.android.com/apk/res/android`" android:drawable=`"@drawable/icon_picture`" android:inset=`"16.6%`" />`n", $utf8)
+}
 
 # ---- The APK: its resources and the pack, the Java classes, the native libraries. The pack and the libraries are stored as they are: the
 #      player reads the pack in place, and the system maps the libraries from the APK

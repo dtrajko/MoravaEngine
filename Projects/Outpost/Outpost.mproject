@@ -13,6 +13,7 @@ Project:
     ProductName: Outpost
     Company: Morava Games
     Version: 0.1.0
+    Icon: Assets/Icon.png
     DefaultQuality: Auto
     Scenes:
       - {File: Scenes/MainMenu.mscene, FileID: 2410631777388087355}

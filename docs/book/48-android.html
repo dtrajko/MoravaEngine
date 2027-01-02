@@ -11,7 +11,7 @@
 <div class="kicker">Part VI · Chapter 48</div>
 <h1>Android: the first picture on a phone</h1>
 <p class="lede">How a C++ program becomes an app, what the system expects of it, and why a phone likes its pictures lying on their side.</p>
-<p class="meta" data-checked="93b86c28"><span class="status draft">draft</span> · Last checked against commit <code>93b86c28</code>
+<p class="meta" data-checked="745eb476"><span class="status draft">draft</span> · Last checked against commit <code>745eb476</code>
   (January 2, 2027).</p>
 
 <section>
@@ -304,6 +304,28 @@ state.Value = glm::vec2(control.Push.x, -control.Push.y);</pre>
 <p><code>Pushed</code> becomes true once the stick was pushed further than 20 %, and it stays true even if the finger comes back to the middle. The time limit is 0.3 seconds. In the input file the tap is a button with a name of its own, <code>RightStickTap</code>, beside the gamepad's stick that is pressed down.</p>
 <p>And when should such controls be there at all? Not on a PC. Not in the pause menu, where they would only be in the way. And not for somebody who plays with a gamepad: the first push of its stick hides them, and the next touch of the glass brings them back.</p>
 
+<h3 id="two-jobs">One thumb, two jobs</h3>
+<figure>
+<img src="images/phone-racing.jpg" width="1200" height="540" alt="The racing car from behind at 123 kilometers per hour. On the left a steering stick, on the right the pedals Gas and Brake with a plus and a minus above them">
+<figcaption>Racing in the manual gearbox. The thumb holds Gas and has just slid up towards the +: fourth gear.</figcaption>
+</figure>
+<p>Try to ring a doorbell with the same finger that holds the door open. That is what a racing game asks for on a phone. On a keyboard one finger holds the gas, and another shifts the gear. On a phone the left thumb steers and the right one is on Gas, and there is no third thumb. If the player lets go of Gas to tap a +, the car loses speed at every gear, just when it should gain it.</p>
+<p>So the thumb doesn't let go. It slides. A finger that came down on a button belongs to this button until it is lifted, wherever it goes. So its movement is free for a second meaning. In our engine a button can have a second name for it, and under that name the finger counts as one that moves over the free screen:</p>
+<pre data-source="src/UI/SceneUI.cpp">state.Value.x = 1.0f;
+if (!control.DragControl.empty())
+{
+	InputTouchControl area;
+	area.Name = control.DragControl;
+	setMotion(area);
+	m_TouchControls.push_back(std::move(area));
+}</pre>
+<p>The engine knows nothing of gears. It only tells the game's script how far the finger went. The script adds it up: 75 units up, of the screen's 1080, and the gear goes up. Then it waits until the finger has come back by 35, so that a thumb that trembles at the edge doesn't shift twice. Brake works the same way, and shifts down.</p>
+<figure>
+<img src="images/phone-outpost.jpg" width="1200" height="540" alt="The view through a sniper rifle's scope. Around it the buttons Hold breath, Reload, Fire, Crouch, Swap, and one that says 10x">
+<figcaption>Outpost through the scope, four times enlarged. The button at the upper right says what its next tap will do: 10x.</figcaption>
+</figure>
+<p>In the shooter it is Fire that has the second name, and the name is Look. The thumb that shoots also aims. Holding a second button for aiming would need one more finger, so here Aim is a switch: a tap, and the weapon stays up. With the sniper rifle there are three positions, off, 4x and 10x, and a switch with three positions should say where it goes next. So the label changes with each tap.</p>
+
 <h3 id="back">The button that belongs to everyone</h3>
 <p>Android has a Back button, or a swipe from the edge of the screen that means the same. It was once an ordinary key. Every app got it, and could do with it what it wanted. That changed, because the system wants to show where Back leads while the finger is still swiping. For that it must know beforehand whether the app will use it. So an app built for Android 16 doesn't get the key any more on such a phone. It registers a callback instead, and is called when the swipe is done.</p>
 <p>We turn this call into a key that our games already know: Escape, held for one frame. In a level it opens the pause menu, and closes it again. In the main menu there is nothing to go back to, so Back asks to be pressed twice before the game ends. And in a game that has no use for Escape, it leads to the phone's home screen, as people expect.</p>
@@ -317,6 +339,7 @@ state.Value = glm::vec2(control.Push.x, -control.Push.y);</pre>
 <p>A point in a room gets its indirect light from the eight probes around it (chapter 28). Eight are the corners of a box. But a box can be cut into pyramids with four corners each, and the point lies in one of them. So four probes are enough, and the light still changes smoothly from place to place. The shadow's soft edge takes four lookups now. And the picture is scaled up in one pass.</p>
 <h3 id="how-often">How often do I need it?</h3>
 <p>The sun's shadow is drawn into four maps, from near to far (chapter 23). The near one is drawn in every frame, because you would see a hero's shadow limp behind. The other three take turns, one in each frame. A far tree's shadow that is two frames old fools everybody.</p>
+<p>It fooled us as well. In the racing game the camera stands so far behind the car that the car is in the second map, not the first. At 140 kilometers per hour and 30 frames per second a car moves 1.3 meters from one frame to the next. So its shadow was right once, then 1.3 meters behind, then 2.6, and then right again. A player saw it at once: the shadows look strange. The reason we had given for the first map was true, but it was never about the distance. It was about speed. So now the engine looks for things that move fast, and a map with one of them in it is drawn in every frame. The trees still wait for their turn.</p>
 <h3 id="twice">Not at all</h3>
 <p>On the PC every mesh is drawn twice, first only its depth, so that no pixel is lit and then covered by another. A phone's GPU sorts that out by itself inside a tile, so the first pass only costs time. We leave it out if no effect needs its result. In Outpost, grass and the weapon in the player's hands need it. There it stays.</p>
 <h3 id="unused">Code that never runs, and still costs</h3>
@@ -376,7 +399,7 @@ if (choice.Index &gt;= 0 &amp;&amp; !IsBasicLevel() &amp;&amp; !KeepsNormalLevel
 <h2 id="state">How far we are</h2>
 <p>We wanted 30 and have 24 at best. So the work isn't done. Something was lost, too: lamps cast no shadows at this level. In a room lit by a lamp the hero stands on the floor without a shadow, and it is harder to see where a jump will end.</p>
 <p>And there was a surprise in the log. For the first four seconds a frame took 35 ms, and then 40, in the same place with the same picture. Every pass had become slower at once. That isn't our code. The phone had turned its GPU down, to save power. So a game that just reaches its goal in the first seconds doesn't reach it. It needs some room to spare.</p>
-<p>Half of the time goes into lighting the meshes, and compressed textures didn't change that. What comes next is the order of the work itself: which images really have to leave the tile. Scripts, gamepads, touch and the stick on the glass are done, for our sample game. Outpost and Racing have no such controls yet.</p>
+<p>Half of the time goes into lighting the meshes, and compressed textures didn't change that. What comes next is the order of the work itself: which images really have to leave the tile. Scripts, gamepads, touch and the controls on the glass are done, for all three of our games, and each is an app of its own. Racing runs at 37 frames per second when we take its limit away. Outpost, with its guards, lamps and thousands of trees, runs at 20, and that is where the work goes on.</p>
 </section>
 
 <section>
