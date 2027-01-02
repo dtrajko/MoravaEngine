@@ -5,6 +5,7 @@ namespace Morava
     /// <summary>What the engine shows of its own numbers over the game (Screen.DebugOverlay).</summary>
     public enum DebugOverlayMode
     {
+        /// <summary>Nothing.</summary>
         Hidden,
         /// <summary>One small line in the top-right corner: the frame rate.</summary>
         FrameRate,
