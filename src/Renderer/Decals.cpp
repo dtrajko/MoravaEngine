@@ -34,8 +34,9 @@ namespace Decals
 	{
 		glm::mat4 InverseViewProjection;
 		glm::vec4 ViewSize;
+		glm::vec4 Options; // x: 1 the G-buffer's normals, 0 from the depth
 	};
-	static_assert(sizeof(DrawPush) == 80, "layout mismatch with DecalDrawPush in Decals.glsl");
+	static_assert(sizeof(DrawPush) == 96, "layout mismatch with DecalDrawPush in Decals.glsl");
 
 	constexpr uint32_t FramesInFlight = RHI::MaxFramesInFlight;
 	constexpr uint32_t DrawSet = 1, TextureSet = 2;
@@ -169,6 +170,14 @@ namespace Decals
 		s.PaintPipeline = PassHelpers::CreatePipeline(desc, target, "Decals (paint)");
 	}
 
+	void Prepare(const RHI::FramebufferInfo& target)
+	{
+		if (!s.DarkenPipeline || !SameTarget(s.PipelineTarget, target))
+		{
+			CreatePipelines(target); // (the old ones are freed after the frames in flight that use them)
+		}
+	}
+
 	// ---- The textures' sets
 
 	static RHI::BindingSet* GetTextureSet(const std::string& path)
@@ -290,7 +299,7 @@ namespace Decals
 	}
 
 	void Record(RHI::CommandList* commandList, RHI::BindingSet* frameSet, RHI::Texture* color, const GBuffer& gbuffer,
-		const glm::mat4& viewProjection, uint32_t frameSlot)
+		const glm::mat4& viewProjection, uint32_t frameSlot, bool hasNormals)
 	{
 		RHI::Texture* depth = gbuffer.GetDepthTexture();
 		RHI::Texture* normals = gbuffer.GetNormalRoughnessTexture();
@@ -302,10 +311,7 @@ namespace Decals
 		RHI::FramebufferInfo target;
 		target.ColorFormats = { color->GetDesc().Format };
 		target.DepthFormat = depth->GetDesc().Format;
-		if (!s.DarkenPipeline || !SameTarget(s.PipelineTarget, target))
-		{
-			CreatePipelines(target); // (the old ones are freed after the frames in flight that use them)
-		}
+		Prepare(target);
 		if (!s.DarkenPipeline || !s.PaintPipeline)
 		{
 			return;
@@ -341,6 +347,7 @@ namespace Decals
 		DrawPush push;
 		push.InverseViewProjection = glm::inverse(viewProjection);
 		push.ViewSize = glm::vec4((float)width, (float)height, 1.0f / (float)width, 1.0f / (float)height);
+		push.Options = glm::vec4(hasNormals ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f);
 		for (const Group& group : s.FrameGroups)
 		{
 			RHI::BindingSet* textureSet = GetTextureSet(group.Texture);

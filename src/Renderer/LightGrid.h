@@ -13,7 +13,8 @@
  * the main view then loops over its cell's lights only (Lighting in Include/PBRCommon.glslh), so a scene can have many
  * lights (LightsGPU::MaxPointLights, MaxSpotLights) at the cost of the few that reach each pixel.
  *
- * Record builds it each frame on the GPU (LightGrid.glsl: a thread per cell against every light), before the scene pass,
+ * Record builds it each frame on the GPU (LightGrid.glsl: each block of cells against every light, then each of its cells
+ * against the lights that reach the block), before the scene pass,
  * from the Lights buffer of the same frame. Shaders read it from set 0, binding 28 (u_LightGrid in Include/FrameSet.glslh),
  * with the camera it was built for in SceneData (LightGridView, LightGridParams, see FillSceneData). Passes of another
  * camera (the water's reflection, render textures' views) and the light of probes and rays (Include/ShadeSurface.glslh)
@@ -31,6 +32,10 @@ public:
 	static constexpr uint32_t GridZ = 32;
 	static constexpr uint32_t Stride = 64; // numbers per cell: a header and up to 63 lights
 	static constexpr uint32_t CellCount = GridX * GridY * GridZ;
+	// The cells one group of threads has, all in one slice, as in LightGrid.glsl
+	static constexpr uint32_t GroupX = 8;
+	static constexpr uint32_t GroupY = 7;
+	static_assert(GridX % GroupX == 0 && GridY % GroupY == 0);
 
 	// After Bindings::Declare. lightsBuffer: the Lights constant buffer of the per-frame set (binding 5), which the grid is built from
 	void Create(RHI::Buffer* lightsBuffer);

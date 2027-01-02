@@ -19,11 +19,10 @@ Actions:
     Bindings:
       - { Composite: QERF, Up: R, Down: F, Left: Q, Right: E, Scale: 120 }
       - { Gamepad: RightStick, Scale: 180, DeadZone: 0.15 }
-      - { Touch: RightStick, Scale: 180, DeadZone: 0.1 }
-      - { Touch: Look, Scale: 0.2 } # a finger that moves beside the sticks; from the bottom of the screen to its top: about 200 degrees
+      - { Touch: Look, Scale: 0.2 } # a finger that moves over the screen, or on Jump; from the bottom of the screen to its top: about 200 degrees
   - Name: CenterCamera  # the camera swings behind the player, to look where it looks (CameraFollow)
     Type: Button
-    Bindings: [ { Gamepad: RightThumb }, { Touch: RightStickTap } ] # a stick pressed down, or tapped on the screen
+    Bindings: [ { Gamepad: RightThumb }, { Touch: LookTap } ] # the stick pressed down; a tap on the screen
   - Name: Zoom          # Axis1D, notches this frame (the D-pad: a notch at each press): the camera closer (the wheel turned away from you, up) or farther (CameraFollow)
     Type: Axis1D
     Bindings:

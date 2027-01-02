@@ -42,7 +42,12 @@ namespace RHI::Vulkan
 			result.Access |= VK_ACCESS_SHADER_READ_BIT;
 			result.Stages |= ShaderStages & ~VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
 		}
-		if (has(ResourceStates::Storage)) { result.Access |= VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT; result.Stages |= ShaderStages; }
+		// (Written by the compute and fragment stages. Not by the vertex stage: see the vertex stage's waits in RequireTextureState)
+		if (has(ResourceStates::Storage))
+		{
+			result.Access |= VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+			result.Stages |= ShaderStages & ~VK_PIPELINE_STAGE_VERTEX_SHADER_BIT;
+		}
 		if (has(ResourceStates::RenderTarget))
 		{
 			result.Access |= VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
@@ -465,6 +470,19 @@ namespace RHI::Vulkan
 		return &tracked;
 	}
 
+	// A texture's state. One that passes draw into (a shadow map, the scene's color) is read by the fragment and compute stages,
+	// never by the vertex stage: the vertices of the next pass don't wait for the pixels of this one. A phone's GPU works on
+	// both at once (it sorts a pass's triangles into tiles while it colors the tiles of the pass before), if it is allowed to
+	static VulkanState ConvertState(ResourceStates state, const TextureDesc& desc)
+	{
+		VulkanState result = ConvertTextureState(state, desc.Format, desc.IsRenderTarget);
+		if (desc.IsRenderTarget && Any(state & ResourceStates::ShaderResource))
+		{
+			result.Stages &= ~VK_PIPELINE_STAGE_VERTEX_SHADER_BIT;
+		}
+		return result;
+	}
+
 	void VulkanCommandList::RequireTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates state, bool discard)
 	{
 		if (!texture)
@@ -475,7 +493,7 @@ namespace RHI::Vulkan
 		const TextureDesc& desc = texture->GetDesc();
 		const uint32_t slices = desc.Dimension == TextureDimension::Texture3D ? 1u : desc.ArraySize;
 		subresources = Resolve(subresources, desc);
-		const VulkanState after = ConvertTextureState(state, desc.Format, desc.IsRenderTarget);
+		const VulkanState after = ConvertState(state, desc);
 		const VkImageAspectFlags aspects = GetAspects(desc.Format);
 		const VkImage image = static_cast<VulkanTexture*>(texture)->GetImage();
 		const uint32_t endMip = std::min(subresources.BaseMipLevel + subresources.NumMipLevels, desc.MipLevels);
@@ -483,7 +501,7 @@ namespace RHI::Vulkan
 
 		auto addBarrier = [&](ResourceStates current, const VkImageSubresourceRange& range)
 		{
-			VulkanState before = ConvertTextureState(current, desc.Format, desc.IsRenderTarget);
+			VulkanState before = ConvertState(current, desc);
 			if (discard)
 			{
 				before.Layout = VK_IMAGE_LAYOUT_UNDEFINED; // (after the work before it: its stages and accesses stay)
@@ -507,7 +525,7 @@ namespace RHI::Vulkan
 		auto covered = [&](ResourceStates current)
 		{
 			return !discard && !IsWriteState(state) && (current & state) == state &&
-				ConvertTextureState(current, desc.Format, desc.IsRenderTarget).Layout == after.Layout;
+				ConvertState(current, desc).Layout == after.Layout;
 		};
 		auto needed = [&](ResourceStates current) { return !covered(current) && (discard || current != state || IsWriteState(state)); };
 
@@ -570,7 +588,7 @@ namespace RHI::Vulkan
 			return;
 		}
 		TrackedBuffer* tracked = Track(buffer);
-		if (tracked->State == state && !IsWriteState(state))
+		if (!IsWriteState(state) && !IsWriteState(tracked->State) && state != ResourceStates::Unknown && (tracked->State & state) == state) // a read the state covers already
 		{
 			return;
 		}

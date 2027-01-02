@@ -39,6 +39,7 @@ namespace TerrainRenderer
 	static std::unordered_map<const ::Model*, EntityID> s_ByModel;
 	static glm::vec3 s_ViewPosition = glm::vec3(0.0f);
 	static float s_DetailZoom = 1.0f; // the main view's distances' scale (SetViewPosition)
+	static float s_ToleranceScale = 1.0f; // and the scale of the errors allowed
 
 	static_assert(BindingCount == Bindings::MaterialMapCount, "a terrain's layers fill the material set's maps");
 
@@ -350,10 +351,11 @@ namespace TerrainRenderer
 		}
 	}
 
-	void SetViewPosition(const glm::vec3& worldPosition, float detailZoom)
+	void SetViewPosition(const glm::vec3& worldPosition, float detailZoom, float toleranceScale)
 	{
 		s_ViewPosition = worldPosition;
 		s_DetailZoom = glm::clamp(detailZoom, 0.01f, 100.0f);
+		s_ToleranceScale = toleranceScale;
 	}
 
 	bool ChooseChunk(const ::Model* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
@@ -380,7 +382,7 @@ namespace TerrainRenderer
 		const float zoom = viewPosition ? 1.0f : s_DetailZoom;
 		const float distance = glm::length(glm::max(glm::abs(view - center) - extent, glm::vec3(0.0f))) * zoom;
 		const TerrainLods::Chunk& chunk = gpu->second.Lods->Chunks[meshIndex];
-		draw.Level = TerrainLods::LevelAt(chunk, distance, gpu->second.LodTolerance * toleranceScale);
+		draw.Level = TerrainLods::LevelAt(chunk, distance, gpu->second.LodTolerance * toleranceScale * (viewPosition ? 1.0f : s_ToleranceScale));
 		draw.Surface = chunk.Surface[draw.Level];
 		draw.Skirt = chunk.Skirt[draw.Level];
 		return true;

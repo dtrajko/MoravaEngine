@@ -1,6 +1,10 @@
 // The light grid (clustered lighting, see LightGrid and Include/Lights.glslh): the main view's
-// frustum in cells, each listing the point and spot lights that reach into it. A thread per cell: the cell's box in view
-// space against every light's sphere (a spot light's, the sphere round its cone). Each frame, before the scene pass.
+// frustum in cells, each listing the point and spot lights that reach into it. Each frame, before the scene pass.
+//
+// In two steps, as a post office sorts: first by town, then by street. A group of threads has a block of GroupX x GroupY cells
+// of one slice. First its threads share out all the lights and mark those whose sphere (a spot light's, the sphere round its
+// cone) reaches the block's box: usually none or a few. Then each thread tests its own cell's box against the marked ones only.
+// The marks are bits in the lights' order, so a cell's list has the same order every frame.
 #type compute
 #version 450 core
 
@@ -41,23 +45,14 @@ bool InBounds(int i, vec3 boxMin, vec3 boxMax)
 	return all(lessThanEqual(viewCenter - viewExtent, boxMax)) && all(greaterThanEqual(viewCenter + viewExtent, boxMin));
 }
 
-layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
-void main()
+// The box in view space round the tiles from..to (the last one not in it) of a slice: the corners (normalized device
+// coordinates) at the slice's near and far depth
+void TilesBox(ivec2 from, ivec2 to, vec2 depths, out vec3 boxMin, out vec3 boxMax)
 {
-	int cell = int(gl_GlobalInvocationID.x);
-	if (cell >= LightGridX * LightGridY * LightGridZ)
-	{
-		return;
-	}
-	int x = cell % LightGridX;
-	int y = (cell / LightGridX) % LightGridY;
-	int slice = cell / (LightGridX * LightGridY);
-
-	// The cell's box in view space: its tile's corners (normalized device coordinates) at its slice's near and far depth
-	vec2 ndcMin = vec2(x, y) / vec2(LightGridX, LightGridY) * 2.0 - 1.0;
-	vec2 ndcMax = vec2(x + 1, y + 1) / vec2(LightGridX, LightGridY) * 2.0 - 1.0;
-	vec2 depths = LightGridSliceDepths(slice, u_Push.Params.z, u_Push.Params.w);
-	vec3 boxMin = vec3(1e30), boxMax = vec3(-1e30);
+	vec2 ndcMin = vec2(from) / vec2(LightGridX, LightGridY) * 2.0 - 1.0;
+	vec2 ndcMax = vec2(to) / vec2(LightGridX, LightGridY) * 2.0 - 1.0;
+	boxMin = vec3(1e30);
+	boxMax = vec3(-1e30);
 	for (int i = 0; i < 8; i++)
 	{
 		vec2 ndc = vec2((i & 1) != 0 ? ndcMax.x : ndcMin.x, (i & 2) != 0 ? ndcMax.y : ndcMin.y);
@@ -66,51 +61,119 @@ void main()
 		boxMin = min(boxMin, corner);
 		boxMax = max(boxMax, corner);
 	}
+}
 
-	uint base = uint(cell * LightGridStride);
+bool PointLightReaches(int i, vec3 boxMin, vec3 boxMax)
+{
+	vec3 center = (u_Push.View * vec4(u_PointLights[i].Position, 1.0)).xyz;
+	float range = u_PointLights[i].Range;
+	return DistanceSquared(center, boxMin, boxMax) < range * range && InBounds(i, boxMin, boxMax);
+}
+
+bool SpotLightReaches(int i, vec3 boxMin, vec3 boxMax)
+{
+	// The sphere round the cone ("Cull that cone", Bart Wronski): for a wide cone the circle of its base, for a narrow
+	// one the sphere through its tip and its base's rim
+	float range = u_SpotLights[i].Range;
+	float cosAngle = clamp(u_SpotLights[i].CosOuter, 0.0, 1.0);
+	float sinAngle = sqrt(1.0 - cosAngle * cosAngle);
+	vec3 direction = u_SpotLights[i].Direction;
+	vec3 center;
+	float radius;
+	if (u_SpotLights[i].CosOuter < 0.70710678) // wider than 45 degrees (a half angle over 90: the whole sphere)
+	{
+		center = u_SpotLights[i].Position + direction * (range * max(u_SpotLights[i].CosOuter, 0.0));
+		radius = u_SpotLights[i].CosOuter > 0.0 ? range * sinAngle : range;
+		center = u_SpotLights[i].CosOuter > 0.0 ? center : u_SpotLights[i].Position;
+	}
+	else
+	{
+		radius = range / (2.0 * cosAngle);
+		center = u_SpotLights[i].Position + direction * radius;
+	}
+	center = (u_Push.View * vec4(center, 1.0)).xyz;
+	return DistanceSquared(center, boxMin, boxMax) < radius * radius;
+}
+
+// A group's cells across and up (LightGrid::GroupX, GroupY: they divide the grid's)
+const int GroupX = 8;
+const int GroupY = 7;
+const int GroupThreads = GroupX * GroupY;
+
+// The lights that reach the group's block of cells, a bit each
+shared uint s_Points[MaxPointLights / 32];
+shared uint s_Spots[MaxSpotLights / 32];
+
+layout (local_size_x = 8, local_size_y = 7, local_size_z = 1) in;
+void main()
+{
+	const int thread = int(gl_LocalInvocationIndex);
+	const int slice = int(gl_WorkGroupID.z);
+	const int pointCount = min(u_PointLightCount, MaxPointLights);
+	const int spotCount = min(u_SpotLightCount, MaxSpotLights);
+	const vec2 depths = LightGridSliceDepths(slice, u_Push.Params.z, u_Push.Params.w);
+
+	if (thread < MaxPointLights / 32)
+	{
+		s_Points[thread] = 0u;
+	}
+	if (thread < MaxSpotLights / 32)
+	{
+		s_Spots[thread] = 0u;
+	}
+	barrier();
+
+	// The block: its box, and this thread's share of the lights
+	vec3 boxMin, boxMax;
+	const ivec2 first = ivec2(gl_WorkGroupID.xy) * ivec2(GroupX, GroupY);
+	TilesBox(first, first + ivec2(GroupX, GroupY), depths, boxMin, boxMax);
+	for (int i = thread; i < pointCount; i += GroupThreads)
+	{
+		if (PointLightReaches(i, boxMin, boxMax))
+		{
+			atomicOr(s_Points[i >> 5], 1u << uint(i & 31));
+		}
+	}
+	for (int i = thread; i < spotCount; i += GroupThreads)
+	{
+		if (SpotLightReaches(i, boxMin, boxMax))
+		{
+			atomicOr(s_Spots[i >> 5], 1u << uint(i & 31));
+		}
+	}
+	barrier();
+
+	// The cell, against the block's lights
+	const ivec2 tile = ivec2(gl_GlobalInvocationID.xy);
+	TilesBox(tile, tile + 1, depths, boxMin, boxMax);
+	const uint base = uint((slice * LightGridY + tile.y) * LightGridX + tile.x) * uint(LightGridStride);
 	uint count = 0u;
 	uint points = 0u;
-	int pointCount = min(u_PointLightCount, MaxPointLights);
-	for (int i = 0; i < pointCount && count < uint(LightGridMaxLights); i++)
+	for (int word = 0; word * 32 < pointCount; word++)
 	{
-		vec3 center = (u_Push.View * vec4(u_PointLights[i].Position, 1.0)).xyz;
-		float range = u_PointLights[i].Range;
-		if (DistanceSquared(center, boxMin, boxMax) < range * range && InBounds(i, boxMin, boxMax))
+		for (uint bits = s_Points[word]; bits != 0u && count < uint(LightGridMaxLights); bits &= bits - 1u)
 		{
-			o_LightGrid[base + 1u + count] = uint(i);
-			count++;
-			points++;
+			const int i = word * 32 + findLSB(bits);
+			if (PointLightReaches(i, boxMin, boxMax))
+			{
+				o_LightGrid[base + 1u + count] = uint(i);
+				count++;
+				points++;
+			}
 		}
 	}
 	uint spots = 0u;
-	int spotCount = min(u_SpotLightCount, MaxSpotLights);
-	for (int i = 0; i < spotCount && count < uint(LightGridMaxLights); i++)
+	for (int word = 0; word * 32 < spotCount; word++)
 	{
-		// The sphere round the cone ("Cull that cone", Bart Wronski): for a wide cone the circle of its base, for a narrow
-		// one the sphere through its tip and its base's rim
-		float range = u_SpotLights[i].Range;
-		float cosAngle = clamp(u_SpotLights[i].CosOuter, 0.0, 1.0);
-		float sinAngle = sqrt(1.0 - cosAngle * cosAngle);
-		vec3 direction = u_SpotLights[i].Direction;
-		vec3 center;
-		float radius;
-		if (u_SpotLights[i].CosOuter < 0.70710678) // wider than 45 degrees (a half angle over 90: the whole sphere)
+		for (uint bits = s_Spots[word]; bits != 0u && count < uint(LightGridMaxLights); bits &= bits - 1u)
 		{
-			center = u_SpotLights[i].Position + direction * (range * max(u_SpotLights[i].CosOuter, 0.0));
-			radius = u_SpotLights[i].CosOuter > 0.0 ? range * sinAngle : range;
-			center = u_SpotLights[i].CosOuter > 0.0 ? center : u_SpotLights[i].Position;
-		}
-		else
-		{
-			radius = range / (2.0 * cosAngle);
-			center = u_SpotLights[i].Position + direction * radius;
-		}
-		center = (u_Push.View * vec4(center, 1.0)).xyz;
-		if (DistanceSquared(center, boxMin, boxMax) < radius * radius)
-		{
-			o_LightGrid[base + 1u + count] = uint(i);
-			count++;
-			spots++;
+			const int i = word * 32 + findLSB(bits);
+			if (SpotLightReaches(i, boxMin, boxMax))
+			{
+				o_LightGrid[base + 1u + count] = uint(i);
+				count++;
+				spots++;
+			}
 		}
 	}
 	// The header: the counts listed (a full cell, LightGridMaxLights, may have left lights out: the debug view shows it red)

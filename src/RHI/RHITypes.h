@@ -149,7 +149,7 @@ namespace RHI
 		IndexBuffer = 1 << 3,
 		IndirectArgument = 1 << 4,
 		FragmentShaderResource = 1 << 5,     // read by the fragment stage (a tighter barrier on Vulkan; NVRHI: PixelShaderResource)
-		NonFragmentShaderResource = 1 << 6,  // read by the vertex or compute stage
+		NonFragmentShaderResource = 1 << 6,  // read by the vertex or compute stage (a texture that passes draw into: by the compute stage only)
 		ShaderResource = FragmentShaderResource | NonFragmentShaderResource,
 		Storage = 1 << 7,                    // read and written by shaders (NVRHI: UnorderedAccess)
 		RenderTarget = 1 << 8,

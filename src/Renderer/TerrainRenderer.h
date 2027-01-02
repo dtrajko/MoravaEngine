@@ -69,7 +69,8 @@ namespace TerrainRenderer
 	// Levels of detail (TerrainLods): a chunk farther from the camera is drawn with fewer of its heights. The levels are
 	// chosen from the main view's camera in every pass (the shadow maps too), so the passes see the same ground
 	// detailZoom (Shooter E10, CameraComponent::DetailZoom): the main view's distances times it (a scope's zoom: under 1)
-	void SetViewPosition(const glm::vec3& worldPosition, float detailZoom = 1.0f); // each frame, before the passes are recorded
+	// toleranceScale: the levels' errors allowed, times this (the quality level's: RenderSettings::TerrainLodScale)
+	void SetViewPosition(const glm::vec3& worldPosition, float detailZoom = 1.0f, float toleranceScale = 1.0f); // each frame, before the passes are recorded
 
 	// What a terrain's chunk draws: its level's triangles and skirt
 	struct ChunkDraw

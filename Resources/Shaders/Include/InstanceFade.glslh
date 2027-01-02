@@ -1,0 +1,25 @@
+// The foliage copy's cross-fade between its model and its impostor (Include/MeshInstance.glslh), for the fragment stages that
+// write the depth (the instanced prepass, DepthOnly_Instanced.glsl). Needs v_InstanceData.
+#ifndef INSTANCE_FADE_GLSLH
+#define INSTANCE_FADE_GLSLH
+
+// A 4 x 4 ordered dither: each pixel's threshold in [0, 1), the same for the model and its card, so the two fades split
+// the pixels between them (a scene pass after the prepass shades only what that kept: its depth test is EQUAL)
+void InstanceFadeCutAway()
+{
+	float fade = v_InstanceData.x;
+	if (fade <= 0.0)
+	{
+		return;
+	}
+	const float bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	ivec2 pixel = ivec2(gl_FragCoord.xy) & 3;
+	float threshold = (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0;
+	bool kept = fade <= 1.0 ? threshold < fade : threshold >= fade - 1.0;
+	if (!kept)
+	{
+		discard;
+	}
+}
+
+#endif

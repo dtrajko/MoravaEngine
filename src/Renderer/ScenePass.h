@@ -47,10 +47,14 @@ public:
 	RHI::Texture* GetColor() const { return m_Pass.Color; }
 	RHI::Texture* GetDepth() const { return m_Pass.Depth; }
 
-	// The main view's (depth EQUAL against the prepass; in a frame that skips it, RenderSettings::SkipPrepass, the depth-tested ones below)
+	// The main view's (depth EQUAL against the prepass; in a frame that skips it, RenderSettings::SkipPrepass, against what the depth pipelines drew first)
 	RHI::GraphicsPipeline* GetMeshPipeline(bool skinned) const { return (skinned ? m_SkinnedPipeline : m_StaticPipeline).Get(); }
 	RHI::GraphicsPipeline* GetTerrainPipeline() const { return m_TerrainPipeline.Get(); }
-	RHI::GraphicsPipeline* GetInstancedPipeline(bool tested) const { return (tested ? m_TestedInstancedPipeline : m_InstancedPipeline).Get(); } // tested: without a prepass
+	RHI::GraphicsPipeline* GetInstancedPipeline() const { return m_InstancedPipeline.Get(); }
+	// Without a prepass, first in the pass: their depth alone. cutout: pixels are left out (the
+	// foliage's copies too)
+	RHI::GraphicsPipeline* GetDepthPipeline(bool skinned, bool cutout) const { return m_DepthPipelines[(skinned ? 1 : 0) + (cutout ? 3 : 0)].Get(); }
+	RHI::GraphicsPipeline* GetInstancedDepthPipeline(bool cutout) const { return m_DepthPipelines[cutout ? 5 : 2].Get(); }
 	// Where there is no prepass (the water's reflection, a render texture's view): depth tested and written. whole: the
 	// terrain depth clamped, not cut by the near plane (CameraComponent::CutTerrain off)
 	RHI::GraphicsPipeline* GetDepthTestedPipeline(bool skinned, bool cutout) const;
@@ -82,7 +86,8 @@ private:
 	Target m_Pass; // the pass begun, from Begin to End
 	RHI::GraphicsPipelineHandle m_StaticPipeline, m_SkinnedPipeline, m_TerrainPipeline, m_InstancedPipeline;
 	RHI::GraphicsPipelineHandle m_TestedStaticPipeline, m_TestedSkinnedPipeline, m_TestedStaticCutoutPipeline, m_TestedSkinnedCutoutPipeline;
-	RHI::GraphicsPipelineHandle m_TestedTerrainPipeline, m_TestedInstancedPipeline, m_WholeTerrainPipeline;
+	RHI::GraphicsPipelineHandle m_TestedTerrainPipeline, m_WholeTerrainPipeline;
+	RHI::GraphicsPipelineHandle m_DepthPipelines[6]; // static, skinned, instanced, and the same cut out
 	RHI::GraphicsPipelineHandle m_SkyboxPipeline, m_GridPipeline;
 	RHI::VertexInputLayoutHandle m_PositionTexCoord; // the skybox's and the grid's vertices
 	RHI::BindingLayoutHandle m_SkyboxLayout, m_GridLayout;

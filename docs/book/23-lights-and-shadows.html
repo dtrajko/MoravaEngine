@@ -235,9 +235,13 @@ gives a near cell and a far one the same proportions, as perspective does with e
 <pre data-source="Resources/Shaders/Include/Lights.glslh">float scale = float(LightGridZ - 1) / log(LightGridFar / LightGridNear);
 return clamp(1 + int(log(depth / LightGridNear) * scale), 1, LightGridZ - 1);</pre>
 <p>A point 10 m away: 31 / ln(300) = 5.43, times ln(10) = 2.30 gives 12.5, so slice 13, which spans 9.1 to 10.9 m.</p>
-<p>Every frame a compute shader (chapter 26) fills the cells, one thread per cell. The thread computes the cell's box and tests it
-against every lamp's sphere of light. A spot light is tested as the smallest sphere around its cone, which is a little too generous but quick:</p>
-<pre data-source="Resources/Shaders/LightGrid.glsl">if (DistanceSquared(center, boxMin, boxMax) &lt; range * range &amp;&amp; InBounds(i, boxMin, boxMax))
+<p>Every frame a compute shader (chapter 26) fills the cells, one thread per cell. It works like a post office, which sorts by
+town first and by street later. In the first step a group of 56 threads takes the box around its whole block of 8 × 7 cells, and the threads share out the lamps
+between them. Most lamps don't reach the block, and nobody has to look at them again. In the second step each thread tests its own cell's box against the lamps
+that are left. The test is the same in both steps, the distance from the box to the middle of the lamp's sphere of light:</p>
+<pre data-source="Resources/Shaders/LightGrid.glsl">return DistanceSquared(center, boxMin, boxMax) &lt; range * range &amp;&amp; InBounds(i, boxMin, boxMax);</pre>
+<p>A spot light is tested as the smallest sphere around its cone, which is a little too generous but quick. A lamp that passes goes into the cell's list:</p>
+<pre data-source="Resources/Shaders/LightGrid.glsl">if (PointLightReaches(i, boxMin, boxMax))
 {
 	o_LightGrid[base + 1u + count] = uint(i);
 	count++;

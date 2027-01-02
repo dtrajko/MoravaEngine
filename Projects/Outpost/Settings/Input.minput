@@ -6,7 +6,7 @@ Actions:
     Bindings:
       - { Composite: WASD, Up: W, Down: S, Left: A, Right: D }
       - { Gamepad: LeftStick, DeadZone: 0.15 }
-      - { Touch: LeftStick, DeadZone: 0.1 } # (on a phone's screen: Assets/Prefabs/TouchControls.mprefab; pushed all the way forward: running)
+      - { Touch: LeftStick, DeadZone: 0.1 } # (on a phone's screen: Assets/Prefabs/TouchControls.mprefab)
   - Name: Look          # Axis2D, a rate: degrees per second (the mouse 0.1 degree per pixel, the right stick 180 a second)
     Type: Axis2D
     Bindings:
@@ -37,9 +37,9 @@ Actions:
   - Name: CrouchToggle  # a press: crouched until pressed again
     Type: Button
     Bindings: [ { Key: C }, { Touch: Crouch } ]
-  - Name: Sprint        # held: running faster (louder steps), forward; a gamepad: a press switches between walking and running (scoped: held, the breath); the debug fly camera goes faster
+  - Name: Sprint        # held: running faster (louder steps), forward; a gamepad's stick pressed in, a phone's Run or a tap on its stick: a press switches between walking and running (scoped: held, the breath); the debug fly camera goes faster
     Type: Button
-    Bindings: [ { Key: LeftShift }, { Gamepad: LeftThumb }, { Touch: Breath } ]
+    Bindings: [ { Key: LeftShift }, { Gamepad: LeftThumb }, { Touch: Run }, { Touch: LeftStickTap }, { Touch: Breath } ]
   - Name: Walk          # held: walking quietly, slower (the guards hear less), steadying the scope; a gamepad: a light push of the stick
     Type: Button
     Bindings: [ { Key: LeftAlt } ]

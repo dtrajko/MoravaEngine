@@ -10,17 +10,24 @@ layout(location = 1) in vec2 a_TexCoord;
 
 layout (location = 0) out vec2 v_TexCoord;
 
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Target
+{
+	vec2 Turn; // the cosine and sine of the target's turn, clockwise (1, 0: none): a phone's window is drawn turned as its screen is
+} u_Target;
+
 void main()
 {
 	v_TexCoord = a_Position.xy * 0.5 + 0.5;
-	gl_Position = vec4(a_Position.xy, 0.0, 1.0);
+	gl_Position = vec4(u_Target.Turn.x * a_Position.x + u_Target.Turn.y * a_Position.y, u_Target.Turn.x * a_Position.y - u_Target.Turn.y * a_Position.x, 0.0, 1.0);
 }
 
 #type fragment
 #version 450 core
 #extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
-layout(location = 0) out vec4 o_Color;
+// (mediump: 16 bits are enough for a color, and a phone's GPU does two such at once; others take it for 32)
+layout(location = 0) out mediump vec4 o_Color;
 
 layout (location = 0) in vec2 v_TexCoord;
 
@@ -29,7 +36,7 @@ layout (binding = 0) uniform texture2D u_ColorTexture; // the small picture: gam
 
 const float Sharpness = 0.5;
 
-vec3 Fetch(vec2 uv)
+mediump vec3 Fetch(vec2 uv)
 {
 	return textureLod(sampler2D(u_ColorTexture, s_LinearClamp), uv, 0.0).rgb;
 }
@@ -37,11 +44,11 @@ vec3 Fetch(vec2 uv)
 void main()
 {
 	vec2 texel = 0.75 / vec2(textureSize(u_ColorTexture, 0));
-	vec3 center = Fetch(v_TexCoord);
-	vec3 a = Fetch(v_TexCoord + vec2(-texel.x, -texel.y)), b = Fetch(v_TexCoord + vec2(texel.x, -texel.y));
-	vec3 c = Fetch(v_TexCoord + vec2(-texel.x, texel.y)), d = Fetch(v_TexCoord + vec2(texel.x, texel.y));
-	vec3 sharp = center + (center - (a + b + c + d) * 0.25) * Sharpness;
+	mediump vec3 center = Fetch(v_TexCoord);
+	mediump vec3 a = Fetch(v_TexCoord + vec2(-texel.x, -texel.y)), b = Fetch(v_TexCoord + vec2(texel.x, -texel.y));
+	mediump vec3 c = Fetch(v_TexCoord + vec2(-texel.x, texel.y)), d = Fetch(v_TexCoord + vec2(texel.x, texel.y));
+	mediump vec3 sharp = center + (center - (a + b + c + d) * 0.25) * Sharpness;
 	// Between the surroundings' darkest and brightest: no halos
-	vec3 lowest = min(center, min(min(a, b), min(c, d))), highest = max(center, max(max(a, b), max(c, d)));
+	mediump vec3 lowest = min(center, min(min(a, b), min(c, d))), highest = max(center, max(max(a, b), max(c, d)));
 	o_Color = vec4(clamp(sharp, lowest, highest), 1.0);
 }

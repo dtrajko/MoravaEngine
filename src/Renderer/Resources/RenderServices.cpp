@@ -149,6 +149,11 @@ void RenderServices::Init()
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Cutout_Anim.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Terrain.glsl"); // EditorAppScene: the prepass of a terrain
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Instanced.glsl");              // EditorAppScene: the foliage's copies
+		// EditorAppScene: the depth of each kind, first in the scene pass of a frame without the prepass
+		for (const char* shader : { "Static", "Anim", "Instanced", "Cutout_Static", "Cutout_Anim", "Cutout_Instanced" })
+		{
+			RenderServices::GetShaderLibrary()->Load(std::string(RESOURCE_SHADERS_DIR "/DepthOnly_") + shader + ".glsl");
+		}
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Instanced.glsl");        // EditorAppScene: their prepass
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Cutout_Instanced.glsl"); // EditorAppScene: the same, cut out (leaves)
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Water.glsl");         // EditorAppScene: the water plane

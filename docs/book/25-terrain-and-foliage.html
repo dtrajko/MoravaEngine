@@ -218,7 +218,7 @@ return texCoord + vec2(float(view &amp; 3), float(view &gt;&gt; 2)) * 0.25;</pre
 <p>The switch from tree to card must not pop. Over a stretch of 15 m both are drawn, and they <b>share the pixels</b>. A fixed 4 × 4 pattern
 gives each pixel a threshold. At 30% of the way the card takes the pixels with a threshold below 0.3 and the tree takes the others. No blending
 is needed, so the depth stays exact, and the temporal antialiasing (chapter 30) smooths the pattern.</p>
-<pre data-source="Resources/Shaders/Include/GBufferPrepass_Fragment.glslh">float threshold = (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0;
+<pre data-source="Resources/Shaders/Include/InstanceFade.glslh">float threshold = (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0;
 bool kept = fade &lt;= 1.0 ? threshold &lt; fade : threshold &gt;= fade - 1.0;</pre>
 
 <h3 id="see">See it yourself</h3>

@@ -37,8 +37,8 @@ struct UIPointer
  *
  * A phone's sticks, look areas and buttons (UITouchControlComponent) have a finger each, several at once, whatever the pointer does; what
  * is drawn over them comes first. A button is found by a near miss too. GetTouchControls is what InputSystem reads the Touch bindings from.
- * A stick touched shortly without a push is a tap: a button of its own for a frame, called as the stick with Tap after it (RightStickTap),
- * as a gamepad's stick can be pressed.
+ * A stick or a look area touched shortly without a push is a tap: a button of its own for a frame, called as the control with Tap after
+ * it (LeftStickTap, LookTap), as a gamepad's stick can be pressed.
  *
  * Keyboard and gamepad: UI_Navigate moves the selection to the nearest button or slider in its direction (the first push
  * selects the top-left one, held it repeats), UI_Submit presses the selected button. The mouse moving onto a button or a

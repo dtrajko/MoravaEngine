@@ -1,5 +1,5 @@
 // The vertex stage of skinned meshes, shared by HazelPBR_Anim.glsl and GBufferPrepass_Anim.glsl (bit-identical positions
-// for the scene pass's depth EQUAL test, see Include/MeshVertex_Static.glslh)
+// for the scene pass's depth EQUAL test, see Include/MeshVertex_Static.glslh; MESH_VERTEX_DEPTH: only the position, as there)
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec3 a_Normal;
@@ -29,7 +29,9 @@ DRAW_CONSTANTS Transform
 	mat4 u_Transform;
 };
 
+#ifndef MESH_VERTEX_DEPTH
 layout (location = 0) out VertexOutput Output;
+#endif
 
 invariant gl_Position;
 
@@ -52,6 +54,7 @@ void main()
 	mat4 viewProjection = viewModel ? u_ViewModelViewProjectionMatrix : u_ViewProjectionMatrix;
 	mat4 skinnedTransform = meshTransform * boneTransform;
 
+#ifndef MESH_VERTEX_DEPTH
 	Output.WorldPosition = vec3(skinnedTransform * vec4(a_Position, 1.0));
 	Output.Normal = mat3(skinnedTransform) * a_Normal;
 	Output.TexCoord = a_TexCoord;
@@ -59,6 +62,7 @@ void main()
 	Output.WorldNormals = mat3(skinnedTransform) * mat3(a_Tangent, a_Binormal, a_Normal);
 	Output.WorldTransform = mat3(meshTransform);
 	Output.Binormal = mat3(boneTransform) * a_Binormal;
+#endif
 
 	gl_Position = viewProjection * skinnedTransform * vec4(a_Position, 1.0);
 

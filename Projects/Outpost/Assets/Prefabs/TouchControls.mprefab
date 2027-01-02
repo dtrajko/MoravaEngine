@@ -319,6 +319,29 @@ Entities:
       Color: [1, 1, 1, 0.22]
       Pressed: [1, 1, 1, 0.5]
   - ID: 16
+    Name: Run Button
+    Parent: 1
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [525, -405], Size: [150, 150], Visible: true}
+    UIText:
+      Text: Run
+      Font: ""
+      Size: 40
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Run
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 17
     Name: Map Area
     Parent: 1
     Transform:
@@ -341,7 +364,7 @@ Entities:
       Radius: 130
       Color: [1, 1, 1, 0]
       Pressed: [1, 1, 1, 0.12]
-  - ID: 17
+  - ID: 18
     Name: Fire Mode Area
     Parent: 1
     Transform:

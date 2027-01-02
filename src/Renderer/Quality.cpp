@@ -147,6 +147,11 @@ static void ApplyMobile(bool low, RenderSettings& settings)
 {
 	settings.SimpleLighting = true;
 	settings.ShadowsInTurn = true;
+	// A phone's GPU is slow with triangles (docs/android/Android_Export_Plan.html, #phase-4-3-built)
+	settings.LeastFarCaster = 6.0f;
+	settings.ShadowModelLod = 1;
+	settings.TerrainLodScale = 1.5f;
+	settings.LeastMeshPixels = 3.0f;
 	settings.SkipPrepass = true;
 	settings.SimpleUpscaling = true;
 	settings.SmallBloom = true;

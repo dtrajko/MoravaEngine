@@ -37,8 +37,10 @@ public:
 
 	// Outside a render pass, after the input was drawn: the enlargement (simple: none yet), and the states for RecordFinish
 	void RecordUpscale(RHI::CommandList* commandList);
-	// Inside a render pass of the picture's usual target (its format), as large as the view: the sharpening (simple: all of it)
-	void RecordFinish(RHI::CommandList* commandList, RHI::Format format);
+	// Inside a render pass of the target, as large as the view: the sharpening (simple: all of it)
+	void RecordFinish(RHI::CommandList* commandList, const PassHelpers::PictureTarget& target);
+	// One pass does it all, and can draw into the window's back buffer
+	bool IsSimple() const { return m_SimpleSet != nullptr; }
 
 	// The overlay and the outline (width 0: none) over the finished picture: PrepareOverlay outside a render pass (the
 	// images' states), RecordOverlay inside the picture's

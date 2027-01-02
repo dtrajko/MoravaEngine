@@ -267,12 +267,13 @@ advantage. And MSAA only helps at the edges of triangles, not where a shiny, bum
 
 <h3 id="fxaa">FXAA: a guess from one picture</h3>
 <p>FXAA, by Timothy Lottes of NVIDIA, needs a single pass. The shader compares the brightness of a pixel with its four neighbors. If they are nearly the same, there is no edge, and the pixel is done. This ends the work for most of the picture:</p>
-<pre data-source="Resources/Shaders/AntialiasingFXAA.glsl">float contrast = highest - lowest;
+<pre data-source="Resources/Shaders/AntialiasingFXAA.glsl">mediump float contrast = highest - lowest;
 if (contrast &lt; max(ContrastThreshold, highest * RelativeThreshold))
 {
 	o_Color = vec4(center, 1.0);
 	return;
 }</pre>
+<p>(<code>mediump</code>: half precision is enough for a brightness, and a phone is faster with it, <a href="48-android.html#half">chapter 48</a>.)</p>
 <p>Otherwise the shader finds out whether the edge is more horizontal or more vertical, and walks along it in both directions until the step ends. A step 8 pixels long means a flat slope. The pixel's place in the step says how much of the other
 color belongs into it:</p>
 <pre data-source="Resources/Shaders/AntialiasingFXAA.glsl">edgeOffset = 0.5 - nearest / (distancePositive + distanceNegative);</pre>
