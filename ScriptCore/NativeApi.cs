@@ -254,7 +254,7 @@ namespace Morava
     struct NativeInputAction
     {
         public Vector2 Value;
-        public int Held, Pressed, Released, Exists, Gamepad;
+        public int Held, Pressed, Released, Exists, Analog;
     }
 
     [StructLayout(LayoutKind.Sequential)]

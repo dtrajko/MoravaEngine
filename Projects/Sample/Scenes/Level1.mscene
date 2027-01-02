@@ -3244,3 +3244,109 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+  - ID: 7310000000000009501
+    Name: TouchControls
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/TouchControls.mprefab, FileID: 10378060263458560051, PrefabHash: 2470280024446353428, InstanceHash: 6969758639580755330, HashVersion: 2}
+    UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: -10}
+  - ID: 7310000000000009502
+    Name: Look Area
+    Parent: 7310000000000009501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UITouchControl:
+      Kind: LookArea
+      Control: Look
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7310000000000009503
+    Name: Move Stick
+    Parent: 7310000000000009501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [0, 0], Size: [700, 600], Visible: true}
+    UITouchControl:
+      Kind: Stick
+      Control: LeftStick
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7310000000000009504
+    Name: Jump Button
+    Parent: 7310000000000009501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-130, -130], Size: [190, 190], Visible: true}
+    UIText:
+      Text: Jump
+      Font: ""
+      Size: 44
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Jump
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7310000000000009505
+    Name: View Button
+    Parent: 7310000000000009501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 1], AnchorMax: [1, 1], Pivot: [1, 1], Position: [-100, -380], Size: [120, 120], Visible: true}
+    UIText:
+      Text: View
+      Font: ""
+      Size: 32
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: View
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]
+  - ID: 7310000000000009506
+    Name: Pause Button
+    Parent: 7310000000000009501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-60, 40], Size: [110, 110], Visible: true}
+    UIText:
+      Text: II
+      Font: ""
+      Size: 40
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+    UITouchControl:
+      Kind: Button
+      Control: Pause
+      Radius: 130
+      Color: [1, 1, 1, 0.22]
+      Pressed: [1, 1, 1, 0.5]

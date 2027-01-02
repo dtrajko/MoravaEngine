@@ -20,6 +20,14 @@ struct InputActionState
 	int Binding = -1; // the binding that gave the value (the largest), -1: none
 };
 
+// A control on the screen with a finger on it (UI/SceneUI), for the bindings that name it
+struct InputTouchControl
+{
+	std::string Name;
+	glm::vec2 Value = glm::vec2(0.0f); // a stick: x right, y up, up to 1 long; a button: x = 1; a look area: Motion
+	bool Motion = false;               // how far the finger moved in this frame, in 1080ths of the screen's shorter side, x right, y up
+};
+
 // Where a rebind is (InputSystem::StartRebind)
 enum class InputRebindState : int
 {
@@ -81,6 +89,12 @@ public:
 	static bool SelfTestTouches();
 	const std::vector<InputTouch>& GetTouches() const { return m_Touches; }
 
+	// The controls on the screen held now, set before Update, each frame
+	void SetTouchControls(const std::vector<InputTouchControl>& controls) { m_TouchControls = controls; }
+	// The player plays with a gamepad: from its first button or push until a finger comes down on the screen (a phone's controls
+	// are hidden meanwhile)
+	bool IsGamepadInUse() const { return m_GamepadInUse; }
+
 	// The game has no mouse (a phone): its bindings read released and it is never captured
 	void SetMouseUsed(bool used) { m_MouseUsed = used; }
 
@@ -134,6 +148,9 @@ private:
 	uint32_t m_BlockedMouseButtons = 0;
 	std::vector<InputGamepad> m_Gamepads; // this frame's
 	std::vector<InputTouch> m_Touches;
+	std::vector<InputTouchControl> m_TouchControls;
+	bool m_GamepadInUse = false;
+	float m_FrameTime = 0.0f;
 	bool m_HasMousePosition = false;
 	glm::dvec2 m_MousePosition = glm::dvec2(0.0);
 	glm::vec2 m_MouseRate = glm::vec2(0.0f); // this frame's motion, in pixels per second

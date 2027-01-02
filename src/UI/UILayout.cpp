@@ -46,6 +46,49 @@ void UIDrawList::AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::
 	Batches.back().IndexCount += 6;
 }
 
+void UIDrawList::AddDisc(const glm::vec2& center, float innerRadius, float radius, const glm::vec4& color)
+{
+	if (radius <= 0.0f || color.a <= 0.0f)
+	{
+		return;
+	}
+	if (Batches.empty() || Batches.back().Texture)
+	{
+		Batches.emplace_back().FirstIndex = (uint32_t)Indices.size();
+	}
+	// Circles of points from the inside out; the color fades to nothing over the last pixel, at a ring's inner edge too
+	struct Circle
+	{
+		float Radius, Alpha;
+	};
+	const float inner = std::min(innerRadius, radius);
+	const Circle circles[4] = { { std::max(inner - 0.5f, 0.0f), inner > 0.0f ? 0.0f : 1.0f }, { inner > 0.0f ? inner + 0.5f : 0.0f, 1.0f },
+		{ std::max(radius - 0.5f, 0.0f), 1.0f }, { radius + 0.5f, 0.0f } };
+	const uint32_t corners = (uint32_t)std::clamp(radius * 0.8f, 16.0f, 96.0f);
+	const uint32_t first = (uint32_t)Vertices.size();
+	for (const Circle& circle : circles)
+	{
+		for (uint32_t i = 0; i < corners; i++)
+		{
+			const float angle = 6.2831853f * (float)i / (float)corners;
+			Vertices.push_back({ center + glm::vec2(std::cos(angle), std::sin(angle)) * circle.Radius, glm::vec2(0.0f),
+				glm::vec4(glm::vec3(color), color.a * circle.Alpha), 0.0f, 0.0f, glm::vec2(0.0f, 1.0f) });
+		}
+	}
+	for (uint32_t ring = inner > 0.0f ? 0u : 1u; ring < 3; ring++)
+	{
+		for (uint32_t i = 0; i < corners; i++)
+		{
+			const uint32_t a = first + ring * corners + i, b = first + ring * corners + (i + 1) % corners;
+			for (uint32_t index : { a, b, b + corners, b + corners, a + corners, a })
+			{
+				Indices.push_back(index);
+			}
+			Batches.back().IndexCount += 6;
+		}
+	}
+}
+
 void UIDrawList::AddOutline(const glm::vec2& min, const glm::vec2& max, float width, const glm::vec4& color)
 {
 	const Ref<Texture2D> none;
@@ -453,6 +496,27 @@ namespace
 		out.TransformVertices(firstVertex, element.Transform); // turned with its element
 	}
 
+	// A phone's stick or button (a look area shows nothing). min, max: the element's rectangle; transform: where it is on the screen
+	void AddTouchControl(UIDrawList& out, const UITouchControlComponent& touch, const glm::vec2& min, const glm::vec2& max, const UITransform& transform, float scale)
+	{
+		glm::vec2 center = (min + max) * 0.5f;
+		if (touch.Kind == TouchControlKind::Button)
+		{
+			out.AddDisc(center, 0.0f, std::min(max.x - min.x, max.y - min.y) * 0.5f, touch.Held ? touch.Pressed : touch.Color);
+			out.ImageQuads++;
+		}
+		else if (touch.Kind == TouchControlKind::Stick)
+		{
+			const float radius = touch.Radius * scale;
+			center = touch.Held ? transform.ToLocal(touch.Base) : center;
+			const glm::vec2 knob = center + glm::transpose(transform.Basis) * touch.Push * radius;
+			out.AddDisc(center, 0.0f, radius, glm::vec4(glm::vec3(touch.Color), touch.Color.a * 0.5f));
+			out.AddDisc(center, radius - std::max(2.0f, 4.0f * scale), radius, touch.Color);
+			out.AddDisc(knob, 0.0f, radius * 0.45f, touch.Held ? touch.Pressed : touch.Color);
+			out.ImageQuads += 3;
+		}
+	}
+
 	struct LayoutContext
 	{
 		const ::Scene& Scene;
@@ -467,6 +531,11 @@ namespace
 		const UITransform& parentTransform)
 	{
 		const Scene& scene = context.Scene;
+		const UITouchControlComponent* touch = scene.TryGet<UITouchControlComponent>(entity);
+		if (touch && !touch->Shown)
+		{
+			return;
+		}
 		glm::vec2 min = parentMin, max = parentMax;
 		UITransform transform = parentTransform;
 		if (const UIRectComponent* rect = scene.TryGet<UIRectComponent>(entity))
@@ -500,6 +569,10 @@ namespace
 		}
 		const size_t firstVertex = context.Out.Vertices.size();
 
+		if (touch && !context.ElementsOnly)
+		{
+			AddTouchControl(context.Out, *touch, min, max, transform, context.Scale);
+		}
 		const UIImageComponent* image = context.ElementsOnly ? nullptr : scene.TryGet<UIImageComponent>(entity);
 		if (image)
 		{

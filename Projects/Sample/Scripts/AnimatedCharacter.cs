@@ -183,7 +183,7 @@ namespace Sample
         {
             if (Input.IsHeld("Run"))
                 return RunSpeed;
-            if (!Input.FromGamepad("Move"))
+            if (!Input.FromGamepad("Move") && !Input.FromTouch("Move"))
                 return Speed;
             if (push <= 0.5f)
                 return Speed * push / 0.5f;

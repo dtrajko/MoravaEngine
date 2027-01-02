@@ -340,7 +340,13 @@ uint32_t GameSystems::UpdateUIPointer(const UIPointer& mouse, const std::vector<
 			fingers.clear();
 		}
 	}
-	return m_UI.UpdatePointer(pointer, fingers, viewSize);
+	m_UI.ShowTouchControls(m_OnPhone && m_ScriptContext.TimeScale != 0.0f && !(m_Input && m_Input->IsGamepadInUse()));
+	const uint32_t blocked = m_UI.UpdatePointer(pointer, fingers, viewSize);
+	if (m_Input)
+	{
+		m_Input->SetTouchControls(m_UI.GetTouchControls());
+	}
+	return blocked;
 }
 
 void GameSystems::LoadScripts()

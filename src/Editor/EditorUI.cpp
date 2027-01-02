@@ -93,7 +93,7 @@ EntityID AddUIEntity(UIEntityPreset preset)
 		return canvas;
 	}
 	const EntityID parent = GetUIParentForNewElement();
-	const char* names[] = { "Canvas", "Panel", "Text", "Image", "Button", "Slider", "Dropdown" };
+	const char* names[] = { "Canvas", "Panel", "Text", "Image", "Button", "Slider", "Dropdown", "Touch Control" };
 	const EntityID entity = s_Scene.CreateEntity(names[(int)preset], parent);
 	UIRectComponent& rect = s_Scene.Add<UIRectComponent>(entity);
 	switch (preset)
@@ -144,6 +144,11 @@ EntityID AddUIEntity(UIEntityPreset preset)
 			text.Align = UITextAlign::Left;
 			break;
 		}
+		case UIEntityPreset::TouchControl:
+			rect.AnchorMin = rect.AnchorMax = rect.Pivot = glm::vec2(0.0f, 1.0f);
+			rect.Size = glm::vec2(700.0f, 600.0f);
+			s_Scene.Add<UITouchControlComponent>(entity);
+			break;
 		default:
 			break;
 	}
@@ -1045,6 +1050,52 @@ static void SliderControls(EntityID entity, UISliderComponent& slider, const Sce
 		"Scripts can also listen: GetComponent<UISlider>().ValueChanged += OnVolume");
 }
 
+static void TouchControlControls(EntityID entity, UITouchControlComponent& touch, const SceneUI* gameUI)
+{
+	if (gameUI)
+	{
+		ImGui::TextDisabled("Now: %s", !touch.Shown ? "Hidden" : touch.Held ? "A finger is on it" : "Free");
+	}
+	static constexpr const char* Kinds[] = { "Stick", "Look Area", "Button" };
+	int kind = (int)touch.Kind;
+	if (ImGui::Combo("Kind", &kind, Kinds, IM_ARRAYSIZE(Kinds)))
+	{
+		touch.Kind = (TouchControlKind)kind;
+	}
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("Stick: comes up where the finger lands in the rectangle; its value is as a gamepad stick's.\n"
+			"Look Area: nothing is drawn; the finger's motion, as a rate like the mouse's (a binding's Scale 0.2:\n"
+			"about 200 degrees for a finger moved from the bottom of the screen to its top).\n"
+			"Button: a disc as large as the rectangle allows; Text and Image of the same element are drawn on it");
+	}
+	char name[64] = {};
+	snprintf(name, sizeof(name), "%s", touch.Control.c_str());
+	if (ImGui::InputText("Control", name, sizeof(name)))
+	{
+		touch.Control = name;
+	}
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("Its name in the project's input file, among the Bindings of the action it gives a value:\n{ Touch: %s }",
+			touch.Control.empty() ? "LeftStick" : touch.Control.c_str());
+	}
+	if (touch.Kind == TouchControlKind::Stick)
+	{
+		ImGui::DragFloat("Radius", &touch.Radius, 1.0f, 10.0f, 1000.0f, "%.0f");
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Reference pixels from where the finger landed to the stick fully pushed");
+		}
+	}
+	if (touch.Kind != TouchControlKind::LookArea)
+	{
+		ImGui::ColorEdit4("Color", &touch.Color.x);
+		ImGui::ColorEdit4("Pressed", &touch.Pressed.x);
+	}
+	ImGui::TextDisabled("Shown on a phone (View > Play as on a Phone), not while\nthe game is paused or a gamepad is used");
+}
+
 static void DropdownControls(EntityID entity, UIDropdownComponent& dropdown, const SceneUI* gameUI)
 {
 	if (gameUI)
@@ -1235,6 +1286,15 @@ void UIControls(EntityID entity)
 		{
 			ImGui::SetTooltip("One of a list of options, chosen from a list that opens over the UI; its image is its background");
 		}
+		bool hasTouch = s_Scene.Has<UITouchControlComponent>(entity);
+		if (ImGui::Checkbox("Touch Control", &hasTouch))
+		{
+			hasTouch ? (void)s_Scene.Add<UITouchControlComponent>(entity) : s_Scene.Remove<UITouchControlComponent>(entity);
+		}
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("A stick, a look area or a button for a finger, on a phone's screen");
+		}
 		if (!s_Scene.Has<UIRectComponent>(entity))
 		{
 			ImGui::SameLine();
@@ -1279,6 +1339,13 @@ void UIControls(EntityID entity)
 			DropdownControls(entity, *dropdown, gameUI);
 		}
 	}
+	if (UITouchControlComponent* touch = s_Scene.TryGet<UITouchControlComponent>(entity))
+	{
+		if (ImGui::CollapsingHeader("Touch Control##Section", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			TouchControlControls(entity, *touch, gameUI);
+		}
+	}
 	ImGui::PopID();
 }
 
@@ -1297,7 +1364,8 @@ static const UIElementRect* PickElement(const UIDrawList& layout, const glm::vec
 {
 	for (auto it = layout.Elements.rbegin(); it != layout.Elements.rend(); ++it)
 	{
-		const bool shows = s_Scene.Has<UIImageComponent>(it->Entity) || s_Scene.Has<UITextComponent>(it->Entity);
+		const bool shows = s_Scene.Has<UIImageComponent>(it->Entity) || s_Scene.Has<UITextComponent>(it->Entity) ||
+			s_Scene.Has<UITouchControlComponent>(it->Entity);
 		if (shows && it->Contains(point))
 		{
 			return &*it;

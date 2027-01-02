@@ -62,6 +62,7 @@
 #include "Input/InputBackend.h"
 #include "Input/InputSystem.h"
 #include "UI/DebugOverlay.h"
+#include "UI/SceneUI.h"
 #include "UI/UIFont.h"
 #include "UI/UILayout.h"
 
@@ -1899,6 +1900,7 @@ void Renderer::Init()
 	AutoRenderScale::SelfTest();
 	InputTouches::SelfTest();
 	InputSystem::SelfTestTouches();
+	SceneUI::SelfTestTouchControls();
 	RHI::SelfTestGpuChoice();
 	Quality::SelfTest();
 	RHI::SelfTestFeatures();

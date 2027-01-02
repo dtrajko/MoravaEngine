@@ -512,9 +512,8 @@ static void InputGetAction(const char16_t* text, int length, ScriptInputAction* 
 	out->Released = (s_Context->InFixedStep ? state.ReleasedSinceFixed : state.ReleasedThisFrame) ? 1 : 0;
 	out->Exists = 1;
 	const bool fromBinding = state.Binding >= 0 && state.Binding < (int)action->Bindings.size();
-	const InputBindingSource source = fromBinding ? action->Bindings[state.Binding].Source : InputBindingSource::Key;
-	out->Gamepad = source == InputBindingSource::GamepadButton || source == InputBindingSource::GamepadAxis ||
-		source == InputBindingSource::GamepadStick || source == InputBindingSource::GamepadDPad ? 1 : 0;
+	const InputDevice device = fromBinding ? InputMap::GetDevice(action->Bindings[state.Binding]) : InputDevice::Keyboard;
+	out->Analog = device == InputDevice::Gamepad ? 1 : device == InputDevice::Touch ? 2 : 0;
 }
 
 static void InputSetCursorLocked(int32_t locked)

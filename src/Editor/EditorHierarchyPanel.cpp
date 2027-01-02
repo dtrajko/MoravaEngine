@@ -519,6 +519,16 @@ void OnImGuiRenderSceneHierarchy()
 				ImGui::SetTooltip("One of a list of options (a quality level, a resolution), chosen from a list that opens over\n"
 					"the rest of the UI. Its On Value Changed calls a script (Inspector: Dropdown)");
 			}
+			if (ImGui::MenuItem("Touch Control"))
+			{
+				AddUIEntity(UIEntityPreset::TouchControl);
+			}
+			if (ImGui::IsItemHovered())
+			{
+				ImGui::SetTooltip("A stick, a look area or a button on a phone's screen (Inspector: Touch Control). The project's\n"
+					"input file says what it does: { Touch: LeftStick } among an action's Bindings.\n"
+					"To try it here: View > Play as on a Phone");
+			}
 			ImGui::TextDisabled("Elements go under the selected UI entity,\nelse under the first canvas (made if none)");
 			ImGui::EndMenu();
 		}

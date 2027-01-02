@@ -9,11 +9,10 @@
 #include <cstdint>
 #include <vector>
 
+#include "Input/InputSystem.h"
+
 
 class Scene;
-class InputSystem;
-struct InputMap;
-struct InputTouch;
 
 // The mouse as the game's UI sees it: where it is in the view (pixels from the top-left corner, as the UI is laid out),
 // and its buttons. Inside false: not over the view, or captured by the game (no cursor), or the game has no input
@@ -34,6 +33,9 @@ struct UIPointer
  * Fingers: one at a time works as the mouse's left button does, the first that comes down on the UI; the others, and those that come
  * down beside it, are the game's (IsTouchOnUI says which). A finger is less exact than a mouse: one that misses a button, a slider
  * or a drop-down by a little still has it. Lifted, it points at nothing any more, so nothing stays highlighted under it.
+ *
+ * A phone's sticks, look areas and buttons (UITouchControlComponent) have a finger each, several at once, whatever the pointer does; what
+ * is drawn over them comes first. A button is found by a near miss too. GetTouchControls is what InputSystem reads the Touch bindings from.
  *
  * Keyboard and gamepad: UI_Navigate moves the selection to the nearest button or slider in its direction (the first push
  * selects the top-left one, held it repeats), UI_Submit presses the selected button. The mouse moving onto a button or a
@@ -77,7 +79,12 @@ public:
 	// Each frame, before the input is sampled: the mouse over a view of viewSize pixels, and the fingers on it. Returns the mouse
 	// buttons the UI holds (bit i: MouseCode i) for InputSystem::SetBlockedMouseButtons
 	uint32_t UpdatePointer(const UIPointer& mouse, const std::vector<InputTouch>& touches, const glm::vec2& viewSize);
-	// The touch (InputTouch::Id) began on the UI, which has it until it ends
+	// The controls on the screen are there from the next UpdatePointer on, or not (then nothing is held on them)
+	void ShowTouchControls(bool shown) { m_TouchControlsShown = shown; }
+	// Those held in this frame, for InputSystem::SetTouchControls
+	const std::vector<InputTouchControl>& GetTouchControls() const { return m_TouchControls; }
+	static bool SelfTestTouchControls();
+	// The touch (InputTouch::Id) began on the UI, a control on the screen too, which has it until it ends
 	bool IsTouchOnUI(int touch) const;
 
 	// The frame's UI, before the scripts' OnUpdate: the selection, the presses, the clicks (GetClicks), the buttons' colors.
@@ -110,6 +117,10 @@ private:
 	const UIElementRect* HitTest(const glm::vec2& point) const;
 	// The same for a finger: a button, slider or drop-down near it, when it is on none
 	const UIElementRect* HitTestFinger(const glm::vec2& point) const;
+	// The control on the screen an element is, or is on (its label), NoEntity: none; and the button a finger beside it means, else control
+	EntityID FindTouchControl(EntityID element) const;
+	EntityID FindNearTouchButton(const glm::vec2& point, EntityID control) const;
+	void UpdateTouchControls(const std::vector<InputTouch>& touches);
 	// The button, slider or drop-down an element belongs to: itself, else the nearest ancestor up to its canvas (NoEntity: none)
 	EntityID FindSelectable(EntityID element) const;
 	bool IsSelectable(EntityID entity) const;
@@ -134,6 +145,15 @@ private:
 	UIPointer m_Pointer;
 	int m_PointerTouch = 0;            // the finger it is (InputTouch::Id; 0: the mouse)
 	std::vector<int> m_TouchesOnUI;
+	struct HeldControl
+	{
+		EntityID Control = NoEntity;
+		int Touch = 0;
+		glm::vec2 Base = glm::vec2(0.0f); // where the finger landed
+	};
+	bool m_TouchControlsShown = false;
+	std::vector<HeldControl> m_HeldControls;
+	std::vector<InputTouchControl> m_TouchControls; // this frame's
 	bool m_PointerMoved = false;
 	uint32_t m_PreviousButtons = 0;
 	uint32_t m_HeldButtons = 0;      // presses that began over the UI

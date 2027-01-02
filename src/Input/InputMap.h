@@ -30,6 +30,8 @@ enum class InputBindingSource
 	GamepadAxis,   // one axis of a stick, or a trigger (Code: a GamepadAxis; triggers 0 to 1, stick axes up = positive)
 	GamepadStick,  // a whole stick (Code: 0 left, 1 right): x right, y up
 	GamepadDPad,   // the D-pad's four buttons as a stick: x right, y up (menus: UI_Navigate)
+	Touch,         // a control on a phone's screen (UITouchControlComponent), by its name (Control): a stick as a gamepad's, a button 0 or 1,
+	               // a look area the finger's motion as a rate, as the mouse's: 1080 a second is a screen's shorter side a second
 };
 
 /**
@@ -42,7 +44,8 @@ struct InputBinding
 	int Code = -1;                       // the key, button, axis or stick (see InputBindingSource)
 	int Up = -1, Down = -1, Left = -1, Right = -1; // Composite: its keys (-1: none)
 	float Scale = 1.0f;                  // the value is multiplied by it
-	float DeadZone = 0.15f;              // gamepad axes and sticks: below it the value is 0 (the stick at rest drifts a little)
+	float DeadZone = 0.15f;              // gamepad axes and sticks, and a touch stick: below it the value is 0 (the stick at rest drifts a little)
+	std::string Control;                 // Touch: the control's name
 	std::string Text;                    // as the input file names it, for the Input panel: "Key: Space", "Gamepad: LeftStick"
 };
 
@@ -50,7 +53,7 @@ struct InputBinding
 enum class InputBindingPart : int { Whole = 0, Up = 1, Down = 2, Left = 3, Right = 4 };
 
 // Which hand a binding is for: what a Controls screen lists in its columns (the numbers are C#'s InputDevice)
-enum class InputDevice : int { Keyboard = 0, Mouse = 1, Gamepad = 2 };
+enum class InputDevice : int { Keyboard = 0, Mouse = 1, Gamepad = 2, Touch = 3 };
 
 struct InputAction
 {
@@ -70,13 +73,14 @@ struct InputAction
  *       Bindings:
  *         - { Composite: WASD, Up: W, Down: S, Left: A, Right: D }
  *         - { Gamepad: LeftStick, DeadZone: 0.15 }
+ *         - { Touch: LeftStick }
  *     - Name: Jump
  *       Type: Button
- *       Bindings: [ { Key: Space }, { Gamepad: A } ]
+ *       Bindings: [ { Key: Space }, { Gamepad: A }, { Touch: Jump } ]
  *
  * Bindings: { Key: <key> }, { Composite: <any name>, Up, Down, Left, Right } (Axis1D: Negative, Positive), { Mouse: Left,
- * Right, Middle, Delta or Wheel }, { Gamepad: <button>, <axis>, LeftStick, RightStick or DPad }; each can have Scale (and DeadZone for the
- * gamepad's axes). Key names: A to Z, 0 to 9, F1 to F12, Space, Enter, Escape, Tab, Backspace, Up, Down, Left, Right,
+ * Right, Middle, Delta or Wheel }, { Gamepad: <button>, <axis>, LeftStick, RightStick or DPad }, { Touch: <the name of a control on the screen> }
+ * (UITouchControlComponent; any name); each can have Scale (and DeadZone for the gamepad's axes and for Touch). Key names: A to Z, 0 to 9, F1 to F12, Space, Enter, Escape, Tab, Backspace, Up, Down, Left, Right,
  * LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt, Insert, Delete, Home, End, PageUp, PageDown and the
  * keypad's (Keypad0 to Keypad9). Gamepad names (the Xbox layout; a PlayStation controller's Cross is A, Circle B, Square X,
  * Triangle Y): A, B, X, Y, LeftBumper, RightBumper, Back, Start, Guide, LeftThumb, RightThumb, DPadUp, DPadRight, DPadDown,

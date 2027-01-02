@@ -6,18 +6,20 @@ Actions:
       - { Composite: WASD, Up: W, Down: S, Left: A, Right: D }
       - { Composite: Arrows, Up: Up, Down: Down, Left: Left, Right: Right }
       - { Gamepad: LeftStick, DeadZone: 0.15 }
+      - { Touch: LeftStick, DeadZone: 0.1 } # (on a phone's screen: Assets/Prefabs/TouchControls.mprefab)
   - Name: Look          # Axis2D, a rate: degrees per second: the mouse turns the camera's view (CameraFollow, while the cursor is captured)
     Type: Axis2D
     Bindings:
       - { Mouse: Delta, Scale: 0.1 }
   - Name: Jump
     Type: Button
-    Bindings: [ { Key: Space }, { Gamepad: A } ]
+    Bindings: [ { Key: Space }, { Gamepad: A }, { Touch: Jump } ]
   - Name: Orbit         # Axis2D, degrees per second: turns the camera's view around the ball (CameraFollow)
     Type: Axis2D
     Bindings:
       - { Composite: QERF, Up: R, Down: F, Left: Q, Right: E, Scale: 120 }
       - { Gamepad: RightStick, Scale: 180, DeadZone: 0.15 }
+      - { Touch: Look, Scale: 0.2 } # a finger from the bottom of the screen to its top: about 200 degrees
   - Name: Zoom          # Axis1D, notches this frame (the D-pad: a notch at each press): the camera closer (the wheel turned away from you, up) or farther (CameraFollow)
     Type: Axis1D
     Bindings:
@@ -26,16 +28,16 @@ Actions:
       - { Gamepad: DPadDown, Scale: -1 }
   - Name: SwitchCamera  # the next camera view: above, behind the ball, the ball's eyes
     Type: Button
-    Bindings: [ { Key: C }, { Gamepad: Y } ]
+    Bindings: [ { Key: C }, { Gamepad: Y }, { Touch: View } ]
   - Name: Use           # a character uses what is in front of it (AnimatedCharacter: the animator's Use trigger)
     Type: Button
-    Bindings: [ { Key: Enter }, { Gamepad: X } ]
+    Bindings: [ { Key: Enter }, { Gamepad: X }, { Touch: Use } ]
   - Name: Run           # held: a character runs instead of walking (AnimatedCharacter; a stick pushed all the way runs too)
     Type: Button
     Bindings: [ { Key: LeftShift }, { Key: RightShift }, { Gamepad: RightBumper }, { Gamepad: LeftThumb } ]
   - Name: Pause         # the pause menu opens or closes (PauseMenu)
     Type: Button
-    Bindings: [ { Key: Escape }, { Gamepad: Start } ]
+    Bindings: [ { Key: Escape }, { Gamepad: Start }, { Touch: Pause } ]
   - Name: Accelerate    # Axis1D, 0 to 1: a vehicle's throttle (the engine reads it for a vehicle with Controls: Player)
     Type: Axis1D
     Bindings: [ { Key: W }, { Key: Up }, { Gamepad: RightTrigger } ]

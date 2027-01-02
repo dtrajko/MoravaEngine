@@ -42,6 +42,9 @@ void SceneUI::Stop()
 	m_PointerMoved = false;
 	m_PointerTouch = 0;
 	m_TouchesOnUI.clear();
+	m_HeldControls.clear();
+	m_TouchControls.clear();
+	m_TouchControlsShown = false;
 	m_PreviousButtons = m_HeldButtons = 0;
 	m_LeftPressed = m_LeftReleased = false;
 	m_Hovered = m_HoveredButton = m_Selected = m_MousePressed = m_SubmitPressed = m_DraggedSlider = m_OpenDropdown = NoEntity;
@@ -61,7 +64,9 @@ uint32_t SceneUI::UpdatePointer(const UIPointer& mouse, const std::vector<InputT
 		return 0;
 	}
 	m_ViewSize = viewSize;
+	m_Scene->Each<UITouchControlComponent>([&](EntityID, UITouchControlComponent& control) { control.Shown = m_TouchControlsShown; });
 	UILayout::Build(*m_Scene, viewSize, m_Layout, true);
+	UpdateTouchControls(touches);
 
 	// The finger that is the pointer until it is lifted, else the first new one on the UI, else the mouse
 	const auto find = [&](int id)
@@ -75,7 +80,7 @@ uint32_t SceneUI::UpdatePointer(const UIPointer& mouse, const std::vector<InputT
 	}
 	for (const InputTouch& touch : touches)
 	{
-		if (touch.Phase == InputTouchPhase::Began && (m_OpenDropdown != NoEntity || HitTestFinger(touch.Position)))
+		if (touch.Phase == InputTouchPhase::Began && !IsTouchOnUI(touch.Id) && (m_OpenDropdown != NoEntity || HitTestFinger(touch.Position)))
 		{
 			m_TouchesOnUI.push_back(touch.Id);
 			m_PointerTouch = m_PointerTouch == 0 ? touch.Id : m_PointerTouch;
@@ -102,6 +107,189 @@ uint32_t SceneUI::UpdatePointer(const UIPointer& mouse, const std::vector<InputT
 	m_PreviousButtons = pointer.Buttons;
 	m_Pointer = pointer;
 	return m_HeldButtons;
+}
+
+void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
+{
+	m_TouchControls.clear();
+	// Given back: lifted, canceled, or the control isn't there any more
+	m_HeldControls.erase(std::remove_if(m_HeldControls.begin(), m_HeldControls.end(), [&](const HeldControl& held)
+	{
+		const bool down = std::any_of(touches.begin(), touches.end(), [&](const InputTouch& touch)
+		{
+			return touch.Id == held.Touch && touch.Phase != InputTouchPhase::Ended && touch.Phase != InputTouchPhase::Canceled;
+		});
+		return !down || !FindElement(held.Control);
+	}), m_HeldControls.end());
+
+	for (const InputTouch& touch : touches)
+	{
+		if (touch.Phase != InputTouchPhase::Began || m_OpenDropdown != NoEntity)
+		{
+			continue;
+		}
+		const UIElementRect* hit = HitTestFinger(touch.Position);
+		EntityID control = hit ? FindTouchControl(hit->Entity) : NoEntity;
+		if (hit && control == NoEntity)
+		{
+			continue; // the rest of the UI has it
+		}
+		control = FindNearTouchButton(touch.Position, control);
+		if (control == NoEntity)
+		{
+			continue;
+		}
+		m_TouchesOnUI.push_back(touch.Id);
+		const auto isHeld = [&](const HeldControl& held) { return held.Control == control; };
+		if (m_Scene->Get<UITouchControlComponent>(control).Kind == TouchControlKind::Button ||
+			std::none_of(m_HeldControls.begin(), m_HeldControls.end(), isHeld))
+		{
+			m_HeldControls.push_back({ control, touch.Id, touch.Position });
+		}
+	}
+
+	m_Scene->Each<UITouchControlComponent>([](EntityID, UITouchControlComponent& control)
+	{
+		control.Held = false;
+		control.Push = glm::vec2(0.0f);
+	});
+	for (const HeldControl& held : m_HeldControls)
+	{
+		const InputTouch& touch = *std::find_if(touches.begin(), touches.end(), [&](const InputTouch& other) { return other.Id == held.Touch; });
+		UITouchControlComponent& control = m_Scene->Get<UITouchControlComponent>(held.Control);
+		InputTouchControl state;
+		state.Name = control.Control;
+		control.Held = true;
+		control.Base = held.Base;
+		switch (control.Kind)
+		{
+			case TouchControlKind::Stick:
+				control.Push = (touch.Position - held.Base) / std::max(control.Radius * FindElement(held.Control)->Scale, 1.0f);
+				control.Push /= std::max(glm::length(control.Push), 1.0f);
+				state.Value = glm::vec2(control.Push.x, -control.Push.y);
+				break;
+			case TouchControlKind::LookArea:
+				state.Value = glm::vec2(touch.Delta.x, -touch.Delta.y) * 1080.0f / std::max(std::min(m_ViewSize.x, m_ViewSize.y), 1.0f);
+				state.Motion = true;
+				break;
+			case TouchControlKind::Button:
+				state.Value.x = 1.0f;
+				break;
+		}
+		m_TouchControls.push_back(std::move(state));
+	}
+}
+
+EntityID SceneUI::FindTouchControl(EntityID element) const
+{
+	for (EntityID id = element; id != NoEntity && !m_Scene->Has<UICanvasComponent>(id); id = m_Scene->GetParent(id))
+	{
+		if (m_Scene->Has<UITouchControlComponent>(id))
+		{
+			return id;
+		}
+	}
+	return NoEntity;
+}
+
+EntityID SceneUI::FindNearTouchButton(const glm::vec2& point, EntityID control) const
+{
+	if (control != NoEntity && m_Scene->Get<UITouchControlComponent>(control).Kind == TouchControlKind::Button)
+	{
+		return control;
+	}
+	float nearest = std::min(m_ViewSize.x, m_ViewSize.y) * s_FingerReach;
+	for (const UIElementRect& element : m_Layout.Elements)
+	{
+		const UITouchControlComponent* button = m_Scene->TryGet<UITouchControlComponent>(element.Entity);
+		if (button && button->Kind == TouchControlKind::Button)
+		{
+			const glm::vec2 local = element.Transform.ToLocal(point);
+			const float distance = glm::length(local - glm::clamp(local, element.Min, element.Max));
+			if (distance < nearest)
+			{
+				nearest = distance;
+				control = element.Entity;
+			}
+		}
+	}
+	return control;
+}
+
+bool SceneUI::SelfTestTouchControls()
+{
+	// A view of 1000 x 500 pixels: a stick on the left half, a look area on the right one with a jump button in its corner, and a
+	// menu's button over the stick
+	Scene scene;
+	const EntityID canvas = scene.CreateEntity("Canvas");
+	scene.Add<UICanvasComponent>(canvas).ReferenceResolution = glm::vec2(1000.0f, 500.0f);
+	const auto add = [&](const char* name, const glm::vec2& min, const glm::vec2& size)
+	{
+		const EntityID entity = scene.CreateEntity(name, canvas);
+		UIRectComponent& rect = scene.Add<UIRectComponent>(entity);
+		rect.AnchorMin = rect.AnchorMax = rect.Pivot = glm::vec2(0.0f);
+		rect.Position = min;
+		rect.Size = size;
+		return entity;
+	};
+	const auto addControl = [&](const char* name, TouchControlKind kind, const glm::vec2& min, const glm::vec2& size)
+	{
+		UITouchControlComponent& control = scene.Add<UITouchControlComponent>(add(name, min, size));
+		control.Kind = kind;
+		control.Control = name;
+		control.Radius = 100.0f;
+	};
+	addControl("Stick", TouchControlKind::Stick, glm::vec2(0.0f), glm::vec2(500.0f, 500.0f));
+	addControl("Look", TouchControlKind::LookArea, glm::vec2(500.0f, 0.0f), glm::vec2(500.0f, 500.0f));
+	addControl("Jump", TouchControlKind::Button, glm::vec2(800.0f, 300.0f), glm::vec2(100.0f, 100.0f));
+	scene.Add<UIButtonComponent>(add("Menu", glm::vec2(0.0f), glm::vec2(100.0f, 50.0f)));
+
+	SceneUI ui;
+	ui.Start(scene, InputMap::Default());
+	ui.ShowTouchControls(true);
+	const auto finger = [](int id, InputTouchPhase phase, const glm::vec2& position, const glm::vec2& delta = glm::vec2(0.0f))
+	{
+		InputTouch touch;
+		touch.Id = id;
+		touch.Phase = phase;
+		touch.Position = position;
+		touch.Delta = delta;
+		return touch;
+	};
+	const auto update = [&](const std::vector<InputTouch>& touches) { ui.UpdatePointer(UIPointer(), touches, glm::vec2(1000.0f, 500.0f)); };
+	const auto is = [&](const char* name, const glm::vec2& value)
+	{
+		return std::any_of(ui.GetTouchControls().begin(), ui.GetTouchControls().end(), [&](const InputTouchControl& control)
+		{
+			return control.Name == name && glm::length(control.Value - value) < 0.001f;
+		});
+	};
+	const char* failed = nullptr;
+	const auto expect = [&](bool ok, const char* what) { failed = !ok && !failed ? what : failed; };
+
+	update({ finger(1, InputTouchPhase::Began, glm::vec2(200.0f, 300.0f)), finger(2, InputTouchPhase::Began, glm::vec2(600.0f, 100.0f)) });
+	expect(ui.GetTouchControls().size() == 2 && is("Stick", glm::vec2(0.0f)) && ui.IsTouchOnUI(1), "two fingers, a control each");
+	update({ finger(1, InputTouchPhase::Moved, glm::vec2(200.0f, 250.0f)), finger(2, InputTouchPhase::Moved, glm::vec2(650.0f, 100.0f), glm::vec2(50.0f, 0.0f)),
+		finger(3, InputTouchPhase::Began, glm::vec2(790.0f, 350.0f)) });
+	expect(is("Stick", glm::vec2(0.0f, 0.5f)), "a stick pushed halfway up");
+	expect(is("Look", glm::vec2(108.0f, 0.0f)), "a look area's motion");
+	expect(is("Jump", glm::vec2(1.0f, 0.0f)), "a button just missed");
+	update({ finger(1, InputTouchPhase::Moved, glm::vec2(900.0f, 300.0f)), finger(2, InputTouchPhase::Ended, glm::vec2(650.0f, 100.0f)),
+		finger(3, InputTouchPhase::Ended, glm::vec2(790.0f, 350.0f)) });
+	expect(ui.GetTouchControls().size() == 1 && is("Stick", glm::vec2(1.0f, 0.0f)), "a stick pushed past its edge, the other fingers lifted");
+	ui.ShowTouchControls(false);
+	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(900.0f, 300.0f)) });
+	expect(ui.GetTouchControls().empty(), "controls that are hidden");
+	ui.ShowTouchControls(true);
+	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(900.0f, 300.0f)), finger(4, InputTouchPhase::Began, glm::vec2(50.0f, 25.0f)) });
+	expect(ui.GetTouchControls().empty() && ui.IsTouchOnUI(4), "a menu's button over a stick");
+	if (failed)
+	{
+		Log::GetLogger()->error("Touch controls self-test failed: {0}", failed);
+		return false;
+	}
+	Log::GetLogger()->info("Touch controls self-test passed");
+	return true;
 }
 
 bool SceneUI::IsTouchOnUI(int touch) const
@@ -415,7 +603,7 @@ const UIElementRect* SceneUI::HitTest(const glm::vec2& point) const
 	for (auto it = m_Layout.Elements.rbegin(); it != m_Layout.Elements.rend(); ++it)
 	{
 		const bool catches = m_Scene->Has<UIImageComponent>(it->Entity) || m_Scene->Has<UIButtonComponent>(it->Entity) ||
-			m_Scene->Has<UISliderComponent>(it->Entity) || m_Scene->Has<UIDropdownComponent>(it->Entity);
+			m_Scene->Has<UISliderComponent>(it->Entity) || m_Scene->Has<UIDropdownComponent>(it->Entity) || m_Scene->Has<UITouchControlComponent>(it->Entity);
 		if (catches && it->Contains(point))
 		{
 			return &*it;
