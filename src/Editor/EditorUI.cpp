@@ -1077,7 +1077,8 @@ static void TouchControlControls(EntityID entity, UITouchControlComponent& touch
 	}
 	if (ImGui::IsItemHovered())
 	{
-		ImGui::SetTooltip("Its name in the project's input file, among the Bindings of the action it gives a value:\n{ Touch: %s }",
+		ImGui::SetTooltip("Its name in the project's input file, among the Bindings of the action it gives a value:\n{ Touch: %s }\n"
+			"A stick tapped without a push is a button too, with Tap after its name: { Touch: RightStickTap }",
 			touch.Control.empty() ? "LeftStick" : touch.Control.c_str());
 	}
 	if (touch.Kind == TouchControlKind::Stick)

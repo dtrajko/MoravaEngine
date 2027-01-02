@@ -470,6 +470,7 @@ static void StopPlay()
 	// The mouse back to the editor
 	s_GameInput.Reset(s_GameWindow ? s_GameWindow : Application::Get()->GetWindow()->GetHandle());
 	s_GameSystems.Begin(nullptr, nullptr);
+	DebugOverlay::EndGame();
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
 	Renderer::SetQualityTier(QualityTier::High); // the scene as it was made
 	Renderer::SetRenderScale(0.0f);
@@ -928,10 +929,13 @@ void UpdateDebugOverlay()
 	static bool commandLineRead = false;
 	if (!commandLineRead)
 	{
-		s_DebugOverlay = s_DebugOverlay || Application::Get()->GetCommandLine().DebugOverlay;
+		if (Application::Get()->GetCommandLine().DebugOverlay)
+		{
+			DebugOverlay::SetMode(DebugOverlayMode::Full);
+		}
 		commandLineRead = true;
 	}
-	if (!s_DebugOverlay)
+	if (DebugOverlay::GetMode() == DebugOverlayMode::Hidden)
 	{
 		Renderer::SetDebugOverlay(false);
 		return;

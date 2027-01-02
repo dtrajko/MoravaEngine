@@ -363,10 +363,12 @@ namespace
 			AddRow(rows, "Sounds", Format("%u playing, %u one-shot%s", game->Audio.Playing, game->Audio.OneShots, game->Audio.OneShots == 1 ? "" : "s"));
 		}
 
+#if !defined(__ANDROID__) // (no keys there)
 		rows.push_back({ Row::Kind::Space });
 		Row hint;
 		hint.Name = "F3 hides this";
 		rows.push_back(hint);
+#endif
 		return rows;
 	}
 }
@@ -438,6 +440,42 @@ static void DrawColumn(UIDrawList& list, const glm::vec2& origin, float width, f
 	}
 }
 
+static DebugOverlayMode s_Mode = DebugOverlayMode::Hidden;
+static DebugOverlayMode s_BeforeFull = DebugOverlayMode::Hidden; // what F3 goes back to
+static DebugOverlayMode s_BeforeGame = DebugOverlayMode::Hidden;
+static bool s_IsGameMode = false;
+
+DebugOverlayMode DebugOverlay::GetMode()
+{
+	return s_Mode;
+}
+
+void DebugOverlay::SetMode(DebugOverlayMode mode)
+{
+	s_BeforeFull = mode == DebugOverlayMode::Full ? s_BeforeFull : mode;
+	s_Mode = mode;
+	s_IsGameMode = false;
+}
+
+void DebugOverlay::Toggle()
+{
+	SetMode(s_Mode == DebugOverlayMode::Full ? s_BeforeFull : DebugOverlayMode::Full);
+}
+
+void DebugOverlay::SetGameMode(DebugOverlayMode mode)
+{
+	s_BeforeGame = s_IsGameMode ? s_BeforeGame : s_Mode;
+	SetMode(mode);
+	s_IsGameMode = true;
+}
+
+void DebugOverlay::EndGame()
+{
+	const DebugOverlayMode mode = s_IsGameMode ? s_BeforeGame : s_Mode;
+	s_BeforeFull = DebugOverlayMode::Hidden;
+	SetMode(mode == DebugOverlayMode::FrameRate ? DebugOverlayMode::Hidden : mode); // (only a game shows the line)
+}
+
 // How much of the view it covers, from the right (0: hidden)
 static float s_CoveredWidth = 0.0f;
 
@@ -451,8 +489,35 @@ void DebugOverlay::SetHidden()
 	s_CoveredWidth = 0.0f;
 }
 
+// The line of DebugOverlayMode::FrameRate, in the top-right corner
+static void DrawFrameRate(UIDrawList& list, const glm::vec2& viewSize, float scale, const UIFont& font, const DebugOverlayFrame& frame, float right)
+{
+	using Clock = std::chrono::steady_clock;
+	static std::string shown;
+	static Clock::time_point taken;
+	const Clock::time_point now = Clock::now();
+	if (shown.empty() || std::chrono::duration<double>(now - taken).count() >= RefreshSeconds)
+	{
+		shown = Number(frame.Fps, 3, 0) + " FPS  " + Milliseconds(frame.CpuMs);
+		taken = now;
+	}
+	const float fontPixels = std::round(FontPixels * scale);
+	const float margin = std::round(Margin * scale), padding = std::round(Padding * 0.5f * scale);
+	const glm::vec2 size(std::ceil(UILayout::MeasureText(font, shown, true) * fontPixels), std::round(font.GetLineHeight() * fontPixels));
+	const glm::vec2 max((right > 0.0f ? std::min(right, viewSize.x) : viewSize.x) - margin, margin + size.y + padding * 2.0f);
+	const glm::vec2 min(max.x - size.x - padding * 2.0f, margin);
+	list.AddQuad(min, max, glm::vec2(0.0f), glm::vec2(1.0f), PanelColor, Ref<Texture2D>());
+	UITextComponent text;
+	text.Text = shown;
+	text.Size = fontPixels;
+	text.VerticalAlign = UITextVerticalAlign::Top;
+	text.Align = UITextAlign::Right;
+	text.Color = TextColor;
+	UILayout::AddText(list, text, min + glm::vec2(padding), max - glm::vec2(padding), 1.0f, true);
+}
+
 void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
-	const std::string& sceneName, const std::string& projectName)
+	const std::string& sceneName, const std::string& projectName, float right)
 {
 	const std::shared_ptr<UIFont> font = UIFont::Get("");
 	if (!font || viewSize.x <= 0.0f || viewSize.y <= 0.0f)
@@ -460,6 +525,12 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 		return;
 	}
 	scale = std::max(scale, 0.5f);
+	if (s_Mode == DebugOverlayMode::FrameRate)
+	{
+		SetHidden(); // (a HUD needs no room for it)
+		DrawFrameRate(list, viewSize, scale, *font, frame, right);
+		return;
+	}
 	const float fontPixels = std::round(FontPixels * scale);
 	const float lineHeight = std::round(font->GetLineHeight() * fontPixels);
 	const float padding = std::round(Padding * scale);

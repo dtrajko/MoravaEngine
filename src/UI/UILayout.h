@@ -147,6 +147,10 @@ namespace UILayout
 	void AddSelectionOverlay(UIDrawList& list, EntityID selected);
 	// The debug view in a running game: the element under the mouse (green) and the selected button (yellow)
 	void AddInteractionOverlay(UIDrawList& list, EntityID hovered, EntityID selected);
+	// A phone's sticks and buttons once more, over what was drawn after them: those that reach past left (view pixels)
+	void AddTouchControlsAgain(const Scene& scene, UIDrawList& list, float left);
+	// Where the buttons in the view's top-right corner begin (0: none there)
+	float GetLeftOfTouchControls(const Scene& scene, const UIDrawList& list);
 
 	// Text in a rectangle of view pixels, as a UI Text draws it (its Size times scale pixels per em): for text that isn't a
 	// UI entity (the debug overlay, 7.4). Tabular digits: every digit (and the figure space U+2007) as wide as the widest

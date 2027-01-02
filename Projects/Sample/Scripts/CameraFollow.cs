@@ -23,7 +23,8 @@ namespace Sample
     /// mouse wheel, the D-pad's up and down) brings it closer or farther. With FollowMovement, the view also turns by itself towards where the
     /// target moves (not while the mouse or Orbit turns it, and not when it moves back towards the camera). Behind, the
     /// camera comes closer at once instead of going through a wall, glides back out once the wall is passed, and rises
-    /// when it is pushed close, so the target stays in view. A switch glides there in SwitchSeconds. ControlForward is the
+    /// when it is pushed close, so the target stays in view. CenterCamera (a tap on a phone's camera stick, the gamepad's
+    /// right stick pressed) swings the view behind the target, to look where it looks. A switch glides there in SwitchSeconds. ControlForward is the
     /// way the target's controller steers by: the view's, but without the view's own turns towards the movement until Move
     /// is let go or pushed a new way (a stick never pushed exactly straight would otherwise turn the view, and so the way,
     /// further and further).
@@ -93,6 +94,9 @@ namespace Sample
         /// <summary>Seconds after Orbit was last used before the view follows the movement again.</summary>
         public float FollowDelay = 1.0f;
 
+        /// <summary>Seconds CenterCamera takes to swing the view behind the target.</summary>
+        public float CenterSeconds = 0.35f;
+
         Vector3 offset, aboveRotation;
         float yaw, pitch; // behind and in front: degrees, as the camera's rotation (X down, Y to the left)
         float blend = 1.0f;
@@ -100,6 +104,8 @@ namespace Sample
         Vector3 lastTarget;
         float sinceOrbit = float.MaxValue;
         float zoomDistance, distance = -1.0f; // behind: the distance Zoom chose; the one now (a wall: closer)
+        float centering = -1.0f; // seconds since CenterCamera (negative: not swinging)
+        float movedYaw;      // the yaw that looks where the target last moved
         float controlYaw;    // ControlForward's: turned by the mouse and Orbit, the view's again at a new Move
         Vector2 controlMove; // Move's direction when controlYaw last became the view's (zero: let go)
 
@@ -124,7 +130,7 @@ namespace Sample
                 Input.CursorLocked = true;
             zoomDistance = Math.Clamp(BehindDistance, MathF.Min(MinDistance, MaxDistance), MathF.Max(MinDistance, MaxDistance));
             aboveRotation = EulerAngles;
-            yaw = controlYaw = aboveRotation.Y;
+            yaw = controlYaw = movedYaw = aboveRotation.Y;
             pitch = BehindPitch;
             if (Target != null)
             {
@@ -162,7 +168,15 @@ namespace Sample
                 pitch = View == CameraView.Behind ? Math.Clamp(pitch - orbit.Y * dt, -20.0f, 70.0f) // up: lower, the ground brings it closer
                     : Math.Clamp(pitch - orbit.Y * dt, -60.0f, 60.0f);
                 sinceOrbit = orbit.LengthSquared() > 1e-4f ? 0.0f : sinceOrbit + dt;
-                if (FollowMovement && dt > 0 && sinceOrbit >= FollowDelay)
+                if (dt > 0 && new Vector2(moved.X, moved.Z).Length() > 0.5f * dt)
+                    movedYaw = MathF.Atan2(-moved.X, -moved.Z) * 180.0f / MathF.PI;
+                if (Input.WasPressed("CenterCamera"))
+                    centering = 0.0f;
+                if (sinceOrbit == 0.0f)
+                    centering = -1.0f; // the player turns the view
+                if (centering >= 0.0f)
+                    Center(dt);
+                else if (FollowMovement && dt > 0 && sinceOrbit >= FollowDelay)
                     FollowTheMovement(moved / dt, dt);
 
                 // The way to steer by: the view's at each new Move (let go, then pushed; or turned 20 degrees, more than a thumb wobbles)
@@ -272,6 +286,29 @@ namespace Sample
                 return;
             float step = FollowTurnSpeed * dt * MathF.Min(1.0f, speed / (4.0f * FollowMinSpeed));
             yaw += Math.Clamp(delta, -step, step);
+        }
+
+        // The view swings behind the target, softly in and out, and to the height it starts with. Where the target looks is
+        // asked each frame: a character pushed the other way is still turning
+        void Center(float dt)
+        {
+            static float Ease(float t) => t * t * (3.0f - 2.0f * t);
+            float before = Ease(CenterSeconds > 0.0f ? Math.Clamp(centering / CenterSeconds, 0.0f, 1.0f) : 1.0f);
+            centering += dt;
+            float now = Ease(CenterSeconds > 0.0f ? Math.Clamp(centering / CenterSeconds, 0.0f, 1.0f) : 1.0f);
+            float part = before < 1.0f ? (now - before) / (1.0f - before) : 1.0f; // of the way that is left
+            // A character's model looks along its +Z (its Forward is its back); a ball has no front: where it last moved
+            float wanted = movedYaw;
+            if (Target!.GetComponent<CharacterController>() != null)
+            {
+                Vector3 back = Target.Forward;
+                wanted = MathF.Atan2(back.X, back.Z) * 180.0f / MathF.PI;
+            }
+            float height = View == CameraView.Behind ? BehindPitch : 0.0f;
+            yaw += (((wanted - yaw) % 360.0f + 540.0f) % 360.0f - 180.0f) * part;
+            pitch += (height - pitch) * part;
+            if (centering >= CenterSeconds)
+                centering = -1.0f;
         }
 
         // Each angle the short way round (from 170 to -170 through 180, not through 0)

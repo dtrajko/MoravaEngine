@@ -94,9 +94,9 @@ void PlayerLayer::OnAttach()
 	m_ScenePath = ProjectPaths::Normalize(scenePath);
 	m_SceneName = name;
 	Application::Get()->SetLostGpuHandler([this]() { PlayerProduct::SetLostGpuScene(ProjectPaths::ToStored(m_ScenePath)); });
-	m_DebugOverlay = Application::Get()->GetCommandLine().DebugOverlay;
-	if (m_DebugOverlay)
+	if (Application::Get()->GetCommandLine().DebugOverlay)
 	{
+		DebugOverlay::SetMode(DebugOverlayMode::Full);
 		Log::GetLogger()->info("Debug overlay: shown (F3 hides it)");
 	}
 	GameSystems::LoadScripts();
@@ -596,11 +596,11 @@ void PlayerLayer::UpdateDebugOverlay(void* window)
 	const bool f3 = InputBackend::Get().IsKeyDown(window, KeyCode::F3);
 	if (f3 && !m_F3Down)
 	{
-		m_DebugOverlay = !m_DebugOverlay;
-		Log::GetLogger()->info(m_DebugOverlay ? "Debug overlay: shown (F3 hides it)" : "Debug overlay: hidden");
+		DebugOverlay::Toggle();
+		Log::GetLogger()->info(DebugOverlay::GetMode() == DebugOverlayMode::Full ? "Debug overlay: shown (F3 hides it)" : "Debug overlay: hidden");
 	}
 	m_F3Down = f3;
-	if (!m_DebugOverlay)
+	if (DebugOverlay::GetMode() == DebugOverlayMode::Hidden)
 	{
 		Renderer::SetDebugOverlay(false);
 		return;

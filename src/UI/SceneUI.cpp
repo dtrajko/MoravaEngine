@@ -16,6 +16,9 @@ static constexpr float s_NavigateRepeatInterval = 0.12f;
 
 // How far beside a button a finger still has it, as a part of the view's shorter side (on a phone held sideways about 3 mm)
 static constexpr float s_FingerReach = 0.045f;
+// A tap on a stick: lifted within this time (seconds), never pushed further than this
+static constexpr double s_TapSeconds = 0.3;
+static constexpr float s_TapPush = 0.2f;
 
 void SceneUI::Start(Scene& scene, const InputMap& map)
 {
@@ -115,11 +118,21 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 	// Given back: lifted, canceled, or the control isn't there any more
 	m_HeldControls.erase(std::remove_if(m_HeldControls.begin(), m_HeldControls.end(), [&](const HeldControl& held)
 	{
-		const bool down = std::any_of(touches.begin(), touches.end(), [&](const InputTouch& touch)
+		const auto touch = std::find_if(touches.begin(), touches.end(), [&](const InputTouch& other) { return other.Id == held.Touch; });
+		const bool isThere = FindElement(held.Control) != nullptr;
+		if (isThere && touch != touches.end() && touch->Phase == InputTouchPhase::Ended && !held.Pushed &&
+			std::chrono::duration<double>(std::chrono::steady_clock::now() - held.Since).count() < s_TapSeconds)
 		{
-			return touch.Id == held.Touch && touch.Phase != InputTouchPhase::Ended && touch.Phase != InputTouchPhase::Canceled;
-		});
-		return !down || !FindElement(held.Control);
+			const UITouchControlComponent& control = m_Scene->Get<UITouchControlComponent>(held.Control);
+			if (control.Kind == TouchControlKind::Stick)
+			{
+				InputTouchControl tap;
+				tap.Name = control.Control + "Tap";
+				tap.Value.x = 1.0f;
+				m_TouchControls.push_back(std::move(tap));
+			}
+		}
+		return !isThere || touch == touches.end() || touch->Phase == InputTouchPhase::Ended || touch->Phase == InputTouchPhase::Canceled;
 	}), m_HeldControls.end());
 
 	for (const InputTouch& touch : touches)
@@ -144,7 +157,7 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 		if (m_Scene->Get<UITouchControlComponent>(control).Kind == TouchControlKind::Button ||
 			std::none_of(m_HeldControls.begin(), m_HeldControls.end(), isHeld))
 		{
-			m_HeldControls.push_back({ control, touch.Id, touch.Position });
+			m_HeldControls.push_back({ control, touch.Id, touch.Position, std::chrono::steady_clock::now() });
 		}
 	}
 
@@ -153,7 +166,7 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 		control.Held = false;
 		control.Push = glm::vec2(0.0f);
 	});
-	for (const HeldControl& held : m_HeldControls)
+	for (HeldControl& held : m_HeldControls)
 	{
 		const InputTouch& touch = *std::find_if(touches.begin(), touches.end(), [&](const InputTouch& other) { return other.Id == held.Touch; });
 		UITouchControlComponent& control = m_Scene->Get<UITouchControlComponent>(held.Control);
@@ -166,6 +179,7 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 			case TouchControlKind::Stick:
 				control.Push = (touch.Position - held.Base) / std::max(control.Radius * FindElement(held.Control)->Scale, 1.0f);
 				control.Push /= std::max(glm::length(control.Push), 1.0f);
+				held.Pushed |= glm::length(control.Push) > s_TapPush;
 				state.Value = glm::vec2(control.Push.x, -control.Push.y);
 				break;
 			case TouchControlKind::LookArea:
@@ -277,6 +291,12 @@ bool SceneUI::SelfTestTouchControls()
 	update({ finger(1, InputTouchPhase::Moved, glm::vec2(900.0f, 300.0f)), finger(2, InputTouchPhase::Ended, glm::vec2(650.0f, 100.0f)),
 		finger(3, InputTouchPhase::Ended, glm::vec2(790.0f, 350.0f)) });
 	expect(ui.GetTouchControls().size() == 1 && is("Stick", glm::vec2(1.0f, 0.0f)), "a stick pushed past its edge, the other fingers lifted");
+	update({ finger(1, InputTouchPhase::Ended, glm::vec2(900.0f, 300.0f)), finger(5, InputTouchPhase::Began, glm::vec2(200.0f, 300.0f)) });
+	expect(!is("StickTap", glm::vec2(1.0f, 0.0f)) && is("Stick", glm::vec2(0.0f)), "a stick let go after a push is no tap");
+	update({ finger(5, InputTouchPhase::Ended, glm::vec2(205.0f, 300.0f)) });
+	expect(ui.GetTouchControls().size() == 1 && is("StickTap", glm::vec2(1.0f, 0.0f)), "a tap on a stick");
+	update({ finger(1, InputTouchPhase::Began, glm::vec2(200.0f, 300.0f)) });
+	expect(ui.GetTouchControls().size() == 1 && is("Stick", glm::vec2(0.0f)), "a tap lasts one frame");
 	ui.ShowTouchControls(false);
 	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(900.0f, 300.0f)) });
 	expect(ui.GetTouchControls().empty(), "controls that are hidden");

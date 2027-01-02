@@ -38,11 +38,11 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 * Scene hierarchy, inspector, content browser, material library and editor, prefabs
 * Play, pause and step a game right in the viewport
 * Build Game: a finished game in its own folder, for Vulkan, DirectX 12 or WebGPU, with its assets packed
-* A debug overlay (F3) with CPU and GPU times, and debug views of the renderer's passes
+* A debug overlay (F3; on a phone in the game's settings) with CPU and GPU times, and debug views of the renderer's passes
 
 **Platforms**: Windows 10 and 11 (Vulkan, DirectX 12, WebGPU), and Linux (Vulkan; built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
 
-**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts and menus that work by touch. It is played with a stick and buttons on the screen, or with a gamepad: the main menu, the settings and the first level were tried. It picks a quality level made for phones and runs at 23 to 27 frames per second in the first level and about 45 in the main menu, on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
+**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts and menus that work by touch. It is played with two sticks (to walk and to turn the camera) and buttons on the screen, or with a gamepad: the main menu, the settings and the first level were tried. It picks a quality level made for phones and runs at 23 to 27 frames per second in the first level and about 45 in the main menu, on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
 
 **Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
 
@@ -70,19 +70,17 @@ Outpost by night: the floodlights' beams show in the air:
 
 ![A floodlight's beam in the night's yard, with crates and the moon](Screenshots/2026-12-28_08-00-00.png)
 
-The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scripts running: the first coin collected there:
+The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scripts running, played with two sticks and buttons on the screen:
 
-![Level 1 of the Sample game on an Android phone, with one coin of 12 collected](Screenshots/2027-01-01_17-00-22.png)
-
-![The settings of the Sample game on an Android phone, made for fingers](Screenshots/2027-01-01_19-04-51.png)
-
-The stick and the buttons on the screen, with a finger on the stick:
-
-![Level 1 of the Sample game on an Android phone, with a stick on the left and the buttons Jump, View and Pause on the right](Screenshots/2027-01-02_00-54-20.png)
+![Level 1 of the Sample game on an Android phone: a stick on the left to walk, one on the right to turn the camera, and the buttons Jump, View and Pause](Screenshots/2027-01-02_05-15-01.png)
 
 The quality level made for phones, with the debug overlay on:
 
 ![Level 1 on an Android phone at the quality level Mobile Low, 23 frames per second](Screenshots/2027-01-01_23-38-15.png)
+
+Its settings, made for fingers:
+
+![The settings of the Sample game on an Android phone, made for fingers](Screenshots/2027-01-01_19-04-51.png)
 
 The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
 

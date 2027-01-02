@@ -795,3 +795,45 @@ void UILayout::AddInteractionOverlay(UIDrawList& out, EntityID hovered, EntityID
 		out.TransformVertices(firstVertex, element.Transform);
 	}
 }
+
+void UILayout::AddTouchControlsAgain(const Scene& scene, UIDrawList& out, float left)
+{
+	for (const UIElementRect& element : out.Elements)
+	{
+		const UITouchControlComponent* touch = scene.TryGet<UITouchControlComponent>(element.Entity);
+		if (!touch || touch->Kind == TouchControlKind::LookArea)
+		{
+			continue;
+		}
+		// (a stick's element is larger than what it shows: the ring, and the knob pushed over its edge)
+		const float right = touch->Kind == TouchControlKind::Button ? element.Max.x :
+			(touch->Held ? touch->Base.x : (element.Min.x + element.Max.x) * 0.5f) + touch->Radius * element.Scale * (touch->Held ? 1.45f : 1.0f);
+		if (right <= left)
+		{
+			continue;
+		}
+		const size_t firstVertex = out.Vertices.size();
+		AddTouchControl(out, *touch, element.Min, element.Max, element.Transform, element.Scale);
+		if (const UITextComponent* text = scene.TryGet<UITextComponent>(element.Entity))
+		{
+			AddText(out, *text, element.Min, element.Max, element.Scale);
+		}
+		out.TransformVertices(firstVertex, element.Transform);
+	}
+}
+
+float UILayout::GetLeftOfTouchControls(const Scene& scene, const UIDrawList& list)
+{
+	float left = 0.0f;
+	for (const UIElementRect& element : list.Elements)
+	{
+		const UITouchControlComponent* touch = scene.TryGet<UITouchControlComponent>(element.Entity);
+		// (in the corner: closer to the top and the right edge than it is large)
+		if (touch && touch->Kind == TouchControlKind::Button && element.Min.y < element.Max.y - element.Min.y &&
+			element.ParentMax.x - element.Max.x < element.Max.x - element.Min.x)
+		{
+			left = left > 0.0f ? std::min(left, element.Min.x) : element.Min.x;
+		}
+	}
+	return left;
+}

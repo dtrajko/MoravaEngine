@@ -122,14 +122,26 @@ struct DebugOverlayFrame
  * it. It takes no input besides its key. No graphics API here: it adds quads to the frame's UIDrawList, which the renderer
  * draws (UIRenderer).
  * Rows that don't fit the view's height go on in another column to the left, whole sections at a time.
+ * Or only one small line, the frame rate (FrameRate): a game's settings can offer it (C#: Screen.DebugOverlay), as a phone has no F3.
  */
+enum class DebugOverlayMode : int32_t { Hidden, FrameRate, Full }; // (C#'s numbers too)
+
 namespace DebugOverlay
 {
+	DebugOverlayMode GetMode();
+	void SetMode(DebugOverlayMode mode);
+	// F3: the whole overlay, then what was shown before it
+	void Toggle();
+	// The running game's choice; given back when it ends (the editor's Stop), unless F3 or SetMode came after it
+	void SetGameMode(DebugOverlayMode mode);
+	void EndGame();
+
 	// game: nullptr when no game runs (the editor in Edit): only the frame's numbers; sceneName: the open scene's (a game's
 	// own SceneName wins); projectName: the project the scene belongs to (empty: none, no Project row). The numbers are taken 4 times a second (the frame graph every frame), in tabular digits, and the
-	// panel never gets narrower while shown, so they can be read
+	// panel never gets narrower while shown, so they can be read. right: where FrameRate's line ends, left of a phone's
+	// buttons in the corner (0: at the view's edge)
 	void Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
-		const std::string& sceneName = "", const std::string& projectName = "");
+		const std::string& sceneName = "", const std::string& projectName = "", float right = 0.0f);
 
 	// How much of the view it covers from the right edge, in pixels (0: hidden), as of the last Build: a HUD can move aside
 	// (C#: Screen.DebugOverlayWidth)

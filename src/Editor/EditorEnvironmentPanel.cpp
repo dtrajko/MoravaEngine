@@ -16,6 +16,7 @@
 #include "Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
+#include "UI/DebugOverlay.h"
 
 #include "imgui.h"
 #include "imgui_internal.h" // BeginDragDropTargetCustom (the Models and Meshes panel as one drop area)
@@ -346,7 +347,11 @@ void OnImGuiRenderEnvironment()
 					ImGui::SetTooltip("Debug view: the selected UI element's rectangle (orange), the rectangle it is laid out in\n"
 						"(white), its anchors (blue squares) and its pivot (white ring)");
 				}
-				ImGuiWrapper::Property("Debug Overlay (F3)", s_DebugOverlay);
+				bool debugOverlay = DebugOverlay::GetMode() == DebugOverlayMode::Full;
+				if (ImGuiWrapper::Property("Debug Overlay (F3)", debugOverlay))
+				{
+					DebugOverlay::Toggle();
+				}
 				if (ImGui::IsItemHovered())
 				{
 					ImGui::SetTooltip("The frame rate, the frame times, draw calls and the GPU's passes over the viewport, and while\n"
