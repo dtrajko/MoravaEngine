@@ -426,12 +426,12 @@ namespace Racing
                 vehicle!.SetGear(1);
                 toFirstGear = false;
             }
-            if (Input.WasPressed("ShiftUp"))
+            if (Input.WasPressed("ShiftUp") || TouchControls.TakeShiftUp())
             {
                 UpPresses++;
                 LastUpRefused = !vehicle!.ShiftUp();
             }
-            if (Input.WasPressed("ShiftDown"))
+            if (Input.WasPressed("ShiftDown") || TouchControls.TakeShiftDown())
             {
                 DownPresses++;
                 LastDownRefused = !vehicle!.ShiftDown();

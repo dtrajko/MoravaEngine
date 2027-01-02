@@ -227,7 +227,7 @@ namespace Outpost
                         bigTitle.Text = title;
                 }
                 if (bigHint != null)
-                    bigHint.Text = $"{Binding("Map")}  CLOSE";
+                    bigHint.Text = $"{KeyHint("Map")}CLOSE";
             }
             else
             {
@@ -461,6 +461,9 @@ namespace Outpost
             float half = view != null ? 0.5f * view.Size.X : 150.0f;
             return new Vector2(p.X * half, -p.Y * half);
         }
+
+        /// <summary>The key before what it does ("E  "); nothing on a phone, where the button for it is on the screen.</summary>
+        internal static string KeyHint(string action) => Application.IsMobile ? "" : $"{Binding(action)}  ";
 
         /// <summary>An action's first binding as the HUD shows it (M, E); the action's name when it has none.</summary>
         internal static string Binding(string action)

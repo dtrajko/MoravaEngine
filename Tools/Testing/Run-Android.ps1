@@ -38,7 +38,9 @@ param(
                                    # LeftY, RightX, RightY, DPadX, DPadY: -1 to 1, up and left are negative; LeftTrigger, RightTrigger: 0 to 1), with spaces between them
     [string]$Touch,                # fingers that aren't there, on a screen of their own: "<seconds after the start>:<x>,<y>" for a tap (0.1 s), "...:<x>,<y>><x>,<y>" for a
                                    # finger that moves for a second, two of them at once with a + between; x and y from 0 to 1, from the picture's top-left corner.
-                                   # "...:Back" for the Back button. In the order of their times, and one after the other
+                                   # "...:Back" for the Back button. In the order of their times, and one after the other.
+                                   # Or fingers that stay: "<seconds>:<a to e>=<x>,<y>" puts the finger of that letter down or moves it there (in <s> seconds
+                                   # with ~<s> after it), "...:<letter>=up" lifts it: "3:a=0.9,0.8 5:b=0.2,0.7 5.5:b=0.3,0.7~0.5 9:b=up 12:a=up"
     [int]$StartTimeout = 120,      # seconds the start may take
     [string]$Log,                  # default: Output\Android.log
     [string]$Extra = ""            # further options of the player, as one text
@@ -55,7 +57,7 @@ $adb = (Get-ChildItem (Join-Path $sdk "platform-tools") -Filter "adb*" | Where-O
 function Invoke-Adb([string[]]$arguments) { $ErrorActionPreference = "Continue"; (& $adb @arguments 2>&1 | ForEach-Object { "$_" }) }
 function Get-AppProcess { "$(Invoke-Adb @("shell", "pidof", $Package))".Trim() }
 
-if ("$(Invoke-Adb @("get-state"))" -notmatch "device") { throw "No phone: connect it, turn USB debugging on and allow this computer on its screen" }
+if ("$(Invoke-Adb @("get-state"))".Trim() -ne "device") { throw "No phone: connect it, turn USB debugging on and allow this computer on its screen" }
 if ($Apk)
 {
     $result = "$(Invoke-Adb @("install", "-r", $Apk))"
@@ -141,7 +143,7 @@ if ($Gamepad)
 $touchFile = $null
 if ($Touch)
 {
-    $info = @(47, 0, 1), @(53, 0, 1079), @(54, 0, 2399), @(57, 0, 65535) | ForEach-Object { # (Linux's slot, x, y, and the touch's number)
+    $info = @(47, 0, 4), @(53, 0, 1079), @(54, 0, 2399), @(57, 0, 65535) | ForEach-Object { # (Linux's slot, x, y, and the touch's number)
         '{{"code":{0},"info":{{"value":0,"minimum":{1},"maximum":{2},"fuzz":0,"flat":0,"resolution":0}}}}' -f $_[0], $_[1], $_[2]
     }
     $steps = @('{{"id":2,"command":"register","name":"Morava test fingers","vid":1118,"pid":1,"bus":"usb","configuration":[{{"type":100,"data":[1,3]}},{{"type":101,"data":[330,158]}},{{"type":103,"data":[47,53,54,57]}},{{"type":110,"data":[1]}}],"abs_info":[{0}]}}' -f
@@ -155,7 +157,46 @@ if ($Touch)
     }
     function Add-Events([int[]]$events) { '{{"id":2,"command":"inject","events":[{0}]}}' -f (($events + 0, 0, 0) -join ",") }
     $now = 0; $number = 1
-    foreach ($step in $Touch -split "\s+" | Where-Object { $_ })
+    $held = $Touch -match "="
+    if ($held)
+    {
+        # Each finger's places by their times, a move in steps of 20 ms
+        $events = @(); $last = @{}
+        foreach ($step in $Touch -split "\s+" | Where-Object { $_ })
+        {
+            if ($step -notmatch "^([0-9.]+):([a-e])=(?:(up)|([0-9.]+),([0-9.]+)(?:~([0-9.]+))?)$") { throw "-Touch: '$step' isn't <seconds>:<a to e>=<x>,<y>, ...~<seconds> or ...=up" }
+            $numbers = 1, 4, 5, 6 | ForEach-Object { if ($Matches[$_]) { [double]::Parse($Matches[$_], [cultureinfo]::InvariantCulture) } else { 0.0 } }
+            $finger = [int][char]$Matches[2] - 97
+            $at = [int]($numbers[0] * 1000)
+            if ($Matches[3]) { $events += [pscustomobject]@{ At = $at; Finger = $finger; Place = $null }; $last.Remove($finger); continue }
+            $parts = if ($last[$finger]) { [Math]::Max([int]($numbers[3] * 50), 1) } else { 1 }
+            $from = if ($last[$finger]) { $last[$finger] } else { $numbers[1], $numbers[2] }
+            for ($part = 1; $part -le $parts; $part++)
+            {
+                $t = $part / $parts
+                $events += [pscustomobject]@{ At = $at + 20 * ($part - 1); Finger = $finger; Place = ($from[0] + ($numbers[1] - $from[0]) * $t), ($from[1] + ($numbers[2] - $from[1]) * $t) }
+            }
+            $last[$finger] = $numbers[1], $numbers[2]
+        }
+        $down = @{}
+        foreach ($group in $events | Group-Object At | Sort-Object { [int]$_.Name })
+        {
+            $at = [int]$group.Name
+            if ($at -gt $now) { $steps += '{{"id":2,"command":"delay","duration":{0}}}' -f ($at - $now); $now = $at }
+            $codes = @(); $before = $down.Count
+            foreach ($event in $group.Group)
+            {
+                $codes += 3, 47, $event.Finger
+                if (-not $event.Place) { $codes += 3, 57, -1; $down.Remove($event.Finger); continue }
+                if (-not $down[$event.Finger]) { $codes += 3, 57, $number; $number++; $down[$event.Finger] = $true }
+                $raw = Get-Raw $event.Place[0] $event.Place[1]
+                $codes += 3, 53, $raw[0], 3, 54, $raw[1]
+            }
+            if (($before -eq 0) -ne ($down.Count -eq 0)) { $codes += 1, 330, [int]($down.Count -gt 0) }
+            $steps += Add-Events $codes
+        }
+    }
+    foreach ($step in $Touch -split "\s+" | Where-Object { $_ -and -not $held })
     {
         $place = "-?[0-9.]+,-?[0-9.]+"
         if ($step -notmatch "^([0-9.]+):(Back|$place(>$place)?(\+$place(>$place)?)?)$") { throw "-Touch: '$step' isn't <seconds>:<x>,<y>, ...><x>,<y> or <seconds>:Back" }

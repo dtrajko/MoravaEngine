@@ -172,6 +172,11 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 		UITouchControlComponent& control = m_Scene->Get<UITouchControlComponent>(held.Control);
 		InputTouchControl state;
 		state.Name = control.Control;
+		const auto setMotion = [&](InputTouchControl& area)
+		{
+			area.Value = glm::vec2(touch.Delta.x, -touch.Delta.y) * 1080.0f / std::max(std::min(m_ViewSize.x, m_ViewSize.y), 1.0f);
+			area.Motion = true;
+		};
 		control.Held = true;
 		control.Base = held.Base;
 		switch (control.Kind)
@@ -183,11 +188,17 @@ void SceneUI::UpdateTouchControls(const std::vector<InputTouch>& touches)
 				state.Value = glm::vec2(control.Push.x, -control.Push.y);
 				break;
 			case TouchControlKind::LookArea:
-				state.Value = glm::vec2(touch.Delta.x, -touch.Delta.y) * 1080.0f / std::max(std::min(m_ViewSize.x, m_ViewSize.y), 1.0f);
-				state.Motion = true;
+				setMotion(state);
 				break;
 			case TouchControlKind::Button:
 				state.Value.x = 1.0f;
+				if (!control.DragControl.empty())
+				{
+					InputTouchControl area;
+					area.Name = control.DragControl;
+					setMotion(area);
+					m_TouchControls.push_back(std::move(area));
+				}
 				break;
 		}
 		m_TouchControls.push_back(std::move(state));
@@ -246,16 +257,18 @@ bool SceneUI::SelfTestTouchControls()
 		rect.Size = size;
 		return entity;
 	};
-	const auto addControl = [&](const char* name, TouchControlKind kind, const glm::vec2& min, const glm::vec2& size)
+	const auto addControl = [&](const char* name, TouchControlKind kind, const glm::vec2& min, const glm::vec2& size, const char* drag = "")
 	{
 		UITouchControlComponent& control = scene.Add<UITouchControlComponent>(add(name, min, size));
 		control.Kind = kind;
 		control.Control = name;
 		control.Radius = 100.0f;
+		control.DragControl = drag;
 	};
 	addControl("Stick", TouchControlKind::Stick, glm::vec2(0.0f), glm::vec2(500.0f, 500.0f));
 	addControl("Look", TouchControlKind::LookArea, glm::vec2(500.0f, 0.0f), glm::vec2(500.0f, 500.0f));
 	addControl("Jump", TouchControlKind::Button, glm::vec2(800.0f, 300.0f), glm::vec2(100.0f, 100.0f));
+	addControl("Fire", TouchControlKind::Button, glm::vec2(600.0f, 300.0f), glm::vec2(100.0f, 100.0f), "Look");
 	scene.Add<UIButtonComponent>(add("Menu", glm::vec2(0.0f), glm::vec2(100.0f, 50.0f)));
 
 	SceneUI ui;
@@ -297,6 +310,10 @@ bool SceneUI::SelfTestTouchControls()
 	expect(ui.GetTouchControls().size() == 1 && is("StickTap", glm::vec2(1.0f, 0.0f)), "a tap on a stick");
 	update({ finger(1, InputTouchPhase::Began, glm::vec2(200.0f, 300.0f)) });
 	expect(ui.GetTouchControls().size() == 1 && is("Stick", glm::vec2(0.0f)), "a tap lasts one frame");
+	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(200.0f, 300.0f)), finger(6, InputTouchPhase::Began, glm::vec2(650.0f, 350.0f)) });
+	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(200.0f, 300.0f)), finger(6, InputTouchPhase::Moved, glm::vec2(700.0f, 350.0f), glm::vec2(50.0f, 0.0f)) });
+	expect(is("Fire", glm::vec2(1.0f, 0.0f)) && is("Look", glm::vec2(108.0f, 0.0f)), "a button whose finger turns the view");
+	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(200.0f, 300.0f)) });
 	ui.ShowTouchControls(false);
 	update({ finger(1, InputTouchPhase::Stationary, glm::vec2(900.0f, 300.0f)) });
 	expect(ui.GetTouchControls().empty(), "controls that are hidden");

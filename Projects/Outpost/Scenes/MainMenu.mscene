@@ -3683,7 +3683,7 @@ Entities:
       Wrap: false
       LineSpacing: 1
   - ID: 2520
-    Name: Hint
+    Name: Menu Hint
     Parent: 2501
     Transform:
       Translation: [0, 0, 0]
@@ -4185,7 +4185,7 @@ Entities:
     UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: false}
     UIImage: {Texture: "", Color: [0.015, 0.017, 0.015, 0.92]}
   - ID: 2102
-    Name: Title
+    Name: Settings Title
     Parent: 2101
     Transform:
       Translation: [0, 0, 0]
@@ -5001,7 +5001,7 @@ Entities:
       Wrap: false
       LineSpacing: 1
   - ID: 2192
-    Name: Back Button
+    Name: Settings Back Button
     Parent: 2101
     Transform:
       Translation: [0, 0, 0]
@@ -5027,7 +5027,7 @@ Entities:
       Wrap: false
       LineSpacing: 1
   - ID: 2193
-    Name: Hint
+    Name: Settings Hint
     Parent: 2101
     Transform:
       Translation: [0, 0, 0]

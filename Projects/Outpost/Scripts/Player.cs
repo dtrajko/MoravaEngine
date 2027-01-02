@@ -1602,6 +1602,7 @@ namespace Outpost
                 : MathF.Exp(MathF.Log(shownZoom) + (MathF.Log(wanted) - MathF.Log(shownZoom)) * MathF.Min(1.0f, 12.0f * dt));
             view.AtEyes = scope && (scoped || scopeBlend > 0.0f);
             input.WheelZooms = scope && weapon!.Zoom > 0.0f;
+            input.NeedsReload = weapon != null && weapon.NeedsReload;
             input.LookScale = ScopeShown ? MathF.Tan(ZoomedFieldOfView(shownZoom) * MathF.PI / 360.0f) /
                 MathF.Tan(baseFieldOfView * MathF.PI / 360.0f) * GameOptions.ScopeSensitivity : 1.0f;
         }

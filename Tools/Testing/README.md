@@ -127,7 +127,7 @@ From `Tools/Testing`:
 
 ### On a phone
 
-The app is made by `Tools/Android/Build-App.ps1` from a pack, and run by `Run-Android.ps1`. The first build downloads Google's GameActivity and the libraries it needs (10 MB) into `build/Android/libraries`. The phone needs USB debugging (Developer options), on Xiaomi also "Install via USB"; HyperOS asks on the phone's screen before a new app is installed, for about 10 seconds. Only an app built for debugging (the default; `-Shipping`: not) takes the engine's options.
+The app is made by `Tools/Android/Build-App.ps1` from a pack (`Build-Games.ps1`: an app for each of our games), and run by `Run-Android.ps1`. The first build downloads Google's GameActivity and the libraries it needs (10 MB) into `build/Android/libraries`. The phone needs USB debugging (Developer options), on Xiaomi also "Install via USB"; HyperOS asks on the phone's screen before a new app is installed, for about 10 seconds. Only an app built for debugging (the default; `-Shipping`: not) takes the engine's options.
 
 ```powershell
 build\RelWithDebInfo\MoravaEngine.exe --build-pack Projects/Sample/Sample.mproject --pack-output C:/Workspace/Temp/SamplePack --pack-platform android --background
@@ -140,6 +140,8 @@ Tools\Testing\Run-Android.ps1 -Scene Scenes/Level1.mscene -Seconds 16 -Gamepad "
 Tools\Testing\Run-Android.ps1 -Seconds 6 -FirstStart -HomeWhileLoading
 # fingers that aren't there (x and y from 0 to 1, as in the picture): a tap, a finger that moves, two at once, and the Back button
 Tools\Testing\Run-Android.ps1 -Scene Scenes/Touch.mscene -Seconds 16 -Touch "2:0.25,0.89 4:0.45,0.89>0.6,0.89 6:0.3,0.4>0.7,0.4+0.3,0.6>0.7,0.6 9:Back"
+# fingers that stay on the glass, a to e: one holds Gas, slides up (a gear up) and down again, while another steers
+Tools\Testing\Run-Android.ps1 -Package com.dtrajko.racing -Scene Scenes/Circuit.mscene -Seconds 20 -Touch "1:a=0.918,0.829 2.6:a=0.918,0.72~0.15 2.9:a=0.918,0.829~0.15 5:b=0.15,0.75 5.2:b=0.17,0.75~0.2 6:b=up 19:a=up"
 # The phone turned all the way round, and from one side to the other (an app made with -Orientation Both)
 Tools\Testing\Run-Android.ps1 -Seconds 20 -Rotate
 Tools\Testing\Run-Android.ps1 -Seconds 16 -Flip

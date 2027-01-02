@@ -42,7 +42,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 **Platforms**: Windows 10 and 11 (Vulkan, DirectX 12, WebGPU), and Linux (Vulkan; built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
 
-**Android** is in the making: the Sample game runs on a phone with Vulkan, its C# scripts and menus that work by touch. It is played with two sticks (to walk and to turn the camera) and buttons on the screen, or with a gamepad: the main menu, the settings and the first level were tried. It picks a quality level made for phones and runs at 23 to 27 frames per second in the first level and about 45 in the main menu, on a Xiaomi Redmi Note 13 Pro, the one phone it was tried on. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
+**Android** is in the making: the shooter Outpost, the racing game and the Sample game Coin Collector run on a phone with Vulkan and their C# scripts, each as an app of its own. They are played with sticks and buttons on the screen, or with a gamepad. They pick a quality level made for phones. On a Xiaomi Redmi Note 13 Pro, the one phone they were tried on, Racing runs at 37 frames per second (30 with the limit a phone has by default), Coin Collector at 23 to 27 and Outpost at 20 to 23. [The plan](docs/android/Android_Export_Plan.html) says what is done and what comes next; to try it: [Building for Android](#building-for-android).
 
 **Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
 
@@ -69,6 +69,14 @@ The racing game in the editor, on WebGPU (running on Vulkan):
 Outpost by night: the floodlights' beams show in the air:
 
 ![A floodlight's beam in the night's yard, with crates and the moon](Screenshots/2026-12-28_08-00-00.png)
+
+Racing on an Android phone. The thumb on Gas slides up to shift up a gear:
+
+![Racing on an Android phone: a steering stick on the left, Gas, Brake, Drift and the gears on the right](Screenshots/2027-01-02_06-53-40.png)
+
+Outpost on the same phone, through the sniper rifle's scope:
+
+![Outpost on an Android phone: the view through the scope, with buttons for the next zoom, for firing, reloading and holding the breath](Screenshots/2027-01-02_06-56-10.png)
 
 The Sample game on an Android phone (Xiaomi Redmi Note 13 Pro), with its C# scripts running, played with two sticks and buttons on the screen:
 
@@ -247,6 +255,12 @@ The app is then `build\Android\arm64-v8a-Release\app\MoravaPlayer.apk`. To insta
 
 ```
 Tools\Testing\Run-Android.ps1 -Apk build\Android\arm64-v8a-Release\app\MoravaPlayer.apk -Scene Scenes/Level1.mscene -Seconds 30
+```
+
+The repository's three games, each as an app with its own name and icon (into `build\Android\games`; the editor built as RelWithDebInfo, or named with `-EditorConfig`):
+
+```
+Tools\Android\Build-Games.ps1
 ```
 
 More about tests on a phone: [Tools/Testing/README.md](Tools/Testing/README.md). How the app works inside: chapter 48 of [the book](docs/book/index.html).

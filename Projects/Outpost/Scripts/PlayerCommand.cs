@@ -94,6 +94,9 @@ namespace Outpost
         /// <summary>Scoped (set each frame): the wheel zooms instead of switching weapons.</summary>
         public bool WheelZooms;
 
+        /// <summary>The magazine is empty and there is another (set each frame): Fire on a phone's screen then reloads.</summary>
+        public bool NeedsReload;
+
         /// <summary>
         /// Use and Drag both have something to do (set each frame: on a lift, a body near). A gamepad has no button left for
         /// Drag: Use held for HoldForDrag seconds there is Drag, a shorter press Use (when it is let go).
@@ -111,6 +114,7 @@ namespace Outpost
 
         float yaw, pitch;
         bool crouchToggled;
+        bool aimToggled;    // a phone's: aiming until Aim is tapped again, or another weapon is taken
         bool sprintToggled; // a gamepad's: running until the button is pressed again
         float kickUp;      // degrees the shots' kicks raised the look, not yet taken back
         float sinceKick;   // seconds since the last kick
@@ -144,7 +148,7 @@ namespace Outpost
             if (Input.MouseCaptured)
                 wheel += Input.GetValue("WeaponScroll");
             InputAction look = Input.GetAction("Look");
-            if (!Input.MouseCaptured && !look.FromGamepad)
+            if (!Input.MouseCaptured && !look.FromGamepad && !look.FromTouch)
                 return;
             Vector2 turn = look.Value * Sensitivity * LookScale;
             yaw = ((yaw - turn.X * dt) % 360.0f + 360.0f) % 360.0f;
@@ -177,8 +181,11 @@ namespace Outpost
             Vector2 move = moveAction.Value;
             if (move.LengthSquared() > 1.0f)
                 move = Vector2.Normalize(move);
-            // A gamepad's stick pushed a little walks quietly (a key is all the way)
-            bool lightPush = moveAction.FromGamepad && move.LengthSquared() > 0.0f && move.LengthSquared() < 0.55f * 0.55f;
+            // A stick on a phone's screen pushed all the way forward runs (no thumb is left for a button)
+            if (moveAction.FromTouch && !WheelZooms && move.Y > 0.7f && move.LengthSquared() > 0.97f * 0.97f)
+                sprint = true;
+            // A stick pushed a little walks quietly (a key is all the way)
+            bool lightPush = (moveAction.FromGamepad || moveAction.FromTouch) && move.LengthSquared() > 0.0f && move.LengthSquared() < 0.55f * 0.55f;
             if (lightPush)
                 move /= 0.55f; // the quiet walk's full speed at the edge of the light push
             int slot = 0;
@@ -192,6 +199,11 @@ namespace Outpost
             if (cycle == 0 && !WheelZooms && MathF.Abs(wheel) >= 0.5f)
                 cycle = wheel < 0.0f ? 1 : -1;
             wheel = 0.0f;
+            bool aimTapped = Input.WasPressed("AimToggle");
+            if (aimTapped)
+                aimToggled = !aimToggled;
+            if (slot != 0 || cycle != 0 || Input.WasPressed("LastWeapon"))
+                aimToggled = false;
             bool use = Input.WasPressed("Use"), drag = Input.WasPressed("Drag");
             if (use && UseOrDrag && Input.GetAction("Use").FromGamepad)
             {
@@ -217,10 +229,10 @@ namespace Outpost
                 Sprint = sprint,
                 Fire = Input.IsHeld("Fire"),
                 FirePressed = Input.WasPressed("Fire"),
-                Reload = Input.WasPressed("Reload"),
+                Reload = Input.WasPressed("Reload") || NeedsReload && Input.WasPressed("Fire") && Input.FromTouch("Fire"),
                 FireMode = Input.WasPressed("FireMode"),
-                Aim = Input.IsHeld("Aim"),
-                AimPressed = Input.WasPressed("Aim"),
+                Aim = Input.IsHeld("Aim") || aimToggled,
+                AimPressed = Input.WasPressed("Aim") || aimTapped,
                 Zoom = zoom,
                 WeaponSlot = slot,
                 WeaponCycle = cycle,
